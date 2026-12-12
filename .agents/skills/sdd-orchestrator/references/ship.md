@@ -23,11 +23,14 @@ Goal: Finalize approved work on a clean PR branch, pass all GitHub Actions CI ch
      - Resolve any conflicts cleanly, then re-run local `VERIFY` (`lint`, `test`, `build`) to confirm everything still passes.
 4. **Push Branch & Open Pull Request:**
    - Push the branch: `git push -u origin <branch>`.
-   - Create a PR against `main` using `gh pr create --base main --title "<title>" --body "..."` including:
-     - Spec / problem summary
-     - Changes made (by slice)
-     - Local verification results (exact commands & pass counts)
-     - 7-Axis QA Gate verdict
+   - Create a PR against `main` using `gh pr create --base main --title "<title>" --body-file <file>` following `.github/pull_request_template.md` strictly:
+     - **Keep it scannable and short** — no walls of text:
+       - `## ✨ Summary`: 1–2 sentences max.
+       - `## 🧩 Changes`: 3–5 concise emoji bullets (e.g., 🛡️ Security, 🐛 Fix, ✨ Feature, 🧪 Tests, ⚙️ CI).
+       - `## 💻 Key Example`: Optional short code/API snippet (only when it clarifies a non-obvious fix or contract; omit if N/A).
+       - `## 📁 Files Changed`: Compact markdown table (`File | Change`).
+       - `## ✅ Checks`: Checklist of lint/test/QA/mergeable status.
+       - `<details><summary>📋 QA Gate & Verification Details</summary>`: Put full command outputs, test counts, and `P2` notes inside this collapsed block so the main PR view stays clean.
 5. **Watch GitHub Actions CI & Self-Heal (Max 3 Attempts):**
    - Run `gh pr checks <pr-number> --watch` (or `gh run list --branch <branch>` if checks take a moment to register).
    - **If all checks pass:** Proceed to Step 6.

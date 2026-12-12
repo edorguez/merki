@@ -97,7 +97,7 @@ Present a concise **Human Review Package**:
 - Only after Human Gate 2 approval:
   1. Verify git hygiene (`git status`, no stray binaries/secrets/coverage files) and sync docs/CI.
   2. Sync with `origin/main` (`git fetch origin main` + `git merge origin/main` if behind) and re-run `VERIFY` if anything merged.
-  3. Push the feature branch (`git push -u origin <branch>`) and open a PR against `main` via `gh pr create --base main`.
+  3. Push the feature branch (`git push -u origin <branch>`) and open a PR against `main` via `gh pr create --base main` using the concise scannable format in `.github/pull_request_template.md` (1–2 line summary, emoji bullets, files table, collapsed `<details>` for QA/test logs).
   4. Watch GitHub Actions CI (`gh pr checks <pr> --watch`). If any check fails, fetch logs (`gh run view <id> --log-failed`), fix via `BUILD → VERIFY → REVIEW`, push to the same PR branch, and re-watch (max **3** attempts).
   5. Confirm `gh pr view --json mergeable,mergeStateStatus` shows `MERGEABLE` with zero conflicts.
   6. **Stop and hand the PR URL to the human.** Never push directly to `main` and never run `gh pr merge` — a human always reviews and merges the PR.
