@@ -91,7 +91,7 @@
 │  └──┬───┘          └────┬───┘          └────┬───┘   │
 │     │                   │                   │        │
 │  ┌──▼──────────────┐    │              ┌────▼──────┐│
-│  │  Repository     │◄───┘              │  Colly    ││
+│  │  Repository     │◄───┘              │  goquery  ││
 │  │  (GORM + PG)    │                   │  Scraper  ││
 │  └─────────────────┘                   │  + Cron   ││
 │                                        └───────────┘│
@@ -105,7 +105,7 @@
 | Layer | Technology |
 |-------|-----------|
 | **Backend** | Go 1.25, Gin, GORM, PostgreSQL 15, Redis 7 |
-| **Scraping** | gocolly/colly v2 (BCV official rates) |
+| **Scraping** | `net/http` + `PuerkitoBio/goquery` (BCV official rates, 04:00 VET cron) |
 | **Email** | Resend (HTML templates) |
 | **Auth** | better-auth + Hono (standalone server) |
 | **Mobile** | Expo SDK 55, TypeScript, Expo Router |
@@ -200,12 +200,15 @@ merki/
 |---------|-------------|
 | `make build` | Build the Go backend binary |
 | `make run` | Start the backend server |
-| `make test` | Run all Go tests |
+| `make vet` | Run `go vet ./...` |
+| `make lint` | Run `golangci-lint` (v2) |
+| `make test` | Run all Go unit tests |
+| `make test-race` | Run Go unit tests with race detector |
+| `make test-integration` | Run Postgres 15 + Redis 7 integration tests (`-tags=integration -race`) |
 | `make docker-up` | Start all services (PostgreSQL, Redis, MinIO, auth-server) |
 | `make docker-down` | Stop all services |
 | `make migrate-up` | Apply database migrations |
 | `make migrate-down` | Rollback database migrations |
-| `make generate` | Regenerate Go stubs from OpenAPI spec |
 
 ---
 

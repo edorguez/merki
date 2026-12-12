@@ -25,11 +25,11 @@ A mobile application (iOS/Android) and web admin dashboard that allows users in 
 | **OCR**                | `@infinitered/react-native-mlkit-text-recognition` (on‑device)             |
 | **Auth**               | better-auth with Hono (standalone auth server + shared PostgreSQL)         |
 | **Email**              | Resend (transactional emails with HTML templates)                          |
-| **BCV Rate Scraper**   | gocolly/colly v2 with retry logic (10 min interval, 6 h cap)              |
+| **BCV Rate Scraper**   | `net/http` + `PuerkitoBio/goquery` with integer-cents parsing, `04:00 America/Caracas` cron & retry logic (10 min interval, 144 retries) |
 | **Image Storage**      | AWS S3 / MinIO (local dev)                                                 |
 | **Infrastructure**     | Docker containers                                                          |
 
-**Key Go dependencies:** `gin-gonic/gin`, `gorm.io/gorm`, `gorm.io/driver/postgres`, `go-redis/redis/v8`, `gocolly/colly/v2`, `resend/resend-go/v3`, `spf13/viper`, `joho/godotenv`, `google/uuid`, `go.uber.org/zap`, `go-playground/validator/v10`, `golang.org/x/time/rate`.
+**Key Go dependencies:** `gin-gonic/gin`, `gorm.io/gorm`, `gorm.io/driver/postgres`, `redis/go-redis/v9`, `PuerkitoBio/goquery`, `resend/resend-go/v3`, `spf13/viper`, `joho/godotenv`, `google/uuid`, `go.uber.org/zap`, `go-playground/validator/v10`, `golang.org/x/time/rate`, `stretchr/testify`.
 
 ---
 
@@ -230,7 +230,7 @@ The OpenAPI 3.0 spec (`docs/openapi.yaml`) is the **source of truth** for the AP
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
 | GET | `/health` | — | Health check |
-| POST | `/api/v1/auth/sync` | Bearer + X-User-ID | Sync/upsert user from better-auth |
+| POST | `/api/v1/auth/sync` | Bearer + X-User-ID | Safe profile update (`name`) for authenticated user (ignores client `email`/`isAnonymous`/`isPremium`) |
 | GET | `/api/v1/auth/me` | Bearer + X-User-ID | Get current user |
 | POST | `/api/v1/carts` | Bearer + X-User-ID | Create cart |
 | GET | `/api/v1/carts` | Bearer + X-User-ID | List user carts |
@@ -241,20 +241,20 @@ The OpenAPI 3.0 spec (`docs/openapi.yaml`) is the **source of truth** for the AP
 | PUT | `/api/v1/cart-products/:cartProductId/quantity` | Bearer + X-User-ID | Update product quantity |
 | DELETE | `/api/v1/cart-products/:cartProductId` | Bearer + X-User-ID | Remove product from cart |
 | POST | `/api/v1/sync` | Bearer + X-User-ID | Process sync batch |
-| POST | `/api/v1/payments` | Bearer + X-User-ID | Create payment request |
-| GET | `/api/v1/payments` | Bearer + X-User-ID | List payments |
-| GET | `/api/v1/payments/:paymentId` | Bearer + X-User-ID | Get payment detail |
-| PUT | `/api/v1/payments/:paymentId` | Bearer + X-User-ID | Update payment |
-| DELETE | `/api/v1/payments/:paymentId` | Bearer + X-User-ID | Delete payment |
-| GET | `/api/v1/payments/by-user/:userId` | Bearer + X-User-ID | Get payments by user (admin) |
-| GET | `/api/v1/payments/by-email/:email` | Bearer + X-User-ID | Get payments by email (admin) |
-| GET | `/api/v1/supermarkets` | Bearer + X-User-ID | List supermarkets |
+| POST | `/api/v1/payments` | Bearer + X-User-ID | Create payment request (registered users only; anonymous guests blocked with `403`) |
+| GET | `/api/v1/payments` | Bearer + Admin/Staff | List payments (paginated, `pageSize <= 100`) |
+| GET | `/api/v1/payments/:paymentId` | Bearer + Owner/Admin/Staff | Get payment detail |
+| PUT | `/api/v1/payments/:paymentId` | Bearer + Admin/Staff | Update payment status (transactional with `auth-server` sync) |
+| DELETE | `/api/v1/payments/:paymentId` | Bearer + Admin/Staff | Delete payment |
+| GET | `/api/v1/payments/by-user/:userId` | Bearer + Owner/Admin/Staff | Get payments by user |
+| GET | `/api/v1/payments/by-email/:email` | Bearer + Admin/Staff | Get payments by email |
+| GET | `/api/v1/supermarkets` | Bearer + X-User-ID | List seeded + user's custom supermarkets |
 | POST | `/api/v1/supermarkets` | Bearer + X-User-ID | Create custom supermarket |
-| GET | `/api/v1/supermarkets/:supermarketId` | Bearer + X-User-ID | Get supermarket |
+| GET | `/api/v1/supermarkets/:supermarketId` | Bearer + X-User-ID | Get supermarket (seeded or owned custom supermarket only) |
 | GET | `/api/v1/bcv-rates` | Bearer + X-User-ID | Get latest BCV rate |
-| GET | `/api/v1/rejection-reasons` | Bearer + X-User-ID | List rejection reasons |
-| GET | `/api/v1/payment-statuses` | Bearer + X-User-ID | List payment statuses |
-| POST | `/api/v1/auth/internal/migrate-user-data` | Bearer + X-User-ID | Migrate data from anonymous to registered user |
+| GET | `/api/v1/rejection-reasons` | Bearer + Admin/Staff | List rejection reasons |
+| GET | `/api/v1/payment-statuses` | Bearer + Admin/Staff | List payment statuses |
+| POST | `/api/v1/auth/internal/migrate-user-data` | Internal API Key (or anonymous session transition) | Migrate data from anonymous to registered user (session fallback rejects `operations` with `403`; Phase 3 will remove session fallback) |
 
 ---
 
@@ -476,8 +476,10 @@ RejectedStatusID = "a3333333-3333-4a33-9a33-333333333333"
   The in-app copy in `mobile/components/profile/PremiumCard.tsx` and `mobile/app/(premium)/plans.tsx` (both list "Sin publicidad en la app" / "Acceso a futuras funciones") must match these two items exactly.
 - Premium is an **entitlement flag, not a login level** — all users (email, Google, anonymous guests) can log in and use the app identically.
 - Premium status is stored in both the application `users` table (`is_premium`, `premium_until`) and the better-auth `"user"` table (`isPremium`, `premiumUntil`); both are kept in sync by the Go backend on payment approval/rejection.
-- **Grant path:** An admin approves a pago-móvil payment in the web dashboard (`PUT /api/v1/payments/:paymentId` with `statusId` = approved). The Go backend sets `is_premium = true`, computes `premium_until` by extending the current (or future) expiry by `numberOfMonths` calendar months (1 / 3 / 12), writes both tables, and calls the auth-server's `/api/auth/update-premium` endpoint.
-- **Revoke path:** Admin rejects a payment → `is_premium = false`, `premium_until = NULL` in both tables.
+- **Grant path:** An admin/staff approves a pago-móvil payment in the web dashboard (`PUT /api/v1/payments/:paymentId` with `statusId` = approved). Inside a DB transaction (`FOR UPDATE` row lock), the Go backend sets `is_premium = true`, computes `premium_until` by extending `max(now, current premium_until)` by `numberOfMonths` calendar months (1 / 3 / 12), updates Postgres, and calls auth-server's `/api/auth/update-premium` (with `Authorization: Bearer <INTERNAL_API_KEY>`). If auth-server fails, the DB transaction rolls back so both stores stay consistent. Re-approving an already-approved payment is a no-op.
+- **Reject & status-flip path:** `rejectionReasonId` is mandatory when transitioning to `Rechazado` (`rejectionNotes` optional). Rejecting a pending renewal payment leaves any existing active premium intact. Admins/staff can flip status (`Pendiente <-> Aprobado <-> Rechazado`); reverting a previously `Aprobado` payment recomputes `is_premium` / `premium_until` from the user's remaining `Aprobado` payments ordered by `COALESCE(approved_at, updated_at) ASC`.
+- **Payment eligibility:** Anonymous guest users (`isAnonymous == true`) are blocked from submitting payment reports (`POST /api/v1/payments` returns `403 Forbidden`).
+- **Cart & product rules:** 0-cent product prices (`priceBs == 0` / `priceUsd == 0`) are permitted. Adding, updating, or removing items on a checked-out cart (`is_active = false`) is permitted and automatically reopens the cart (`is_active = true`) in both REST and offline sync. Custom supermarkets (`is_custom = true`) are strictly private to their owning user.
 - **No feature limits are enforced in the MVP.** Free and premium users currently have identical functionality; the only difference is ad display. Carts, products, OCR scans, saved products, and price reports are all unlimited for everyone — **do not** advertise these as premium benefits.
 
 ### 7.6 Seed Data
@@ -499,7 +501,7 @@ Authentication is handled by a **standalone auth server** (`auth-server/`) using
    - **Fast path (direct SQL):** Looks up the session token in the `session` table with `expiresAt > NOW()`.
    - **Fallback (better-auth handler):** If no direct match, sends a synthetic request to better-auth's `get-session` endpoint with the token as a cookie.
    - Returns `{ user: { id, email, name, isAnonymous } }` or `null`.
-4. **Go Middleware** passes the Bearer token to the auth server's validate endpoint, retrieves the user info, and auto‑creates/updates the application user record in the `users` table.
+4. **Go Middleware** validates the Bearer token against auth-server and caches the result in Redis with a fixed 2-minute non-sliding TTL (capped by `expiresAt` when present) plus a `revoked_user` marker checked on cache hits for multi-device account deletion. It ignores untrusted `X-User-Email` headers, allowlists `X-Auth-Provider`, and performs dirty-flag targeted profile updates (`UpdateProfile`) so concurrent requests cannot clobber `is_premium`/`premium_until`.
 5. **Handlers** use `GetUserIDFromContext(c)` to access the authenticated user's UUID.
 
 ### 8.2 Endpoints
@@ -521,11 +523,11 @@ Authentication is handled by a **standalone auth server** (`auth-server/`) using
 
 ### 8.4 Known Issues & Security Gaps
 
-- **`/api/auth/update-premium` is unauthenticated** (`auth-server/src/server.ts`): any caller that can reach the auth server and knows a `userId` can flip that user's premium status. It should require a shared secret or an authenticated admin call.
-- **Premium self-grant via sync**: **Fixed** — `POST /api/v1/sync` no longer applies client-supplied `isPremium`/`isAnonymous` fields to the `users` table (`internal/server/services/sync_service.go`); premium and anonymous flags are managed server-side only.
-- **No premium-expiry job**: nothing clears `is_premium` when `premium_until` passes in the DB. `GET /api/v1/auth/me` now returns `User.IsActivePremium()` (flag **and** expiry), so expired users correctly see ads again; the DB flag itself is only cleaned on the next write. A cron job to clear stale flags is still recommended.
-- **Non-transactional approval**: payment update, Go user update, and auth-server update run as separate writes in goroutines (`internal/server/services/payment_service.go`); a failure can leave the two sources of truth inconsistent.
-- **Wholesale revocation**: rejecting any payment sets `is_premium = false` even when the user has other approved payments. Rejection should recompute the entitlement from remaining approved payments.
+- **`/api/auth/update-premium` auth-server enforcement (Phase 3):** Go now sends `Authorization: Bearer <INTERNAL_API_KEY>` on `/api/auth/update-premium`; `auth-server/src/server.ts` will enforce this header in Phase 3.
+- **`/api/v1/auth/internal/migrate-user-data` cutover (Phase 3):** Go currently accepts `INTERNAL_API_KEY` or a verified anonymous session (rejecting `operations` on the session path with `403`); once `auth-server/src/auth-config.ts` sends `INTERNAL_API_KEY` in Phase 3, the temporary session fallback will be removed.
+- **Premium self-grant via sync:** ✅ **Fixed** — `POST /api/v1/sync` ignores client-supplied `email`/`isPremium`/`isAnonymous`/`role` fields (`internal/server/services/sync_service.go`).
+- **Transactional payment approval & recomputation:** ✅ **Fixed** — `PaymentService.UpdatePayment` runs inside a PostgreSQL transaction (`FOR UPDATE`), rolls back if `auth-server` sync fails, preserves active premium on renewal rejection, and recomputes from remaining approved payments when reversing an approval.
+- **No premium-expiry job:** nothing clears `is_premium` when `premium_until` passes in the DB. `GET /api/v1/auth/me` and payment responses return `User.IsActivePremium()` (flag **and** expiry), so expired users correctly see ads again; the DB flag itself is only cleaned on the next write. A cron job to clear stale flags is still recommended.
 
 ---
 
@@ -597,13 +599,13 @@ Location: `mobile/services/syncService.ts`
 
 ### 9.8 Backend Sync Endpoint
 
-`POST /api/v1/sync` — processes batched `SyncOperation` items for all tables:
+`POST /api/v1/sync` — processes batched `SyncOperation` items (capped at `max=100` operations per request, unconditional **client-wins** for single-device MVP) with strict per-user ownership checks, `local_id` idempotency, idempotent `DELETE` on already-deleted records, and sanitized Spanish errors:
 
-- **supermarkets**: INSERT (custom), UPDATE, DELETE
-- **products**: INSERT, UPDATE, DELETE
-- **carts**: INSERT, UPDATE (including checkout), DELETE
-- **cart_products**: INSERT, UPDATE (quantity), DELETE
-- **users**: UPDATE, DELETE (limited to own record)
+- **supermarkets**: INSERT (custom only, deduplicated by name), UPDATE, DELETE (seeded global supermarkets protected)
+- **products**: INSERT, UPDATE (all fields), DELETE
+- **carts**: INSERT, UPDATE (including checkout, `local_` ID resolution, budget clearing), DELETE
+- **cart_products**: INSERT (`FindByLocalID` idempotency), UPDATE (quantity + associated product fields), DELETE (1:N-safe product soft-delete) — all recalculate cart totals and auto-reopen checked-out carts inside a DB transaction
+- **users**: UPDATE (safe `name` field only), DELETE (limited to own record)
 
 Returns `SyncResponse` with per-operation results and `serverVersion` for conflict resolution.
 
@@ -690,9 +692,10 @@ Returns `SyncResponse` with per-operation results and `serverVersion` for confli
 3. **Auth server**: `cd auth-server && npm run dev` — Hono server on `:3001`.
 4. **Web dashboard**: `cd web && npm run dev` — Vite dev server on `:5173`.
 5. **Mobile**: `cd mobile && npx expo run:ios` (or Android).
-6. **Database migrations**: `make migrate-up` (applies `pkg/database/migrations/001_create_tables.up.sql`).
-7. **Auth roles**: `cd auth-server && npx tsx scripts/set-role.ts <email> <role>` (promote user to staff/admin).
-8. **API changes**: Update handlers manually (OpenAPI spec at `docs/openapi.yaml` is outdated and should be regenerated).
+6. **Database migrations**: `make migrate-up` (applies `pkg/database/migrations/001_create_tables.up.sql` and `002_bcv_rate_daily_unique.up.sql`).
+7. **Backend tests & CI**: `make test-race` (unit tests across 20 `*_test.go` files), `make test-integration` (Postgres 15 + Redis 7 `//go:build integration` tests across 6 files), `make vet`, and `make lint` (`golangci-lint` v2).
+8. **Auth roles**: `cd auth-server && npx tsx scripts/set-role.ts <email> <role>` (promote user to staff/admin).
+9. **API changes**: Update handlers manually (OpenAPI spec at `docs/openapi.yaml` is outdated and `make generate` has been removed).
 
 ### 12.2 Production Deploy
 

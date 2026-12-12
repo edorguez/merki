@@ -54,16 +54,16 @@ being asked.
 9. **Errors and DTOs.** Validate with the `dto/validator.go` wrapper; validation
    error messages are in Spanish, matching the rest of the user-facing copy.
 10. **`docs/openapi.yaml` is outdated** (documents ~4 of 25+ routes). Trust the
-    handlers in `internal/server/routes.go` over the spec. Do not regenerate Go
-    stubs with `make generate` — that path is deprecated.
+    handlers in `internal/server/routes.go` over the spec. `make generate` has
+    been removed — all Go handlers are hand-written.
 
 ## Commands
 
 Backend (repo root):
 
 - `make run` — run the Go server (`:8080`) · `air` for hot reload
-- `make build` · `make test` · `make test-race` · `make coverage`
-- `make lint` — golangci-lint
+- `make build` · `make vet` · `make test` · `make test-race` · `make test-integration` · `make coverage`
+- `make lint` — golangci-lint (v2)
 - `make migrate-up` / `make migrate-down` — golang-migrate (reads `DATABASE_URL` from `.env`)
 - `make docker-up` / `make docker-down` — dev stack with `.env.docker`
 - `make docker-server-up` / `make docker-auth-up` — restart one service
@@ -89,7 +89,7 @@ Per-app:
 | `internal/server/models/`, `.../dto/` | Persistence models; DTOs + `validator.go`. |
 | `internal/server/middleware/` | `auth.go` (session) and `internal_auth.go` (shared secret + admin role). |
 | `internal/cron/bcv_rate_cron.go` | Periodic BCV rate refresh. |
-| `pkg/database/migrations/001_create_tables.{up,down}.sql` | Full schema (single golang-migrate pair). |
+| `pkg/database/migrations/` | SQL migrations (`001_create_tables`, `002_bcv_rate_daily_unique`). |
 | `pkg/{logger,middleware,session,core/errors,constants,utils}/` | Shared Go libs. |
 | `auth-server/src/{server.ts,auth-config.ts}` | Hono + better-auth; `/api/auth/*` proxy plus `validate-session`, `update-premium`, `delete-account`. |
 | `mobile/app/` | Expo Router groups: `(tabs)`, `(cart)`, `(onboarding)`, `(premium)`. |
@@ -112,7 +112,7 @@ PostgreSQL. Admin routes add `AdminRoleMiddleware`; `/auth/internal/*` uses
 | I want to… | Look at |
 | --- | --- |
 | Add/route an endpoint | `internal/server/routes.go` → `handlers/` → `services/` → `repository/` |
-| Change the schema | `pkg/database/migrations/001_create_tables.up.sql` (+ `.down.sql`) → `internal/server/models/` |
+| Change the schema | `pkg/database/migrations/` (`.up.sql` + `.down.sql`) → `internal/server/models/` |
 | Touch auth/session | `auth-server/src/`, `internal/server/middleware/auth.go` |
 | Offline sync | `mobile/lib/local/`, `mobile/services/syncService.ts`, `internal/server/services/sync_service.go` |
 | Admin UI / API client | `web/src/components/admin/`, `web/src/lib/api.ts` |
