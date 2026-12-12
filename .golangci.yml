@@ -1,23 +1,25 @@
+version: "2"
+
 linters:
   enable:
     - bodyclose
     - errcheck
     - errorlint
-    - gofmt
-    - gosimple
     - govet
     - ineffassign
     - nilerr
     - noctx
     - staticcheck
     - unused
-  disable: []
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters:
+          - errcheck
 
-issues:
-  exclude-rules:
-    - path: _test\.go
-      linters:
-        - errcheck
+formatters:
+  enable:
+    - gofmt
 
 run:
   timeout: 2m
