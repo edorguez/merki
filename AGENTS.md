@@ -72,7 +72,7 @@ Per-app:
 
 - Mobile: `cd mobile && npm run ios` (or `android`) · `npm run lint` · `npm run type-check`
 - Web: `cd web && npm run dev` (`:5173`) · `npm run build` · `npm run lint`
-- Auth server: `cd auth-server && npm run dev` (`:3001`) · `npm run build`
+- Auth server: `cd auth-server && npm run dev` (`:3001`) · `npm run typecheck` · `npm run lint` · `npm test` · `npm run build`
 - Promote a role: `cd auth-server && npx tsx scripts/set-role.ts <email> <role>`
 
 ## Architecture map
@@ -91,7 +91,7 @@ Per-app:
 | `internal/cron/bcv_rate_cron.go` | Periodic BCV rate refresh. |
 | `pkg/database/migrations/` | SQL migrations (`001_create_tables`, `002_bcv_rate_daily_unique`). |
 | `pkg/{logger,middleware,session,core/errors,constants,utils}/` | Shared Go libs. |
-| `auth-server/src/{server.ts,auth-config.ts}` | Hono + better-auth; `/api/auth/*` proxy plus `validate-session`, `update-premium`, `delete-account`. |
+| `auth-server/src/{app.ts,server.ts,auth-config.ts}` | Hono + better-auth; `/api/auth/*` proxy plus `validate-session`, `update-premium`, `delete-account`. |
 | `mobile/app/` | Expo Router groups: `(tabs)`, `(cart)`, `(onboarding)`, `(premium)`. |
 | `mobile/lib/local/` | SQLite (`database.ts`), `syncQueue.ts`, local `repositories/`. |
 | `mobile/{store,services,components,styles}/` | Zustand stores; API clients; UI; design tokens. |

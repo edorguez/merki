@@ -2,7 +2,6 @@ package middleware
 
 import (
 	"context"
-	"crypto/subtle"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -33,10 +32,11 @@ var allowedAuthProviders = map[string]struct{}{
 // AuthMiddleware validates better-auth bearer tokens, caches validated
 // sessions in session.Store, and injects the resolved user into Gin context.
 type AuthMiddleware struct {
-	authService   services.AuthService
-	betterAuthURL string
-	sessionStore  session.Store
-	httpClient    *http.Client
+	authService        services.AuthService
+	betterAuthURL      string
+	internalAuthSecret string
+	sessionStore       session.Store
+	httpClient         *http.Client
 }
 
 // NewAuthMiddleware creates an AuthMiddleware using the given session store and
@@ -44,6 +44,7 @@ type AuthMiddleware struct {
 func NewAuthMiddleware(
 	authService services.AuthService,
 	betterAuthURL string,
+	internalAuthSecret string,
 	sessionStore session.Store,
 	httpClient *http.Client,
 ) *AuthMiddleware {
@@ -51,10 +52,11 @@ func NewAuthMiddleware(
 		httpClient = &http.Client{Timeout: defaultAuthHTTPTimeout}
 	}
 	return &AuthMiddleware{
-		authService:   authService,
-		betterAuthURL: betterAuthURL,
-		sessionStore:  sessionStore,
-		httpClient:    httpClient,
+		authService:        authService,
+		betterAuthURL:      betterAuthURL,
+		internalAuthSecret: internalAuthSecret,
+		sessionStore:       sessionStore,
+		httpClient:         httpClient,
 	}
 }
 
@@ -158,6 +160,10 @@ func resolveCacheTTL(data sessionCacheData, now time.Time) time.Duration {
 }
 
 func (m *AuthMiddleware) validateSession(ctx context.Context, token string) (string, string, string, bool, string, error) {
+	if strings.TrimSpace(m.internalAuthSecret) == "" {
+		return "", "", "", false, "", fmt.Errorf("internal auth secret is not configured")
+	}
+
 	if m.sessionStore != nil {
 		lookupCtx, cancel := context.WithTimeout(ctx, redisOpTimeout)
 		cacheKey := session.SessionKey(token)
@@ -194,6 +200,7 @@ func (m *AuthMiddleware) validateSession(ctx context.Context, token string) (str
 		return "", "", "", false, "", fmt.Errorf("failed to create request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+m.internalAuthSecret)
 
 	resp, err := m.httpClient.Do(req)
 	if err != nil {
@@ -267,47 +274,6 @@ func GetUserRoleFromContext(c *gin.Context) (string, bool) {
 		return "", false
 	}
 	return role, true
-}
-
-// IsInternalRequest reports whether the current request was authenticated via
-// the shared internal API secret.
-func IsInternalRequest(c *gin.Context) bool {
-	val, exists := c.Get(constants.CtxIsInternalKey)
-	if !exists {
-		return false
-	}
-	isInternal, ok := val.(bool)
-	return ok && isInternal
-}
-
-// InternalOrSessionMiddleware authenticates a request either with the shared
-// internal API key (setting CtxIsInternalKey = true) or by delegating to
-// authMiddleware.Handler().
-func InternalOrSessionMiddleware(internalSecret string, authMiddleware *AuthMiddleware) gin.HandlerFunc {
-	var sessionHandler gin.HandlerFunc
-	if authMiddleware != nil {
-		sessionHandler = authMiddleware.Handler()
-	}
-
-	return func(c *gin.Context) {
-		if internalSecret != "" {
-			authHeader := c.GetHeader("Authorization")
-			parts := strings.Split(authHeader, " ")
-			if len(parts) == 2 && parts[0] == "Bearer" &&
-				subtle.ConstantTimeCompare([]byte(parts[1]), []byte(internalSecret)) == 1 {
-				c.Set(constants.CtxIsInternalKey, true)
-				c.Next()
-				return
-			}
-		}
-
-		if sessionHandler == nil {
-			utils.UnauthorizedResponse(c)
-			c.Abort()
-			return
-		}
-		sessionHandler(c)
-	}
 }
 
 // AdminRoleMiddleware restricts access to users with the "admin" or "staff" role.

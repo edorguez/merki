@@ -254,7 +254,7 @@ The OpenAPI 3.0 spec (`docs/openapi.yaml`) is the **source of truth** for the AP
 | GET | `/api/v1/bcv-rates` | Bearer + X-User-ID | Get latest BCV rate |
 | GET | `/api/v1/rejection-reasons` | Bearer + Admin/Staff | List rejection reasons |
 | GET | `/api/v1/payment-statuses` | Bearer + Admin/Staff | List payment statuses |
-| POST | `/api/v1/auth/internal/migrate-user-data` | Internal API Key (or anonymous session transition) | Migrate data from anonymous to registered user (session fallback rejects `operations` with `403`; Phase 3 will remove session fallback) |
+| POST | `/api/v1/auth/internal/migrate-user-data` | Internal API Key | Migrate data from anonymous to registered user |
 
 ---
 
@@ -497,10 +497,10 @@ Authentication is handled by a **standalone auth server** (`auth-server/`) using
 **Flow:**
 1. **Mobile App** sends auth requests (sign-in, sign-up, Google OAuth) to the auth server.
 2. **Auth Server** uses better-auth to manage credentials, sessions, and OAuth in shared PostgreSQL tables (`user`, `session`, `account`). It also exposes a custom OAuth proxy for iOS (`/api/auth/expo-authorization-proxy`) that returns an HTML page with cookies instead of a 302 redirect (workaround for `ASWebAuthenticationSession` limitations).
-3. **Auth Server** exposes a `POST /api/auth/validate-session` endpoint that validates a Bearer token using a **two-path approach**:
-   - **Fast path (direct SQL):** Looks up the session token in the `session` table with `expiresAt > NOW()`.
-   - **Fallback (better-auth handler):** If no direct match, sends a synthetic request to better-auth's `get-session` endpoint with the token as a cookie.
-   - Returns `{ user: { id, email, name, isAnonymous } }` or `null`.
+3. **Auth Server** exposes a `POST /api/auth/validate-session` endpoint (protected by constant-time `INTERNAL_API_KEY` via `Authorization: Bearer`) that validates a Bearer token using a **two-path approach**:
+   - **Fast path (direct SQL):** Single `JOIN` across `"session"` and `"user"` enforcing `s."expiresAt" > NOW()` and `u."deletedAt" IS NULL`.
+   - **Fallback (better-auth handler):** If no direct match, sends a synthetic request to better-auth's `get-session` endpoint with the token as a cookie and verifies `!deletedAt`.
+   - Returns `{ user: { id, email, name, isAnonymous, role }, expiresAt }` or `null`.
 4. **Go Middleware** validates the Bearer token against auth-server and caches the result in Redis with a fixed 2-minute non-sliding TTL (capped by `expiresAt` when present) plus a `revoked_user` marker checked on cache hits for multi-device account deletion. It ignores untrusted `X-User-Email` headers, allowlists `X-Auth-Provider`, and performs dirty-flag targeted profile updates (`UpdateProfile`) so concurrent requests cannot clobber `is_premium`/`premium_until`.
 5. **Handlers** use `GetUserIDFromContext(c)` to access the authenticated user's UUID.
 
@@ -508,9 +508,10 @@ Authentication is handled by a **standalone auth server** (`auth-server/`) using
 
 | Method | Path | Description |
 |--------|------|-------------|
-| POST | `/api/auth/validate-session` | Validate Bearer token (direct SQL fast path + better-auth fallback) |
-| POST | `/api/auth/update-premium` | Update premium status in better-auth `user` table |
-| GET | `/api/auth/expo-authorization-proxy` | iOS OAuth proxy (HTML+JS redirect instead of 302) |
+| POST | `/api/auth/validate-session` | Validate Bearer token (requires constant-time `INTERNAL_API_KEY`; single-JOIN SQL fast path enforcing `"deletedAt" IS NULL` + better-auth fallback, returns `{ user, expiresAt }`) |
+| POST | `/api/auth/update-premium` | Update premium status in better-auth `user` table (requires constant-time `INTERNAL_API_KEY`) |
+| POST | `/api/auth/delete-account` | Delete better-auth `user` row and email verification tokens (requires constant-time `INTERNAL_API_KEY`) |
+| GET | `/api/auth/expo-authorization-proxy` | iOS OAuth proxy (HTML+JS redirect instead of 302; allowlisted `https:` OAuth hosts only) |
 | ALL | `/api/auth/*` | Pass‑through to better-auth handler (register, login, OAuth, anonymous, etc.) |
 | GET | `/health` | Auth server health check |
 
@@ -523,8 +524,8 @@ Authentication is handled by a **standalone auth server** (`auth-server/`) using
 
 ### 8.4 Known Issues & Security Gaps
 
-- **`/api/auth/update-premium` auth-server enforcement (Phase 3):** Go now sends `Authorization: Bearer <INTERNAL_API_KEY>` on `/api/auth/update-premium`; `auth-server/src/server.ts` will enforce this header in Phase 3.
-- **`/api/v1/auth/internal/migrate-user-data` cutover (Phase 3):** Go currently accepts `INTERNAL_API_KEY` or a verified anonymous session (rejecting `operations` on the session path with `403`); once `auth-server/src/auth-config.ts` sends `INTERNAL_API_KEY` in Phase 3, the temporary session fallback will be removed.
+- **`/api/auth/update-premium` auth-server enforcement:** ✅ **Fixed** — `POST /api/auth/validate-session`, `/api/auth/update-premium`, and `/api/auth/delete-account` all enforce constant-time `Authorization: Bearer <INTERNAL_API_KEY>` in `auth-server/src/app.ts`.
+- **`/api/v1/auth/internal/migrate-user-data` cutover:** ✅ **Fixed** — `auth-server/src/auth-config.ts` (`onLinkAccount`) sends `Authorization: Bearer <INTERNAL_API_KEY>`, and Go mounts `POST /api/v1/auth/internal/migrate-user-data` strictly under `InternalAuthMiddleware` (session fallback removed).
 - **Premium self-grant via sync:** ✅ **Fixed** — `POST /api/v1/sync` ignores client-supplied `email`/`isPremium`/`isAnonymous`/`role` fields (`internal/server/services/sync_service.go`).
 - **Transactional payment approval & recomputation:** ✅ **Fixed** — `PaymentService.UpdatePayment` runs inside a PostgreSQL transaction (`FOR UPDATE`), rolls back if `auth-server` sync fails, preserves active premium on renewal rejection, and recomputes from remaining approved payments when reversing an approval.
 - **No premium-expiry job:** nothing clears `is_premium` when `premium_until` passes in the DB. `GET /api/v1/auth/me` and payment responses return `User.IsActivePremium()` (flag **and** expiry), so expired users correctly see ads again; the DB flag itself is only cleaned on the next write. A cron job to clear stale flags is still recommended.
