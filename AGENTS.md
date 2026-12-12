@@ -135,13 +135,30 @@ Load these only when the task needs them — they are large.
 - `docs/openapi.yaml` — API contract (**outdated**; prefer handlers).
 - `docs/ads.md` — Unity LevelPlay mediation integration status (free tier).
 - `docs/release-android.md`, `docs/release-ios.md` — release runbooks.
+- `docs/sdd-workflow.md` — Spec-Driven Development (SDD) Software Factory guide for Antigravity.
+
+## SDD Workflow (Default for Features, Bug Fixes & Audits)
+
+For any non-trivial feature, bug fix, refactor, or stack audit, load and follow
+the `sdd-orchestrator` skill:
+
+`DEFINE → PLAN → [Human Gate 1] → BUILD → VERIFY → REVIEW (7-axis QA Gate) → [Human Gate 2] → SHIP`
+
+- Run sequential stages via subagents (1-by-1) and run Stage 5 (`REVIEW`) via
+  `qa_gate_workflow.py` (`run_workflow`).
+- Never invent unclear business rules — ask the user before Gate 1.
+- Never skip Human Gate 1 (spec/plan approval) or Human Gate 2 (final diff + QA review).
+- Skip full ceremony only for trivial 1-file typo/copy tweaks.
 
 ## Skills routing
 
-Skills are lazy-loaded. Load the matching skill **before** writing code in that
-area:
+Skills are lazy-loaded. Load the matching skill **before** writing or reviewing
+code in that area:
 
+- Features, bug fixes, refactors, stack audits → `sdd-orchestrator`
 - Go backend (`cmd/`, `internal/`, `pkg/`) → `golang-pro`
-- Web React (`web/`) → `vercel-react-best-practices`
-- Mobile Expo/RN (`mobile/`) → `vercel-react-native-skills`
+- Auth server & session flows (`auth-server/`, `middleware/auth.go`, `auth-client.ts`) → `better-auth-best-practices`
+- Web React (`web/`) → `vercel-react-best-practices` (apply React/Vite rules only; ignore Next.js-only rules) + `merki-ui-design`
+- Mobile Expo/RN (`mobile/`) → `vercel-react-native-skills` + `merki-ui-design`
+- Writing or reviewing tests (any stack) → `testing-standards`
 - Token-efficiency / terse mode → `caveman` (opt-in: "caveman mode" / `/caveman`)
