@@ -68,6 +68,7 @@ Present the **Spec + Plan** to the user and **wait for explicit approval** befor
 
 ### Phase 3: BUILD — Incremental Vertical Slices
 - Read [references/build.md](./references/build.md).
+- Before editing code, ensure you are on a fresh feature/fix branch off `origin/main` (`feat/<slug>`, `fix/<slug>`, or `audit/<slug>`). **Never** implement features or fixes directly on `main`.
 - Execute **one slice at a time** via a write-enabled `slice-builder` subagent (passing the slice spec, exact target files, and required stack skills).
 - Keep diffs tight; do not refactor unrelated code outside the approved plan.
 
@@ -91,9 +92,15 @@ Present a concise **Human Review Package**:
 3. QA Gate report (all 7 axes status + any remaining `P2` notes).
 4. Ask the human to review the diff and approve proceeding to `SHIP`.
 
-### Phase 6: SHIP — Clean Commit & Sync
+### Phase 6: SHIP — Branch Sync, PR, CI Self-Heal & Human Handoff
 - Read [references/ship.md](./references/ship.md).
-- Only after Human Gate 2 approval: verify `git status`/`git diff` hygiene, confirm docs and CI workflows are up to date, and commit (or prepare PR summary) only when requested. Never `git push` unless the user explicitly asks.
+- Only after Human Gate 2 approval:
+  1. Verify git hygiene (`git status`, no stray binaries/secrets/coverage files) and sync docs/CI.
+  2. Sync with `origin/main` (`git fetch origin main` + `git merge origin/main` if behind) and re-run `VERIFY` if anything merged.
+  3. Push the feature branch (`git push -u origin <branch>`) and open a PR against `main` via `gh pr create --base main`.
+  4. Watch GitHub Actions CI (`gh pr checks <pr> --watch`). If any check fails, fetch logs (`gh run view <id> --log-failed`), fix via `BUILD → VERIFY → REVIEW`, push to the same PR branch, and re-watch (max **3** attempts).
+  5. Confirm `gh pr view --json mergeable,mergeStateStatus` shows `MERGEABLE` with zero conflicts.
+  6. **Stop and hand the PR URL to the human.** Never push directly to `main` and never run `gh pr merge` — a human always reviews and merges the PR.
 
 ---
 

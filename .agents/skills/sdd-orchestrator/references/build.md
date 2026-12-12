@@ -2,6 +2,13 @@
 
 Goal: Implement the approved plan **one atomic slice at a time** using focused subagents, strictly respecting Merki conventions and stack skills.
 
+## Branch Setup (Before First Slice)
+
+1. Never build features or fixes directly on `main`.
+2. Before modifying any files, check the current branch (`git branch --show-current`):
+   - If on `main` (or another unrelated branch), fetch `origin/main` and create a dedicated branch: `git checkout -b <type>/<slug> origin/main` (e.g., `feat/...`, `fix/...`, `audit/...`).
+   - If already on the task's dedicated branch, ensure it is clean and up to date with `origin/main`.
+
 ## Subagent Setup
 
 Define and invoke a write-enabled subagent (`slice-builder`, `EnableWriteTools: true`):

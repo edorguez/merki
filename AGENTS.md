@@ -148,6 +148,10 @@ the `sdd-orchestrator` skill:
   `qa_gate_workflow.py` (`run_workflow`).
 - Never invent unclear business rules — ask the user before Gate 1.
 - Never skip Human Gate 1 (spec/plan approval) or Human Gate 2 (final diff + QA review).
+- Always work on a dedicated branch off `origin/main`, open a PR against `main`,
+  watch & auto-fix GitHub Actions CI failures (up to 3x), verify zero merge
+  conflicts, and hand the PR to a human for review & merge (never push to `main`
+  or run `gh pr merge` directly).
 - Skip full ceremony only for trivial 1-file typo/copy tweaks.
 
 ## Skills routing

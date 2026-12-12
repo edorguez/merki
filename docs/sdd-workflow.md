@@ -18,11 +18,11 @@ When you describe a feature, bug fix, refactor, or stack audit, Antigravity acts
 | **1. DEFINE** | `Spec Writer` (read-only subagent) | Reads affected code, clarifies ambiguous business rules with you, writes acceptance criteria & out-of-scope boundaries. |
 | **2. PLAN** | `Architect Planner` (read-only subagent) | Splits work into small, rollback-friendly vertical slices with exact files, existing code to reuse, and test cases. |
 | **Human Gate 1** | **You** | Review and approve the Spec + Slice Plan before any source file is modified. |
-| **3. BUILD** | `Slice Builder` (write subagent) | Implements **1 slice at a time**, loading the matching stack skills (`golang-pro`, `merki-ui-design`, etc.). |
+| **3. BUILD** | `Slice Builder` (write subagent) | Branches off `origin/main` (`feat/...`, `fix/...`, `audit/...`) and implements **1 slice at a time**, loading matching stack skills. |
 | **4. VERIFY** | `Test & Verification Engineer` (write subagent) | Writes/updates tests per `testing-standards` and runs build, type-check, lint, tests, and `-race` (Go). |
 | **5. REVIEW** | **7-Axis QA Gate** (`run_workflow` → 5 parallel read-only reviewers) | Independently audits the diff across Functionality & Business Rules, Tests & Edge Cases, Code Quality & Patterns, Future Bug Prevention, Security, Performance, and Code Reuse. Auto-loops back to BUILD on any `P0`/`P1` finding (up to 3 times). |
-| **Human Gate 2** | **You** | Review the final diff, test results, and QA Gate report before committing/shipping. |
-| **6. SHIP** | Orchestrator / `Shipper` | Verifies git hygiene, syncs docs/CI, and commits (never pushes unless you explicitly ask). |
+| **Human Gate 2** | **You** | Review the final diff, test results, and QA Gate report before opening/updating the PR. |
+| **6. SHIP** | Orchestrator / `Shipper` | Syncs with `origin/main` (preventing merge conflicts), pushes branch, opens PR via `gh pr create --base main`, watches GitHub Actions CI (`gh pr checks --watch`), auto-fixes CI failures (up to 3x), confirms `MERGEABLE`, and hands the PR URL to a human for review & merge (never auto-merges). |
 
 ---
 
@@ -88,4 +88,4 @@ Use one stack per fresh session so context stays clean:
 
 `.agents/hooks.json` runs `.agents/scripts/guard-sensitive-ops.sh` on `PreToolUse` (`write_file`, `edit_file`, `run_command`):
 - **Blocks** accidental writes/edits to real `.env` / `.env.docker` secret files (`.env.example` templates remain editable).
-- **Prompts for confirmation** (`force_ask`) before destructive commands (`git push --force`, `git reset --hard`, `git clean -f`, `rm -rf /`).
+- **Prompts for confirmation** (`force_ask`) before direct pushes to `main`, `gh pr merge`, or destructive commands (`git push --force`, `git reset --hard`, `git clean -f`, `rm -rf /`).

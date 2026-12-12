@@ -29,16 +29,18 @@ if tool_name in ("write_file", "edit_file"):
 elif tool_name == "run_command":
     cmd = str(args.get("CommandLine") or args.get("commandLine") or "")
     destructive_patterns = [
-        r"\bgit\s+push\b.*(--force\b|-f\b)",
-        r"\bgit\s+reset\s+--hard\b",
-        r"\bgit\s+clean\s+-[a-zA-Z]*f",
-        r"\brm\s+-[a-zA-Z]*r[a-zA-Z]*f\s+(/|\.|~)(\s|$)",
+        (r"\bgit\s+push\b.*(--force\b|-f\b)", "destructive force-push requires explicit confirmation."),
+        (r"\bgit\s+push\b.*\bmain\b", "direct push to main requires explicit confirmation (SDD uses feature branches + PRs)."),
+        (r"\bgh\s+pr\s+merge\b", "merging PRs is human-only in SDD and requires explicit confirmation."),
+        (r"\bgit\s+reset\s+--hard\b", "destructive git reset --hard requires explicit confirmation."),
+        (r"\bgit\s+clean\s+-[a-zA-Z]*f", "destructive git clean requires explicit confirmation."),
+        (r"\brm\s+-[a-zA-Z]*r[a-zA-Z]*f\s+(/|\.|~)(\s|$)", "destructive recursive delete requires explicit confirmation."),
     ]
-    for pat in destructive_patterns:
+    for pat, msg in destructive_patterns:
         if re.search(pat, cmd):
             print(json.dumps({
                 "decision": "force_ask",
-                "reason": "Merki safety hook: destructive git or filesystem command requires explicit confirmation."
+                "reason": f"Merki safety hook: {msg}"
             }))
             sys.exit(0)
 
