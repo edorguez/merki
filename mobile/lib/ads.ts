@@ -16,25 +16,44 @@ function pick(
   );
 }
 
-/** Unity Ads Game ID (Monetization → Apps → app settings). */
-export const UNITY_GAME_ID = pick(
-  env('EXPO_PUBLIC_UNITY_GAME_ID_ANDROID'),
-  env('EXPO_PUBLIC_UNITY_GAME_ID_IOS'),
-  '800417099',
-  '800417100'
+/**
+ * Unity LevelPlay (mediation) app keys.
+ * Dashboard: platform.ironsrc.com → LevelPlay → Apps → app → App key.
+ */
+export const LEVELPLAY_APP_KEY = pick(
+  env('EXPO_PUBLIC_LEVELPLAY_APP_KEY_ANDROID'),
+  env('EXPO_PUBLIC_LEVELPLAY_APP_KEY_IOS'),
+  '2a51c885d',
+  '2a51cc1e5'
 );
 
-/** Banner placement (standard 320x50, the only format our Unity placements serve). */
-export const BANNER_PLACEMENT_ID = pick(
-  env('EXPO_PUBLIC_UNITY_BANNER_PLACEMENT_ANDROID'),
-  env('EXPO_PUBLIC_UNITY_BANNER_PLACEMENT_IOS'),
-  'BP_Banner_Android',
-  'BP_Banner_IOS'
+/** Banner ad unit (320x50). LevelPlay → Setup → Ad units. */
+export const LEVELPLAY_BANNER_AD_UNIT_ID = pick(
+  env('EXPO_PUBLIC_LEVELPLAY_BANNER_UNIT_ANDROID'),
+  env('EXPO_PUBLIC_LEVELPLAY_BANNER_UNIT_IOS'),
+  '57ju4vp54qbpm772',
+  'z9vtymn2y4a1ye9l'
 );
 
-export const INTERSTITIAL_PLACEMENT_ID = pick(
-  env('EXPO_PUBLIC_UNITY_INTERSTITIAL_PLACEMENT_ANDROID'),
-  env('EXPO_PUBLIC_UNITY_INTERSTITIAL_PLACEMENT_IOS'),
-  'BP_Interstitial_Android',
-  'BP_Interstitial_IOS'
+/** Interstitial ad unit. LevelPlay → Setup → Ad units. */
+export const LEVELPLAY_INTERSTITIAL_AD_UNIT_ID = pick(
+  env('EXPO_PUBLIC_LEVELPLAY_INTERSTITIAL_UNIT_ANDROID'),
+  env('EXPO_PUBLIC_LEVELPLAY_INTERSTITIAL_UNIT_IOS'),
+  'jfqjoia7r8fiacjn',
+  'bjgqe87v9o2ldjpk'
 );
+
+/**
+ * Legacy Unity Ads direct identifiers, kept for reference only.
+ *
+ * The app no longer talks to the Unity Ads SDK directly — demand arrives
+ * through LevelPlay's Unity Ads network instance, which is linked to these
+ * apps in the LevelPlay dashboard.
+ *
+ * Android Game ID: 800417099 · iOS Game ID: 800417100
+ * Placements: BP_Banner_{Android,IOS}, BP_Interstitial_{Android,IOS}
+ */
+export const UNITY_ADS_LEGACY_GAME_IDS = {
+  android: '800417099',
+  ios: '800417100',
+} as const;

@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import { Platform } from 'react-native';
+import { create } from 'zustand';
 import { useSession, signOut } from '../lib/auth-client';
 import { apiGet, clearSessionTokenCache } from '../services/api';
 import { deleteAccount as deleteAccountRequest } from '../services/accountService';
@@ -25,58 +26,134 @@ interface GetMeData {
   premiumUntil?: string | null;
 }
 
-export function useAuth() {
-  const { data: session, isPending } = useSession();
-  const [internalUserId, setInternalUserId] = useState<string | null>(null);
-  const [backendName, setBackendName] = useState<string | null>(null);
-  const [premiumData, setPremiumData] = useState<{
-    isPremium: boolean;
-    premiumUntil?: string | null;
-  } | null>(null);
+interface PremiumData {
+  isPremium: boolean;
+  premiumUntil?: string | null;
+}
 
-  // The API client caches the bearer token at module level. Drop that cache
-  // whenever the session user changes (login/logout/migration) so requests
-  // always use the token for the CURRENT session, never a stale one.
-  const sessionUserId = session?.user?.id;
-  useEffect(() => {
-    clearSessionTokenCache();
-  }, [sessionUserId]);
+interface AuthProfileState {
+  sessionUserId: string | null;
+  internalUserId: string | null;
+  backendName: string | null;
+  premiumData: PremiumData | null;
+  inFlightForUserId: string | null;
+  ensureProfileLoaded: (sessionUser: { id: string } & Record<string, unknown>) => void;
+  reset: () => void;
+}
 
-  useEffect(() => {
-    if (session?.user && !internalUserId) {
-      apiGet<{ success: boolean; data: GetMeData }>('/auth/me')
-        .then(res => {
-          setInternalUserId(res.data.userId);
-          setBackendName(res.data.name || null);
-          setPremiumData({
+// Shared across all screens, AdBanner, and useInterstitialAd so GET /auth/me
+// runs once per session instead of repeating on every component mount.
+const useAuthProfileStore = create<AuthProfileState>((set, get) => ({
+  sessionUserId: null,
+  internalUserId: null,
+  backendName: null,
+  premiumData: null,
+  inFlightForUserId: null,
+
+  ensureProfileLoaded: sessionUser => {
+    const userId = sessionUser.id;
+    const state = get();
+
+    // Session switched (login / logout / guest migration): drop cached token
+    // and previous user's profile once.
+    if (state.sessionUserId !== userId) {
+      clearSessionTokenCache();
+      set({
+        sessionUserId: userId,
+        internalUserId: null,
+        backendName: null,
+        premiumData: null,
+        inFlightForUserId: null,
+      });
+    }
+
+    const current = get();
+    if (current.premiumData !== null || current.inFlightForUserId === userId) {
+      return;
+    }
+
+    set({ inFlightForUserId: userId });
+
+    apiGet<{ success: boolean; data: GetMeData }>('/auth/me')
+      .then(res => {
+        if (get().sessionUserId !== userId) return;
+        set({
+          internalUserId: res.data.userId,
+          backendName: res.data.name || null,
+          premiumData: {
             isPremium: res.data.isPremium,
             premiumUntil: res.data.premiumUntil,
-          });
-        })
-        .catch(() => {
-          setInternalUserId(session.user.id);
-          setBackendName(null);
-          setPremiumData({
-            isPremium: (session.user as Record<string, unknown>).isPremium === true,
-            premiumUntil: (session.user as Record<string, unknown>).premiumUntil as
-              | string
-              | null
-              | undefined,
-          });
+          },
+          inFlightForUserId: null,
         });
+      })
+      .catch(() => {
+        if (get().sessionUserId !== userId) return;
+        set({
+          internalUserId: userId,
+          backendName: null,
+          premiumData: {
+            isPremium: sessionUser.isPremium === true,
+            premiumUntil: sessionUser.premiumUntil as string | null | undefined,
+          },
+          inFlightForUserId: null,
+        });
+      });
+  },
+
+  reset: () => {
+    clearSessionTokenCache();
+    set({
+      sessionUserId: null,
+      internalUserId: null,
+      backendName: null,
+      premiumData: null,
+      inFlightForUserId: null,
+    });
+  },
+}));
+
+export function useAuth() {
+  const { data: session, isPending } = useSession();
+  const sessionUserId = useAuthProfileStore(state => state.sessionUserId);
+  const internalUserId = useAuthProfileStore(state => state.internalUserId);
+  const backendName = useAuthProfileStore(state => state.backendName);
+  const premiumData = useAuthProfileStore(state => state.premiumData);
+  const ensureProfileLoaded = useAuthProfileStore(state => state.ensureProfileLoaded);
+  const resetProfile = useAuthProfileStore(state => state.reset);
+
+  const sessionUser = session?.user as ({ id: string } & Record<string, unknown>) | undefined;
+  const activeSessionUserId = sessionUser?.id ?? null;
+
+  useEffect(() => {
+    if (sessionUser) {
+      ensureProfileLoaded(sessionUser);
+    } else if (!isPending && sessionUserId !== null) {
+      resetProfile();
     }
-  }, [session?.user, internalUserId]);
+  }, [
+    activeSessionUserId,
+    isPending,
+    sessionUserId,
+    ensureProfileLoaded,
+    resetProfile,
+    sessionUser,
+  ]);
+
+  const profileMatchesSession =
+    activeSessionUserId !== null && sessionUserId === activeSessionUserId;
 
   const user: AuthUser | null = session?.user
     ? {
         id: session.user.id,
-        userId: internalUserId ?? undefined,
+        userId: profileMatchesSession ? (internalUserId ?? undefined) : undefined,
         email: session.user.email,
-        isPremium:
-          premiumData?.isPremium ?? (session.user as Record<string, unknown>).isPremium === true,
+        isPremium: profileMatchesSession
+          ? (premiumData?.isPremium ?? (session.user as Record<string, unknown>).isPremium === true)
+          : (session.user as Record<string, unknown>).isPremium === true,
         isAnonymous: (session.user as Record<string, unknown>).isAnonymous === true,
-        premiumUntil: premiumData?.premiumUntil,
-        name: backendName ?? session.user.name,
+        premiumUntil: profileMatchesSession ? premiumData?.premiumUntil : undefined,
+        name: (profileMatchesSession ? backendName : null) ?? session.user.name,
         image: (session.user as Record<string, unknown>).image as string | null | undefined,
       }
     : null;
@@ -84,17 +161,18 @@ export function useAuth() {
   // True once we know the user's premium status with certainty (from /auth/me
   // or a settled logged-out session). Until then, ad components must render
   // nothing so premium users never see a flash of ads.
-  const premiumResolved = premiumData !== null || (!isPending && !session?.user);
+  const premiumResolved =
+    (profileMatchesSession && premiumData !== null) || (!isPending && !session?.user);
 
   const handleLogout = async () => {
-    clearSessionTokenCache();
+    resetProfile();
     await signOut();
   };
 
   const handleDeleteAccount = async () => {
     if (!session?.user) return;
     await deleteAccountRequest();
-    clearSessionTokenCache();
+    resetProfile();
     await signOut().catch(() => {});
     await clearAllLocalData();
     useCartStore.setState({

@@ -28,6 +28,7 @@ improvedigital.com, 2297, RESELLER
 improvedigital.com, 2464, RESELLER
 indexexchange.com, 214183, RESELLER, 50b1c356f2c5c8fc
 insticator.com, cadff748-965f-4393-a76e-a8f902512bad, RESELLER, b3511ffcafb23a32
+ironsrc.com, 708721, DIRECT
 kidoz.net, 14260, RESELLER, a109366414b7335e
 kidoz.net, 15467, RESELLER, a109366414b7335e
 lijit.com, 528770, RESELLER, fafdf38b16bf6b2b

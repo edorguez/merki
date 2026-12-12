@@ -20,8 +20,6 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { MERKI_LOGO } from '../../constants/images';
 import { AdBanner } from '../../components/ads/AdBanner';
 
-const AD_AFTER_PRODUCTS = 3;
-
 function calcBudgetUsage(cart: ApiCartResponse): { usage: number; exceeded: boolean } {
   if (!cart.hasBudget) {
     return { usage: 0, exceeded: false };
@@ -136,6 +134,8 @@ export default function HistoryTab() {
           />
         </FadeIn>
 
+        <AdBanner screen="history" />
+
         {isOfflineData && (
           <Text
             style={{ fontSize: 10, color: theme.colors.ash, textAlign: 'center', marginBottom: 8 }}
@@ -164,16 +164,8 @@ export default function HistoryTab() {
           </View>
         ) : (
           <>
-            <View style={styles.historyList}>
-              {carts.slice(0, AD_AFTER_PRODUCTS).map(renderCart)}
-            </View>
-
-            {carts.length > 0 ? <AdBanner /> : null}
-
-            {carts.length > AD_AFTER_PRODUCTS ? (
-              <View style={styles.historyList}>
-                {carts.slice(AD_AFTER_PRODUCTS).map(renderCart)}
-              </View>
+            {carts.length > 0 ? (
+              <View style={styles.historyList}>{carts.map(renderCart)}</View>
             ) : null}
 
             <FadeIn delay={300} distance={12}>
@@ -181,8 +173,6 @@ export default function HistoryTab() {
                 text={carts.length > 0 ? 'Fin del historial actual' : 'Aún no tienes carritos'}
               />
             </FadeIn>
-
-            {carts.length === 0 ? <AdBanner /> : null}
           </>
         )}
       </ScrollView>

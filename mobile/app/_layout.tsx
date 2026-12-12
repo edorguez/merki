@@ -8,8 +8,8 @@ import { useBCV } from '../store/bcvStore';
 import { syncService } from '../services/syncService';
 import { useNetwork } from '../hooks/useNetwork';
 import { useGuestDataMigration } from '../hooks/useGuestDataMigration';
-import { UNITY_GAME_ID } from '../lib/ads';
-import { areAdsReady, ensureAdsInitialized } from '../lib/unityAds';
+import { LEVELPLAY_APP_KEY } from '../lib/ads';
+import { areAdsReady, ensureAdsInitialized } from '../lib/levelplay';
 import '../styles/unistylesConfigured';
 
 export default function RootLayout() {
@@ -29,7 +29,7 @@ export default function RootLayout() {
 
     const attempt = () => {
       if (cancelled) return;
-      ensureAdsInitialized(UNITY_GAME_ID, __DEV__).catch(() => {
+      ensureAdsInitialized(LEVELPLAY_APP_KEY).catch(() => {
         // Ad SDK unavailable in this environment.
       });
     };

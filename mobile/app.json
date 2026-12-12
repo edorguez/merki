@@ -12,17 +12,14 @@
       "backgroundColor": "#ffffff"
     },
     "scheme": "merki",
-    "platforms": [
-      "ios",
-      "android",
-      "web"
-    ],
+    "platforms": ["ios", "android", "web"],
     "ios": {
       "supportsTablet": false,
       "infoPlist": {
         "NSCameraUsageDescription": "Allow $(PRODUCT_NAME) to access your camera for OCR scanning.",
         "NSPhotoLibraryUsageDescription": "Allow $(PRODUCT_NAME) to access your photo library for OCR scanning.",
         "ITSAppUsesNonExemptEncryption": false,
+        "NSAdvertisingAttributionReportEndpoint": "https://postbacks-is.com",
         "SKAdNetworkItems": [
           {
             "SKAdNetworkIdentifier": "4468km3ulz.skadnetwork"
@@ -268,7 +265,8 @@
         "CAMERA",
         "READ_EXTERNAL_STORAGE",
         "android.permission.CAMERA",
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "com.google.android.gms.permission.AD_ID"
       ],
       "package": "com.merki.app"
     },
@@ -277,7 +275,8 @@
       "bundler": "webpack"
     },
     "plugins": [
-      "./plugins/withUnityAdsDeploymentTarget",
+      "./plugins/withRaisedPodDeploymentTargets",
+      "./plugins/withLevelPlayAdapters",
       [
         "expo-router",
         {
@@ -307,11 +306,9 @@
           "android": {
             "compileSdkVersion": 36,
             "buildConfig": true,
-            "abiFilters": [
-              "arm64-v8a"
-            ],
+            "abiFilters": ["arm64-v8a"],
             "enableMinifyInReleaseBuilds": true,
-            "extraProguardRules": "# react-native-unistyles + Nitro Modules: the C++ side resolves these Kotlin classes\n# through hardcoded JNI descriptors (e.g. \"Lcom/unistyles/UnistylesModule;\").\n-keep class com.unistyles.** { *; }\n-keep class com.margelo.nitro.** { *; }\n\n# Reflection metadata for Expo modules, Kotlin and MLKit\n-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,Exceptions\n\n# Unity Ads references optional AdMob/billing classes it does not bundle\n-dontwarn com.unity3d.**"
+            "extraProguardRules": "# react-native-unistyles + Nitro Modules: the C++ side resolves these Kotlin classes\n# through hardcoded JNI descriptors (e.g. \"Lcom/unistyles/UnistylesModule;\").\n-keep class com.unistyles.** { *; }\n-keep class com.margelo.nitro.** { *; }\n\n# Reflection metadata for Expo modules, Kotlin and MLKit\n-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,Exceptions\n\n# LevelPlay (mediation) React Native module and ironSource SDK adapters use reflection\n-keep class com.unity3d.reactnative.** { *; }\n-keep class com.ironsource.** { *; }\n-keep class com.unity3d.mediation.** { *; }\n-dontwarn com.ironsource.**\n\n# Ad SDKs reference optional AdMob/billing classes they do not bundle\n-dontwarn com.unity3d.**\n-dontwarn com.google.android.gms.**"
           }
         }
       ],

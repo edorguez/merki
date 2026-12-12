@@ -79,7 +79,7 @@ export default function HomeTab() {
           <BCVRateCard ref={bcvRef} />
         </FadeIn>
 
-        <AdBanner />
+        <AdBanner screen="home" />
 
         <FadeIn delay={180}>
           <LatestCartsSection ref={cartsRef} userId={user?.id} />

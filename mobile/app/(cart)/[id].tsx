@@ -289,7 +289,7 @@ export default function CartDetailScreen() {
         />
       </View>
 
-      <AdBanner />
+      <AdBanner screen="cart-detail" />
 
       <ScrollView
         style={styles.scrollView}

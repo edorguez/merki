@@ -27,6 +27,7 @@ import { useState, useEffect } from 'react';
 import * as Network from 'expo-network';
 import { MERKI_LOGO } from '../../constants/images';
 import { AdBanner } from '../../components/ads/AdBanner';
+import { launchTestSuite } from '../../lib/levelplay';
 
 export default function ProfileTab() {
   const theme = useAppTheme();
@@ -134,7 +135,7 @@ export default function ProfileTab() {
             )}
           </FadeIn>
 
-          <AdBanner />
+          <AdBanner screen="profile" style={{ marginVertical: theme.spacing.md }} />
 
           {!user?.isAnonymous && (
             <FadeIn delay={220} distance={12}>
@@ -166,7 +167,18 @@ export default function ProfileTab() {
           )}
         </>
 
-        <Text style={styles.versionText as TextStyle}>
+        <Text
+          style={styles.versionText as TextStyle}
+          onLongPress={
+            __DEV__
+              ? () => {
+                  launchTestSuite().catch(() => {
+                    // Test suite unavailable on this build / platform.
+                  });
+                }
+              : undefined
+          }
+        >
           Merki v{Constants.expoConfig?.version || '2.4.0'}
         </Text>
       </ScrollView>
