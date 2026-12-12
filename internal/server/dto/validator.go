@@ -1,6 +1,7 @@
 package dto
 
 import (
+	"errors"
 	"reflect"
 	"strings"
 
@@ -47,7 +48,8 @@ func ValidateRequest(req any) map[string]string {
 		return nil
 	}
 
-	if validationErrors, ok := err.(validator.ValidationErrors); ok {
+	var validationErrors validator.ValidationErrors
+	if errors.As(err, &validationErrors) {
 		errorsMap := make(map[string]string)
 		for _, fe := range validationErrors {
 			errorsMap[fe.Field()] = translateTag(fe)

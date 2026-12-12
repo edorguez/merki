@@ -66,11 +66,11 @@ func (m *fakeTxManager) WithTx(ctx context.Context, fn func(ctx context.Context)
 
 // fakeSessionStore implements session.Store in memory.
 type fakeSessionStore struct {
-	mu       sync.Mutex
-	values   map[string]string
-	deleted  []string
-	setKeys  []string
-	setTTLs  map[string]time.Duration
+	mu      sync.Mutex
+	values  map[string]string
+	deleted []string
+	setKeys []string
+	setTTLs map[string]time.Duration
 }
 
 func newFakeSessionStore() *fakeSessionStore {
@@ -169,19 +169,19 @@ func (e *fakeEmailService) SendPasswordReset(_ context.Context, to, name, resetU
 
 // fakeUserRepo implements repository.UserRepository in memory.
 type fakeUserRepo struct {
-	mu                         sync.Mutex
-	users                      map[uuid.UUID]*models.User
-	updateProfileCalls         []map[string]any
-	updateCalls                int
-	restoreCalls               int
-	transferCalls              [][2]uuid.UUID
-	deleteAccountCalls         []uuid.UUID
-	deleteByBetterAuthCalls    []string
-	deleteCalls                []uuid.UUID
-	updateProfileErr           error
-	updateErr                  error
-	deleteAccountErr           error
-	deleteByBetterAuthErr      error
+	mu                      sync.Mutex
+	users                   map[uuid.UUID]*models.User
+	updateProfileCalls      []map[string]any
+	updateCalls             int
+	restoreCalls            int
+	transferCalls           [][2]uuid.UUID
+	deleteAccountCalls      []uuid.UUID
+	deleteByBetterAuthCalls []string
+	deleteCalls             []uuid.UUID
+	updateProfileErr        error
+	updateErr               error
+	deleteAccountErr        error
+	deleteByBetterAuthErr   error
 }
 
 func newFakeUserRepo() *fakeUserRepo {
@@ -357,9 +357,9 @@ func (r *fakeUserRepo) DeleteByBetterAuthUserID(_ context.Context, betterAuthUse
 
 // fakeSupermarketRepo implements repository.SupermarketRepository in memory.
 type fakeSupermarketRepo struct {
-	mu      sync.Mutex
-	items   map[uuid.UUID]*models.Supermarket
-	deleted map[uuid.UUID]bool
+	mu        sync.Mutex
+	items     map[uuid.UUID]*models.Supermarket
+	deleted   map[uuid.UUID]bool
 	createErr error
 }
 
@@ -446,9 +446,9 @@ func (r *fakeSupermarketRepo) Delete(_ context.Context, id uuid.UUID) error {
 
 // fakeCartRepo implements repository.CartRepository in memory.
 type fakeCartRepo struct {
-	mu      sync.Mutex
-	items   map[uuid.UUID]*models.Cart
-	deleted map[uuid.UUID]bool
+	mu        sync.Mutex
+	items     map[uuid.UUID]*models.Cart
+	deleted   map[uuid.UUID]bool
 	createErr error
 	updateErr error
 }
