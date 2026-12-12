@@ -14,6 +14,7 @@ interface State {
 }
 
 type Action =
+  | { type: 'FETCH_IDLE' }
   | { type: 'FETCH_START' }
   | { type: 'FETCH_SUCCESS'; payments: PaymentResponse[]; total: number }
   | { type: 'FETCH_ERROR'; error: string }
@@ -34,6 +35,8 @@ const initialState: State = {
 
 function reducer(state: State, action: Action): State {
   switch (action.type) {
+    case 'FETCH_IDLE':
+      return { ...state, loading: false, error: null }
     case 'FETCH_START':
       return { ...state, loading: true, error: null }
     case 'FETCH_SUCCESS':
@@ -64,27 +67,58 @@ interface UsePaymentsResult {
   refetch: () => void
 }
 
+function isAbortError(err: unknown): boolean {
+  return (
+    (err instanceof DOMException && err.name === 'AbortError') ||
+    (err instanceof Error && err.name === 'AbortError')
+  )
+}
+
 export function usePayments(token?: string | null, userId?: string | null): UsePaymentsResult {
   const [state, dispatch] = useReducer(reducer, initialState)
   const stateRef = useRef(state)
+  const requestIdRef = useRef(0)
+  const abortControllerRef = useRef<AbortController | null>(null)
+
   useEffect(() => { stateRef.current = state }, [state])
 
-  const fetch = useCallback(async (p: number, ps: number, sb: string, sd: 'asc' | 'desc') => {
-    if (!token || !userId) return
+  const fetchPayments = useCallback(async (p: number, ps: number, sb: string, sd: 'asc' | 'desc') => {
+    abortControllerRef.current?.abort()
+    const requestId = ++requestIdRef.current
+
+    if (!token || !userId) {
+      abortControllerRef.current = null
+      dispatch({ type: 'FETCH_IDLE' })
+      return
+    }
+
+    const controller = new AbortController()
+    abortControllerRef.current = controller
 
     dispatch({ type: 'FETCH_START' })
 
     try {
-      const result = await getAllPayments(token, userId, { page: p + 1, pageSize: ps, sortBy: sb, sortDir: sd })
+      const result = await getAllPayments(
+        token,
+        userId,
+        { page: p + 1, pageSize: ps, sortBy: sb, sortDir: sd },
+        controller.signal,
+      )
+      if (requestId !== requestIdRef.current || controller.signal.aborted) return
       dispatch({ type: 'FETCH_SUCCESS', payments: result.items, total: result.total })
     } catch (err) {
+      if (requestId !== requestIdRef.current || controller.signal.aborted || isAbortError(err)) return
       dispatch({ type: 'FETCH_ERROR', error: err instanceof Error ? err.message : 'Error al cargar pagos' })
     }
   }, [token, userId])
 
   useEffect(() => {
-    fetch(state.page, state.pageSize, state.sortBy, state.sortDir)
-  }, [state.page, state.pageSize, state.sortBy, state.sortDir, fetch])
+    fetchPayments(state.page, state.pageSize, state.sortBy, state.sortDir)
+    return () => {
+      abortControllerRef.current?.abort()
+      requestIdRef.current += 1
+    }
+  }, [state.page, state.pageSize, state.sortBy, state.sortDir, fetchPayments])
 
   const setPage = useCallback((page: number) => {
     dispatch({ type: 'SET_PAGE', page })
@@ -100,8 +134,8 @@ export function usePayments(token?: string | null, userId?: string | null): UseP
 
   const refetch = useCallback(() => {
     const s = stateRef.current
-    fetch(s.page, s.pageSize, s.sortBy, s.sortDir)
-  }, [fetch])
+    fetchPayments(s.page, s.pageSize, s.sortBy, s.sortDir)
+  }, [fetchPayments])
 
   return {
     payments: state.payments,

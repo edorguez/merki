@@ -10,7 +10,7 @@ interface HeaderBarProps {
 export function HeaderBar({ onToggle }: HeaderBarProps) {
   return (
     <div className={styles.bar}>
-      <button className={styles.hamburger} onClick={onToggle} aria-label="Toggle menu">
+      <button type="button" className={styles.hamburger} onClick={onToggle} aria-label="Abrir menú">
         <MaterialIcon name="menu" />
       </button>
       <img src={brandAssets.logo} alt={sidebarContent.title} width="73" height="28" className={styles.logo} />

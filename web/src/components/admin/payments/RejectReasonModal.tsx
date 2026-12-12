@@ -21,16 +21,21 @@ import { MaterialIcon } from '../../shared/MaterialIcon'
 interface RejectReasonModalProps {
   open: boolean
   reasons: RejectionReason[]
+  submitting?: boolean
   onClose: () => void
   onConfirm: (reasonId: string, message: string) => void
 }
 
-export function RejectReasonModal({ open, reasons, onClose, onConfirm }: RejectReasonModalProps) {
+export function RejectReasonModal({
+  open,
+  reasons,
+  submitting = false,
+  onClose,
+  onConfirm,
+}: RejectReasonModalProps) {
   const [reasonId, setReasonId] = useState('')
   const [message, setMessage] = useState('')
   const [errors, setErrors] = useState<{ reason?: string; message?: string }>({})
-
-  // Reset form when modal opens via key prop on Dialog (see key={open ? 'open' : 'closed'})
 
   function handleReasonChange(e: SelectChangeEvent<string>) {
     setReasonId(e.target.value)
@@ -44,6 +49,8 @@ export function RejectReasonModal({ open, reasons, onClose, onConfirm }: RejectR
   }
 
   function handleConfirm() {
+    if (submitting) return
+
     const newErrors: { reason?: string; message?: string } = {}
 
     if (!reasonId) {
@@ -63,16 +70,21 @@ export function RejectReasonModal({ open, reasons, onClose, onConfirm }: RejectR
   }
 
   return (
-    <Dialog key={open ? 'open' : 'closed'} open={open} onClose={onClose} maxWidth="xs" fullWidth>
+    <Dialog open={open} onClose={submitting ? undefined : onClose} maxWidth="xs" fullWidth>
       <DialogTitle>
         {paymentModalContent.rejectTitle}
-        <IconButton onClick={onClose} sx={{ position: 'absolute', right: 12, top: 12 }}>
+        <IconButton
+          aria-label="Cerrar"
+          disabled={submitting}
+          onClick={onClose}
+          sx={{ position: 'absolute', right: 12, top: 12 }}
+        >
           <MaterialIcon name="close" />
         </IconButton>
       </DialogTitle>
 
       <DialogContent sx={{ padding: '0.5rem 1.25rem 0.75rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-        <FormControl fullWidth error={!!errors.reason}>
+        <FormControl fullWidth error={!!errors.reason} disabled={submitting}>
           <InputLabel id="reject-reason-label">
             {paymentModalContent.rejectReasonLabel}
           </InputLabel>
@@ -100,6 +112,7 @@ export function RejectReasonModal({ open, reasons, onClose, onConfirm }: RejectR
           rows={3}
           value={message}
           onChange={handleMessageChange}
+          disabled={submitting}
           error={!!errors.message}
           helperText={errors.message || `${message.length}/200`}
           fullWidth
@@ -110,10 +123,10 @@ export function RejectReasonModal({ open, reasons, onClose, onConfirm }: RejectR
       </DialogContent>
 
       <DialogActions>
-        <Button variant="contained" color="error" fullWidth onClick={handleConfirm}>
+        <Button variant="contained" color="error" fullWidth disabled={submitting} onClick={handleConfirm}>
           {paymentModalContent.rejectConfirmYes}
         </Button>
-        <Button variant="outlined" fullWidth onClick={onClose}>
+        <Button variant="outlined" fullWidth disabled={submitting} onClick={onClose}>
           {paymentModalContent.rejectConfirmNo}
         </Button>
       </DialogActions>

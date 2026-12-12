@@ -12,6 +12,9 @@ on:
       - 'web/**'
       - '.github/workflows/web-ci.yml'
 
+permissions:
+  contents: read
+
 jobs:
   lint-and-build:
     name: Lint, TypeCheck, and Build
@@ -24,7 +27,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
           cache-dependency-path: web/package-lock.json
 
@@ -35,6 +38,10 @@ jobs:
       - name: Run ESLint
         working-directory: ./web
         run: npm run lint
+
+      - name: Run Tests with Coverage
+        working-directory: ./web
+        run: npm run test:coverage
 
       - name: TypeCheck and Build
         working-directory: ./web

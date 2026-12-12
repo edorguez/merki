@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useReducedMotion } from '../../hooks/home/useReducedMotion'
 
 interface CounterProps {
   target: number
@@ -8,18 +9,23 @@ interface CounterProps {
 }
 
 export function Counter({ target, suffix = '', isFloat = false, duration = 2000 }: CounterProps) {
+  const reduced = useReducedMotion()
   const [count, setCount] = useState(0)
   const ref = useRef<HTMLSpanElement>(null)
-  const started = useRef(false)
 
   useEffect(() => {
+    if (reduced) return
+
     const el = ref.current
     if (!el) return
 
+    let started = false
+    let rafId = 0
+
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting && !started.current) {
-          started.current = true
+        if (entry.isIntersecting && !started) {
+          started = true
           const startTime = performance.now()
 
           const animate = (now: number) => {
@@ -31,24 +37,32 @@ export function Counter({ target, suffix = '', isFloat = false, duration = 2000 
             setCount(isFloat ? parseFloat(current.toFixed(1)) : Math.round(current))
 
             if (progress < 1) {
-              requestAnimationFrame(animate)
+              rafId = requestAnimationFrame(animate)
             }
           }
 
-          requestAnimationFrame(animate)
+          rafId = requestAnimationFrame(animate)
           observer.disconnect()
         }
       },
-      { threshold: 0.5 }
+      { threshold: 0.5 },
     )
 
     observer.observe(el)
-    return () => observer.disconnect()
-  }, [target, isFloat, duration])
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(rafId)
+    }
+  }, [target, isFloat, duration, reduced])
+
+  const displayedCount = reduced ? target : count
 
   return (
-    <span ref={ref}>
-      {count}{suffix}
+    <span ref={ref} aria-label={`${target}${suffix}`}>
+      <span aria-hidden="true">
+        {displayedCount}
+        {suffix}
+      </span>
     </span>
   )
 }

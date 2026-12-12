@@ -224,17 +224,6 @@ body::after {
   background: var(--color-fog);
 }
 
-.dark-section {
-  background-color: var(--color-midnight);
-  color: #ffffff;
-}
-
-.glass-panel {
-  background: rgba(255, 255, 255, 0.8);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-
 /* Small uppercase kicker above section titles. */
 .eyebrow {
   display: flex;
@@ -271,6 +260,7 @@ body::after {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;

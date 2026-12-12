@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef } from 'react'
 import {
   Table,
   TableBody,
@@ -11,12 +11,12 @@ import {
 } from '@mui/material'
 import { toast } from 'sonner'
 import { usePayments } from '../../../hooks/usePayments'
-import { paymentsContent, PAYMENT_COLUMNS } from '../../../constants/admin/content'
+import { paymentsContent, paymentModalContent, PAYMENT_COLUMNS } from '../../../constants/admin/content'
 import { APPROVED_STATUS_ID, REJECTED_STATUS_ID } from '../../../constants/admin/paymentStatus'
 import type { PaymentResponse, RejectionReason } from '../../../types/payment'
 import { updatePaymentStatus, getRejectionReasons } from '../../../services/paymentService'
 import { useAuth } from '../../../hooks/auth/useAuth'
-import { formatAmount } from '../../../utils/format'
+import { formatAmount, formatDate, monthsLabel } from '../../../utils/format'
 import { MaterialIcon } from '../../shared/MaterialIcon'
 import { PaymentStatusBadge } from './PaymentStatusBadge'
 import { PaymentDetailModal } from './PaymentDetailModal'
@@ -33,19 +33,6 @@ const highlightCellSx = {
   fontWeight: 600,
   fontSize: '0.8rem',
   color: 'var(--color-charcoal-primary)',
-}
-
-function formatDate(iso: string): string {
-  const d = new Date(iso)
-  return d.toLocaleDateString('es-ES', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).replace('.', '')
-}
-
-function monthsLabel(n: number): string {
-  return `${n} ${n === 1 ? 'mes' : 'meses'}`
 }
 
 type ModalView = 'detail' | 'approve' | 'reject' | null
@@ -79,62 +66,87 @@ export function PaymentsPage() {
   const [selectedPayment, setSelectedPayment] = useState<PaymentResponse | null>(null)
   const [modalView, setModalView] = useState<ModalView>(null)
   const [rejectionReasons, setRejectionReasons] = useState<RejectionReason[]>([])
+  const [loadingReasons, setLoadingReasons] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const activePaymentIdRef = useRef<string | null>(null)
 
   const openDetail = useCallback((payment: PaymentResponse) => {
+    activePaymentIdRef.current = payment.id
     setSelectedPayment(payment)
     setModalView('detail')
   }, [])
 
   const closeAll = useCallback(() => {
+    if (submitting) return
+    activePaymentIdRef.current = null
     setModalView(null)
     setSelectedPayment(null)
-  }, [])
+  }, [submitting])
 
   const handleApproveClick = useCallback(() => {
     setModalView('approve')
   }, [])
 
   const handleRejectClick = useCallback(async () => {
-    if (!token || !adminUserId) return
+    if (!token || !adminUserId || !selectedPayment || loadingReasons) return
+    const targetPaymentId = selectedPayment.id
+
+    if (rejectionReasons.length > 0) {
+      setModalView('reject')
+      return
+    }
+
+    setLoadingReasons(true)
     try {
       const reasons = await getRejectionReasons(token, adminUserId)
       setRejectionReasons(reasons)
+      if (activePaymentIdRef.current === targetPaymentId) {
+        setModalView('reject')
+      }
     } catch {
       toast.error('Error al cargar motivos de rechazo')
-      return
+    } finally {
+      setLoadingReasons(false)
     }
-    setModalView('reject')
-  }, [token, adminUserId])
+  }, [token, adminUserId, selectedPayment, loadingReasons, rejectionReasons.length])
 
   const handleConfirmApprove = useCallback(async () => {
-    if (!token || !adminUserId || !selectedPayment) return
+    if (!token || !adminUserId || !selectedPayment || submitting) return
+    setSubmitting(true)
     try {
       await updatePaymentStatus(token, adminUserId, selectedPayment.id, { statusId: APPROVED_STATUS_ID })
-      toast.success('Pago aprobado exitosamente')
+      toast.success(paymentModalContent.toastApproved)
+      activePaymentIdRef.current = null
       setModalView(null)
       setSelectedPayment(null)
       refetch()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Error al aprobar pago')
+    } finally {
+      setSubmitting(false)
     }
-  }, [token, adminUserId, selectedPayment, refetch])
+  }, [token, adminUserId, selectedPayment, submitting, refetch])
 
   const handleConfirmReject = useCallback(async (reasonId: string, message: string) => {
-    if (!token || !adminUserId || !selectedPayment) return
+    if (!token || !adminUserId || !selectedPayment || submitting) return
+    setSubmitting(true)
     try {
       await updatePaymentStatus(token, adminUserId, selectedPayment.id, {
         statusId: REJECTED_STATUS_ID,
         rejectionReasonId: reasonId,
         rejectionMessage: message || null,
       })
-      toast.success('Pago rechazado')
+      toast.success(paymentModalContent.toastRejected)
+      activePaymentIdRef.current = null
       setModalView(null)
       setSelectedPayment(null)
       refetch()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Error al rechazar pago')
+    } finally {
+      setSubmitting(false)
     }
-  }, [token, adminUserId, selectedPayment, refetch])
+  }, [token, adminUserId, selectedPayment, submitting, refetch])
 
   const handleSort = useCallback((colId: string) => {
     if (sortBy === colId && sortDir === 'desc') {
@@ -220,9 +232,11 @@ export function PaymentsPage() {
                       </TableCell>
                       <TableCell sx={cellSx}>
                         <button
+                          type="button"
                           className={styles.actionBtn}
                           onClick={() => openDetail(row)}
                           title="Ver detalle"
+                          aria-label="Ver detalle"
                         >
                           <MaterialIcon name="visibility" style={{ fontSize: 22 }} />
                         </button>
@@ -249,6 +263,7 @@ export function PaymentsPage() {
       <PaymentDetailModal
         open={modalView === 'detail' && !!selectedPayment}
         payment={selectedPayment}
+        loadingReject={loadingReasons}
         onClose={closeAll}
         onApprove={handleApproveClick}
         onReject={handleRejectClick}
@@ -256,16 +271,21 @@ export function PaymentsPage() {
 
       <ApproveConfirmModal
         open={modalView === 'approve'}
+        submitting={submitting}
         onClose={closeAll}
         onConfirm={handleConfirmApprove}
       />
 
-      <RejectReasonModal
-        open={modalView === 'reject'}
-        reasons={rejectionReasons}
-        onClose={closeAll}
-        onConfirm={handleConfirmReject}
-      />
+      {modalView === 'reject' && selectedPayment && (
+        <RejectReasonModal
+          key={selectedPayment.id}
+          open
+          reasons={rejectionReasons}
+          submitting={submitting}
+          onClose={closeAll}
+          onConfirm={handleConfirmReject}
+        />
+      )}
     </div>
   )
 }

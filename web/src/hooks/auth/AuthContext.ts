@@ -15,8 +15,10 @@ export interface LoginResult {
 }
 
 export interface AuthContextValue extends AuthState {
+  sessionExpired: boolean
+  clearSessionExpired: () => void
   login: (email: string, password: string) => Promise<LoginResult>
-  logout: () => void
+  logout: () => Promise<void>
 }
 
 export const UNAUTHENTICATED_STATE: AuthState = {
@@ -31,6 +33,8 @@ export const UNAUTHENTICATED_STATE: AuthState = {
 export const AuthContext = createContext<AuthContextValue>({
   ...UNAUTHENTICATED_STATE,
   loading: true,
+  sessionExpired: false,
+  clearSessionExpired: () => {},
   login: async () => ({ success: false, error: 'Auth not initialized' }),
-  logout: () => {},
+  logout: async () => {},
 })

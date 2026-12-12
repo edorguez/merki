@@ -3,14 +3,14 @@ import { useLocation } from 'react-router-dom'
 
 const SITE_URL = 'https://somosmerki.app'
 
-function upsertMeta(selector: string, attribute: string, value: string) {
-  let el = document.head.querySelector<HTMLMetaElement>(selector)
+function upsertMeta(attrKey: 'name' | 'property', attrValue: string, content: string) {
+  let el = document.head.querySelector<HTMLMetaElement>(`meta[${attrKey}="${attrValue}"]`)
   if (!el) {
     el = document.createElement('meta')
-    el.setAttribute(attribute, '')
+    el.setAttribute(attrKey, attrValue)
     document.head.appendChild(el)
   }
-  el.setAttribute(attribute, value)
+  el.setAttribute('content', content)
 }
 
 function upsertCanonical(href: string) {
@@ -27,21 +27,22 @@ function upsertCanonical(href: string) {
  * Sets the document title, description and canonical URL for a page.
  * Used on SPA routes so each page exposes its own meta tags to crawlers.
  */
-export function usePageMeta(title: string, description?: string) {
+export function usePageMeta(title: string, description?: string, canonicalPath?: string) {
   const { pathname } = useLocation()
 
   useEffect(() => {
     document.title = title
 
-    upsertCanonical(`${SITE_URL}${pathname === '/' ? '/' : pathname}`)
+    const path = canonicalPath ?? pathname
+    upsertCanonical(`${SITE_URL}${path === '/' ? '/' : path}`)
 
-    upsertMeta('meta[property="og:title"]', 'content', title)
-    upsertMeta('meta[name="twitter:title"]', 'content', title)
+    upsertMeta('property', 'og:title', title)
+    upsertMeta('name', 'twitter:title', title)
 
     if (description) {
-      upsertMeta('meta[name="description"]', 'content', description)
-      upsertMeta('meta[property="og:description"]', 'content', description)
-      upsertMeta('meta[name="twitter:description"]', 'content', description)
+      upsertMeta('name', 'description', description)
+      upsertMeta('property', 'og:description', description)
+      upsertMeta('name', 'twitter:description', description)
     }
-  }, [title, description, pathname])
+  }, [title, description, canonicalPath, pathname])
 }

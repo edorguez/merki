@@ -18,7 +18,6 @@ export interface Feature {
   title: string
   description: string
   image: string
-  chips?: { label: string; variant: 'primary' | 'neutral' }[]
 }
 
 export interface NavLink {
@@ -31,7 +30,6 @@ export const brandAssets = {
 }
 
 export const heroContent = {
-  badgeIcon: 'bolt',
   title: 'Tus compras, bajo control.',
   titleAccent: 'En cualquier moneda.',
   description:
@@ -57,7 +55,7 @@ export const features: Feature[] = [
     icon: 'document_scanner',
     title: 'Escaneo de Producto',
     description:
-      'Toma una foto del precio con el nombre del productio y Merki extraerá automáticamente el precio y producto. Magia pura.',
+      'Toma una foto del precio con el nombre del producto y Merki extraerá automáticamente el precio y producto. Magia pura.',
     image: merkiScan,
   },
   {
@@ -98,7 +96,6 @@ export const ctaContent = {
 
 export const footerContent = {
   brand: 'Merki',
-  tagline: 'Tus compras, bajo control.',
   year: new Date().getFullYear(),
   links: [
     { label: 'Política de Privacidad', href: '/privacy' },

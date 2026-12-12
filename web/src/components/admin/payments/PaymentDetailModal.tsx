@@ -13,7 +13,7 @@ import type { PaymentResponse } from '../../../types/payment'
 import { PaymentStatusBadge } from './PaymentStatusBadge'
 import { paymentModalContent } from '../../../constants/admin/content'
 import { PENDING_STATUS_ID, APPROVED_STATUS_ID, REJECTED_STATUS_ID } from '../../../constants/admin/paymentStatus'
-import { formatAmount } from '../../../utils/format'
+import { formatAmount, formatDate, monthsLabel } from '../../../utils/format'
 import { MaterialIcon } from '../../shared/MaterialIcon'
 
 const labelSx = {
@@ -36,25 +36,20 @@ const valueSx = {
 interface PaymentDetailModalProps {
   open: boolean
   payment: PaymentResponse | null
+  loadingReject?: boolean
   onClose: () => void
   onApprove: () => void
   onReject: () => void
 }
 
-function formatDate(iso: string): string {
-  const d = new Date(iso)
-  return d.toLocaleDateString('es-ES', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).replace('.', '')
-}
-
-function monthsLabel(n: number): string {
-  return `${n} ${n === 1 ? 'mes' : 'meses'}`
-}
-
-export function PaymentDetailModal({ open, payment, onClose, onApprove, onReject }: PaymentDetailModalProps) {
+export function PaymentDetailModal({
+  open,
+  payment,
+  loadingReject = false,
+  onClose,
+  onApprove,
+  onReject,
+}: PaymentDetailModalProps) {
   if (!payment) return null
 
   const rows: { label: string; value: React.ReactNode }[] = [
@@ -88,7 +83,11 @@ export function PaymentDetailModal({ open, payment, onClose, onApprove, onReject
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
       <DialogTitle>
         {paymentModalContent.detailTitle}
-        <IconButton onClick={onClose} sx={{ position: 'absolute', right: 12, top: 12 }}>
+        <IconButton
+          aria-label="Cerrar"
+          onClick={onClose}
+          sx={{ position: 'absolute', right: 12, top: 12 }}
+        >
           <MaterialIcon name="close" />
         </IconButton>
       </DialogTitle>
@@ -113,6 +112,7 @@ export function PaymentDetailModal({ open, payment, onClose, onApprove, onReject
             <Button
               variant="contained"
               fullWidth
+              disabled={loadingReject}
               onClick={onApprove}
               startIcon={<MaterialIcon name="check_circle" style={{ fontSize: 18 }} />}
             >
@@ -124,6 +124,7 @@ export function PaymentDetailModal({ open, payment, onClose, onApprove, onReject
               variant="contained"
               color="error"
               fullWidth
+              disabled={loadingReject}
               onClick={onReject}
               startIcon={<MaterialIcon name="cancel" style={{ fontSize: 18 }} />}
             >
