@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"io"
 	"math"
 	"net/http"
 	"strconv"
@@ -13,7 +14,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/gocolly/colly/v2"
+	"github.com/PuerkitoBio/goquery"
 	"go.uber.org/zap"
 
 	"github.com/edorguez/merki/internal/server/models"
@@ -27,7 +28,12 @@ type BCVRateService interface {
 }
 
 const (
-	bcvURL = "https://www.bcv.org.ve"
+	bcvURL       = "https://www.bcv.org.ve"
+	bcvUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+
+	// maxBCVBodyBytes caps the HTML response read from BCV to prevent excessive
+	// memory usage if upstream ever returns an unexpected payload.
+	maxBCVBodyBytes = 5 << 20 // 5 MiB
 
 	// staleAfter is how old the stored rate may be before GetLatestRate tries to
 	// refresh it on demand. The cron stores a rate every morning, so anything
@@ -43,30 +49,95 @@ const (
 	scrapeTimeout = 20 * time.Second
 )
 
-var bcvAllowedDomains = []string{"www.bcv.org.ve", "bcv.org.ve"}
+// BCVRateServiceOptions configures optional overrides for bcvRateService.
+// Zero-value fields fall back to production defaults.
+type BCVRateServiceOptions struct {
+	URL            string
+	HTTPClient     *http.Client
+	Fetcher        func(ctx context.Context) (usdCents, eurCents int64, err error)
+	Now            func() time.Time
+	StaleAfter     time.Duration
+	ScrapeThrottle time.Duration
+	ScrapeTimeout  time.Duration
+}
 
 type bcvRateService struct {
 	repo repository.BCVRateRepository
 	log  *zap.Logger
 
-	// scrapeMu guards on-demand scrapes triggered by GetLatestRate so concurrent
-	// requests don't all hit the upstream site at once.
+	// scrapeMu serializes cron and on-demand scrapes so concurrent callers don't
+	// hit the upstream BCV site simultaneously.
 	scrapeMu sync.Mutex
 	// lastAttempt holds the UnixNano timestamp of the last scrape attempt (by the
 	// cron or on demand) so on-demand refreshes can be throttled.
 	lastAttempt atomic.Int64
 
-	// url and allowedDomains are overridable in tests.
 	url            string
-	allowedDomains []string
+	httpClient     *http.Client
+	fetcher        func(ctx context.Context) (usdCents, eurCents int64, err error)
+	now            func() time.Time
+	staleAfter     time.Duration
+	scrapeThrottle time.Duration
+	scrapeTimeout  time.Duration
 }
 
 func NewBCVRateService(repo repository.BCVRateRepository, log *zap.Logger) BCVRateService {
+	return NewBCVRateServiceWithOptions(repo, log, BCVRateServiceOptions{})
+}
+
+func NewBCVRateServiceWithOptions(repo repository.BCVRateRepository, log *zap.Logger, opts BCVRateServiceOptions) BCVRateService {
+	if log == nil {
+		log = zap.NewNop()
+	}
+
+	targetURL := opts.URL
+	if targetURL == "" {
+		targetURL = bcvURL
+	}
+
+	nowFn := opts.Now
+	if nowFn == nil {
+		nowFn = time.Now
+	}
+
+	stale := opts.StaleAfter
+	if stale <= 0 {
+		stale = staleAfter
+	}
+
+	throttle := opts.ScrapeThrottle
+	if throttle <= 0 {
+		throttle = scrapeThrottle
+	}
+
+	timeout := opts.ScrapeTimeout
+	if timeout <= 0 {
+		timeout = scrapeTimeout
+	}
+
+	client := opts.HTTPClient
+	if client == nil {
+		transport := &http.Transport{
+			// InsecureSkipVerify is required because www.bcv.org.ve serves an
+			// incomplete certificate chain (missing intermediate CA cert).
+			TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+		}
+		client = &http.Client{
+			Transport: transport,
+			Timeout:   timeout,
+		}
+	}
+
 	return &bcvRateService{
 		repo:           repo,
 		log:            log,
-		url:            bcvURL,
-		allowedDomains: bcvAllowedDomains,
+		url:            targetURL,
+		httpClient:     client,
+		fetcher:        opts.Fetcher,
+		now:            nowFn,
+		staleAfter:     stale,
+		scrapeThrottle: throttle,
+		scrapeTimeout:  timeout,
 	}
 }
 
@@ -77,13 +148,24 @@ func (s *bcvRateService) scrapeURL() string {
 	return bcvURL
 }
 
+func (s *bcvRateService) isFresh(rate *models.BCVRate) bool {
+	if rate == nil {
+		return false
+	}
+	ts := rate.UpdatedAt
+	if ts.IsZero() {
+		ts = rate.CreatedAt
+	}
+	return s.now().Sub(ts) < s.staleAfter
+}
+
 func (s *bcvRateService) GetLatestRate(ctx context.Context) (*models.BCVRate, error) {
 	rate, err := s.repo.GetLatest(ctx)
 	if err != nil && !errors.Is(err, apperrors.ErrNotFound) {
 		return nil, err
 	}
 
-	if rate != nil && time.Since(rate.CreatedAt) < staleAfter {
+	if s.isFresh(rate) {
 		return rate, nil
 	}
 
@@ -97,6 +179,7 @@ func (s *bcvRateService) GetLatestRate(ctx context.Context) (*models.BCVRate, er
 
 	if rate != nil {
 		s.log.Warn("BCV on-demand refresh failed, serving stale rate",
+			zap.Time("rate_updated_at", rate.UpdatedAt),
 			zap.Time("rate_created_at", rate.CreatedAt),
 			zap.Error(scrapeErr),
 		)
@@ -107,32 +190,39 @@ func (s *bcvRateService) GetLatestRate(ctx context.Context) (*models.BCVRate, er
 }
 
 // scrapeOnDemand refreshes the stored rate, at most once per scrapeThrottle, and
-// serializes with other on-demand callers via scrapeMu.
+// serializes with cron and other on-demand callers via scrapeMu.
 func (s *bcvRateService) scrapeOnDemand(ctx context.Context) (*models.BCVRate, error) {
 	s.scrapeMu.Lock()
 	defer s.scrapeMu.Unlock()
 
-	// Another request may have refreshed the rate while we waited for the lock.
-	if rate, err := s.repo.GetLatest(ctx); err == nil && time.Since(rate.CreatedAt) < staleAfter {
+	// Another request or the cron may have refreshed the rate while we waited for the lock.
+	if rate, err := s.repo.GetLatest(ctx); err == nil && s.isFresh(rate) {
 		return rate, nil
 	}
 
 	if last := s.lastAttempt.Load(); last != 0 {
-		if since := time.Since(time.Unix(0, last)); since < scrapeThrottle {
+		if since := s.now().Sub(time.Unix(0, last)); since < s.scrapeThrottle {
 			return nil, fmt.Errorf("scrape throttled: last attempt %s ago", since.Round(time.Second))
 		}
 	}
 
-	scrapeCtx, cancel := context.WithTimeout(ctx, scrapeTimeout)
-	defer cancel()
-
-	return s.ScrapeAndStore(scrapeCtx)
+	return s.scrapeAndStoreLocked(ctx)
 }
 
 func (s *bcvRateService) ScrapeAndStore(ctx context.Context) (*models.BCVRate, error) {
-	s.lastAttempt.Store(time.Now().UnixNano())
+	s.scrapeMu.Lock()
+	defer s.scrapeMu.Unlock()
 
-	rate, err := s.scrape(ctx)
+	return s.scrapeAndStoreLocked(ctx)
+}
+
+func (s *bcvRateService) scrapeAndStoreLocked(ctx context.Context) (*models.BCVRate, error) {
+	s.lastAttempt.Store(s.now().UnixNano())
+
+	scrapeCtx, cancel := context.WithTimeout(ctx, s.scrapeTimeout)
+	defer cancel()
+
+	rate, err := s.scrape(scrapeCtx)
 	if err != nil {
 		return nil, fmt.Errorf("scrape failed: %w", err)
 	}
@@ -150,84 +240,153 @@ func (s *bcvRateService) ScrapeAndStore(ctx context.Context) (*models.BCVRate, e
 }
 
 func (s *bcvRateService) scrape(ctx context.Context) (*models.BCVRate, error) {
-	opts := []colly.CollectorOption{
-		colly.UserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"),
-	}
-	if len(s.allowedDomains) > 0 {
-		opts = append(opts, colly.AllowedDomains(s.allowedDomains...))
-	}
-
-	c := colly.NewCollector(opts...)
-
-	c.WithTransport(&http.Transport{
-		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
-	})
-
-	rate := &models.BCVRate{}
-	var scrapeErr error
-
-	c.OnHTML("#dolar .strong-tb", func(e *colly.HTMLElement) {
-		if scrapeErr != nil {
-			return
-		}
-		val, err := parseRate(e.Text)
+	if s.fetcher != nil {
+		usd, eur, err := s.fetcher(ctx)
 		if err != nil {
-			scrapeErr = fmt.Errorf("parse USD rate: %w", err)
-			return
+			return nil, err
 		}
-		rate.UsdRate = val
-	})
-
-	c.OnHTML("#euro .strong-tb", func(e *colly.HTMLElement) {
-		if scrapeErr != nil {
-			return
+		if usd <= 0 || eur <= 0 {
+			return nil, fmt.Errorf("incomplete scrape: usd=%d eur=%d", usd, eur)
 		}
-		val, err := parseRate(e.Text)
-		if err != nil {
-			scrapeErr = fmt.Errorf("parse EUR rate: %w", err)
-			return
-		}
-		rate.EurRate = val
-	})
-
-	c.OnError(func(_ *colly.Response, err error) {
-		scrapeErr = fmt.Errorf("colly request: %w", err)
-	})
-
-	if err := c.Visit(s.scrapeURL()); err != nil {
-		return nil, fmt.Errorf("visit %s: %w", s.scrapeURL(), err)
+		return &models.BCVRate{
+			UsdRate: usd,
+			EurRate: eur,
+		}, nil
 	}
 
-	c.Wait()
+	targetURL := s.scrapeURL()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, targetURL, nil)
+	if err != nil {
+		return nil, fmt.Errorf("build request for %s: %w", targetURL, err)
+	}
+	req.Header.Set("User-Agent", bcvUserAgent)
 
-	if scrapeErr != nil {
-		return nil, scrapeErr
+	resp, err := s.httpClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("fetch %s: %w", targetURL, err)
+	}
+	defer func() {
+		_ = resp.Body.Close()
+	}()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("unexpected status %d from %s", resp.StatusCode, targetURL)
 	}
 
-	if rate.UsdRate == 0 || rate.EurRate == 0 {
-		return nil, fmt.Errorf("incomplete scrape: usd=%d eur=%d", rate.UsdRate, rate.EurRate)
+	doc, err := goquery.NewDocumentFromReader(io.LimitReader(resp.Body, maxBCVBodyBytes))
+	if err != nil {
+		return nil, fmt.Errorf("parse HTML from %s: %w", targetURL, err)
 	}
 
-	return rate, nil
+	usdSel := doc.Find("#dolar .strong-tb")
+	if usdSel.Length() == 0 {
+		return nil, fmt.Errorf("incomplete scrape: missing #dolar .strong-tb")
+	}
+	usdRate, err := parseRate(usdSel.First().Text())
+	if err != nil {
+		return nil, fmt.Errorf("parse USD rate: %w", err)
+	}
+
+	eurSel := doc.Find("#euro .strong-tb")
+	if eurSel.Length() == 0 {
+		return nil, fmt.Errorf("incomplete scrape: missing #euro .strong-tb")
+	}
+	eurRate, err := parseRate(eurSel.First().Text())
+	if err != nil {
+		return nil, fmt.Errorf("parse EUR rate: %w", err)
+	}
+
+	return &models.BCVRate{
+		UsdRate: usdRate,
+		EurRate: eurRate,
+	}, nil
 }
 
-// parseRate converts a BCV-formatted rate into cents. BCV renders values in
-// Spanish notation: "." separates thousands and "," is the decimal separator
-// (e.g. "911,62430000" or "1.009,34130871").
+// parseRate converts a BCV-formatted rate into integer cents using pure
+// string/integer decimal arithmetic (no float64) with half-up rounding on the
+// 3rd fractional digit. BCV renders values in Spanish notation: "." separates
+// thousands and "," is the decimal separator (e.g. "911,62430000" or
+// "1.009,34130871"); plain "." decimal notation is also accepted when no ","
+// is present.
 func parseRate(text string) (int64, error) {
 	raw := strings.TrimSpace(text)
-	normalized := raw
-	if strings.Contains(raw, ",") {
-		normalized = strings.ReplaceAll(raw, ".", "")
-		normalized = strings.ReplaceAll(normalized, ",", ".")
+	if raw == "" {
+		return 0, fmt.Errorf("empty rate")
 	}
 
-	val, err := strconv.ParseFloat(normalized, 64)
-	if err != nil {
-		return 0, fmt.Errorf("parse float %q: %w", raw, err)
+	var intPart, fracPart string
+
+	if strings.Contains(raw, ",") {
+		if strings.Count(raw, ",") > 1 {
+			return 0, fmt.Errorf("invalid rate %q: multiple commas", raw)
+		}
+		parts := strings.SplitN(raw, ",", 2)
+		intPart, fracPart = parts[0], parts[1]
+		if intPart == "" || fracPart == "" {
+			return 0, fmt.Errorf("invalid rate %q: missing digits around decimal separator", raw)
+		}
+		if strings.Contains(intPart, ".") {
+			groups := strings.Split(intPart, ".")
+			for _, g := range groups {
+				if g == "" || !isAllASCIIDigits(g) {
+					return 0, fmt.Errorf("invalid rate %q: malformed thousands separator", raw)
+				}
+			}
+			intPart = strings.Join(groups, "")
+		}
+	} else if strings.Contains(raw, ".") {
+		if strings.Count(raw, ".") > 1 {
+			return 0, fmt.Errorf("invalid rate %q: multiple dots", raw)
+		}
+		parts := strings.SplitN(raw, ".", 2)
+		intPart, fracPart = parts[0], parts[1]
+		if intPart == "" || fracPart == "" {
+			return 0, fmt.Errorf("invalid rate %q: missing digits around decimal separator", raw)
+		}
+	} else {
+		intPart = raw
 	}
-	if val <= 0 {
+
+	if !isAllASCIIDigits(intPart) || !isAllASCIIDigits(fracPart) {
+		return 0, fmt.Errorf("invalid rate %q: non-digit characters", raw)
+	}
+
+	intVal, err := strconv.ParseInt(intPart, 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("invalid rate %q: %w", raw, err)
+	}
+
+	var fracCents int64
+	if len(fracPart) >= 1 {
+		fracCents = int64(fracPart[0]-'0') * 10
+	}
+	if len(fracPart) >= 2 {
+		fracCents += int64(fracPart[1] - '0')
+	}
+
+	var roundUp int64
+	if len(fracPart) >= 3 && fracPart[2] >= '5' {
+		roundUp = 1
+	}
+
+	extra := fracCents + roundUp
+	if intVal > (math.MaxInt64-extra)/100 {
+		return 0, fmt.Errorf("rate overflow %q", raw)
+	}
+
+	cents := intVal*100 + extra
+	if cents <= 0 {
 		return 0, fmt.Errorf("non-positive rate %q", raw)
 	}
-	return int64(math.Round(val * 100)), nil
+
+	return cents, nil
+}
+
+func isAllASCIIDigits(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
+			return false
+		}
+	}
+	return true
 }

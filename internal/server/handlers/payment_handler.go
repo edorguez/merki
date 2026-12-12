@@ -17,6 +17,12 @@ import (
 	"github.com/edorguez/merki/pkg/utils"
 )
 
+const (
+	defaultPaymentsPage     = 1
+	defaultPaymentsPageSize = 10
+	maxPaymentsPageSize     = 100
+)
+
 type PaymentHandler struct {
 	paymentService services.PaymentService
 }
@@ -26,18 +32,17 @@ func NewPaymentHandler(paymentService services.PaymentService) *PaymentHandler {
 }
 
 func (h *PaymentHandler) CreatePayment(c *gin.Context) {
-	var req dto.CreatePaymentRequest
-	if !bindAndValidate(c, &req) {
-		return
-	}
-	userID, ok := middleware.GetUserIDFromContext(c)
+	user, ok := middleware.GetUserFromContext(c)
 	if !ok {
 		utils.UnauthorizedResponse(c)
 		return
 	}
-	userUUID, err := uuid.Parse(userID)
-	if err != nil {
-		utils.ErrorResponse(c, http.StatusBadRequest, "ID de usuario inválido")
+	if user.IsAnonymous {
+		utils.ErrorResponse(c, http.StatusForbidden, "Debes iniciar sesión con una cuenta registrada para reportar un pago")
+		return
+	}
+	var req dto.CreatePaymentRequest
+	if !bindAndValidate(c, &req) {
 		return
 	}
 	paidAt, err := time.Parse(time.RFC3339, req.PaidAt)
@@ -46,7 +51,7 @@ func (h *PaymentHandler) CreatePayment(c *gin.Context) {
 		return
 	}
 	payment := models.NewPayment(
-		userUUID, req.NumberOfMonths, req.ReferenceNumber, req.BankName,
+		user.ID, req.NumberOfMonths, req.ReferenceNumber, req.BankName,
 		req.AmountBs, req.AmountUsd, req.PriceBcv, req.Identification,
 		req.IsDiscount, paidAt,
 	)
@@ -69,12 +74,24 @@ func (h *PaymentHandler) GetPaymentByID(c *gin.Context) {
 		h.handleError(c, err)
 		return
 	}
+	if !h.isAdminOrOwner(c, payment.UserID) {
+		utils.ForbiddenResponse(c)
+		return
+	}
 	utils.SuccessResponse(c, toPaymentResponse(payment))
 }
 
 func (h *PaymentHandler) GetAllPayments(c *gin.Context) {
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "10"))
+	page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
+	if err != nil || page < 1 {
+		page = defaultPaymentsPage
+	}
+	pageSize, err := strconv.Atoi(c.DefaultQuery("pageSize", "10"))
+	if err != nil || pageSize <= 0 {
+		pageSize = defaultPaymentsPageSize
+	} else if pageSize > maxPaymentsPageSize {
+		pageSize = maxPaymentsPageSize
+	}
 	sortBy := c.DefaultQuery("sortBy", "createdAt")
 	sortDir := c.DefaultQuery("sortDir", "desc")
 
@@ -190,6 +207,12 @@ func (h *PaymentHandler) DeletePayment(c *gin.Context) {
 
 func (h *PaymentHandler) handleError(c *gin.Context, err error) {
 	switch {
+	case errors.Is(err, services.ErrRejectionReasonRequired):
+		utils.ErrorResponse(c, http.StatusBadRequest, "El motivo de rechazo es obligatorio cuando el estado es Rechazado")
+	case errors.Is(err, apperrors.ErrInvalidParams), errors.Is(err, apperrors.ErrInvalidInput):
+		utils.ErrorResponse(c, http.StatusBadRequest, "Parámetros inválidos")
+	case errors.Is(err, apperrors.ErrForbidden):
+		utils.ForbiddenResponse(c)
 	case errors.Is(err, apperrors.ErrNotFound):
 		utils.NotFoundResponse(c, "pago")
 	default:
@@ -275,7 +298,7 @@ func toPaymentResponse(p *models.Payment) dto.PaymentResponse {
 			ID:           p.User.ID.String(),
 			Email:        p.User.Email,
 			AuthProvider: p.User.AuthProvider,
-			IsPremium:    p.User.IsPremium,
+			IsPremium:    p.User.IsActivePremium(),
 			IsAnonymous:  p.User.IsAnonymous,
 			PremiumUntil: premiumUntil,
 		},

@@ -11,15 +11,15 @@ import (
 	apperrors "github.com/edorguez/merki/pkg/core/errors"
 )
 
-// CartService defines shopping cart operations
+// CartService defines shopping cart operations.
 type CartService interface {
-	CreateCart(ctx context.Context, cart *models.Cart, customSupermarketName *string) (*models.Cart, error)
+	CreateCart(ctx context.Context, cart *models.Cart, customSupermarketName, customSupermarketImageURL *string) (*models.Cart, error)
 	AddProduct(ctx context.Context, userID uuid.UUID, product *models.Product, cartID uuid.UUID, quantity int, isManualEntry bool) (*models.CartProduct, error)
 	UpdateCartProduct(ctx context.Context, userID uuid.UUID, cartProductID uuid.UUID, product *models.Product, cartID uuid.UUID, quantity int) (*models.CartProduct, error)
-	UpdateProductQuantity(ctx context.Context, userID uuid.UUID, cartProduct *models.CartProduct) (*models.CartProduct, error)
+	UpdateProductQuantity(ctx context.Context, userID uuid.UUID, cartProduct *models.CartProduct) (*models.CartProduct, *models.Product, error)
 	RemoveProduct(ctx context.Context, userID uuid.UUID, cartProductID uuid.UUID) error
 	GetCartsByUser(ctx context.Context, userID uuid.UUID, limit int) ([]*models.Cart, error)
-	GetCartDetail(ctx context.Context, userID uuid.UUID, cartID uuid.UUID) (*models.Cart, []*repository.CartProductDetail, error)
+	GetCartDetail(ctx context.Context, userID uuid.UUID, cartID uuid.UUID) (*models.Cart, []*models.CartProductDetail, error)
 	CheckoutCart(ctx context.Context, userID uuid.UUID, cartID uuid.UUID) (*models.Cart, error)
 }
 
@@ -28,43 +28,94 @@ type cartService struct {
 	cartProductRepo repository.CartProductRepository
 	productRepo     repository.ProductRepository
 	supermarketRepo repository.SupermarketRepository
+	txManager       repository.TxManager
 }
 
+// NewCartService creates a CartService backed by the given repositories and TxManager.
 func NewCartService(
 	cartRepo repository.CartRepository,
 	cartProductRepo repository.CartProductRepository,
 	productRepo repository.ProductRepository,
 	supermarketRepo repository.SupermarketRepository,
+	txManager repository.TxManager,
 ) CartService {
 	return &cartService{
 		cartRepo:        cartRepo,
 		cartProductRepo: cartProductRepo,
 		productRepo:     productRepo,
 		supermarketRepo: supermarketRepo,
+		txManager:       txManager,
 	}
 }
 
-// CreateCart creates a new shopping cart for a user
-func (s *cartService) CreateCart(ctx context.Context, cart *models.Cart, customSupermarketName *string) (*models.Cart, error) {
-	if cart.SupermarketID == uuid.Nil && customSupermarketName != nil {
-		existing, err := s.supermarketRepo.FindByNameAndUserID(ctx, *customSupermarketName, cart.UserID)
-		if err != nil && !errors.Is(err, apperrors.ErrNotFound) {
-			return nil, err
-		}
-		if existing != nil {
-			cart.SupermarketID = existing.ID
-		} else {
-			newSM := models.NewSupermarket(*customSupermarketName, true, nil, cart.UserID)
-			if err := s.supermarketRepo.Create(ctx, newSM); err != nil {
-				return nil, err
-			}
-			cart.SupermarketID = newSM.ID
-		}
+func (s *cartService) withTx(ctx context.Context, fn func(ctx context.Context) error) error {
+	if s.txManager != nil {
+		return s.txManager.WithTx(ctx, fn)
 	}
+	return fn(ctx)
+}
 
-	if err := s.cartRepo.Create(ctx, cart); err != nil {
+func (s *cartService) requireSupermarketAccess(ctx context.Context, supermarketID, userID uuid.UUID) (*models.Supermarket, error) {
+	sm, err := s.supermarketRepo.FindByID(ctx, supermarketID)
+	if err != nil {
 		return nil, err
 	}
+	if sm.UserID != nil && *sm.UserID != userID {
+		return nil, apperrors.ErrForbidden
+	}
+	return sm, nil
+}
+
+// CreateCart creates a new shopping cart for a user.
+func (s *cartService) CreateCart(
+	ctx context.Context,
+	cart *models.Cart,
+	customSupermarketName, customSupermarketImageURL *string,
+) (*models.Cart, error) {
+	if !cart.HasBudget {
+		cart.BudgetBs = nil
+		cart.BudgetUsd = nil
+	}
+
+	var sm *models.Supermarket
+	err := s.withTx(ctx, func(txCtx context.Context) error {
+		if cart.SupermarketID == uuid.Nil && customSupermarketName != nil {
+			existing, err := s.supermarketRepo.FindByNameAndUserID(txCtx, *customSupermarketName, cart.UserID)
+			if err != nil && !errors.Is(err, apperrors.ErrNotFound) {
+				return err
+			}
+			if existing != nil {
+				sm = existing
+				cart.SupermarketID = existing.ID
+			} else {
+				ownerID := cart.UserID
+				newSM := models.NewSupermarket(*customSupermarketName, true, customSupermarketImageURL, &ownerID)
+				if err := s.supermarketRepo.Create(txCtx, newSM); err != nil {
+					return err
+				}
+				sm = newSM
+				cart.SupermarketID = newSM.ID
+			}
+		} else if cart.SupermarketID != uuid.Nil {
+			var err error
+			sm, err = s.requireSupermarketAccess(txCtx, cart.SupermarketID, cart.UserID)
+			if err != nil {
+				return err
+			}
+		}
+
+		// Prevent GORM from attempting to upsert the association on Create.
+		cart.Supermarket = nil
+		if err := s.cartRepo.Create(txCtx, cart); err != nil {
+			return err
+		}
+		cart.Supermarket = sm
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
 	return cart, nil
 }
 
@@ -79,123 +130,184 @@ func (s *cartService) requireCartOwnership(ctx context.Context, cartID, userID u
 	return cart, nil
 }
 
-// AddProduct creates a product and adds it to a shopping cart
-func (s *cartService) AddProduct(ctx context.Context, userID uuid.UUID, product *models.Product, cartID uuid.UUID, quantity int, isManualEntry bool) (*models.CartProduct, error) {
-	cart, err := s.requireCartOwnership(ctx, cartID, userID)
+// AddProduct creates a product and adds it to a shopping cart.
+func (s *cartService) AddProduct(
+	ctx context.Context,
+	userID uuid.UUID,
+	product *models.Product,
+	cartID uuid.UUID,
+	quantity int,
+	isManualEntry bool,
+) (*models.CartProduct, error) {
+	var cartProduct *models.CartProduct
+	err := s.withTx(ctx, func(txCtx context.Context) error {
+		if product.SupermarketID != uuid.Nil {
+			if _, err := s.requireSupermarketAccess(txCtx, product.SupermarketID, userID); err != nil {
+				return err
+			}
+		}
+
+		cart, err := s.requireCartOwnership(txCtx, cartID, userID)
+		if err != nil {
+			return err
+		}
+
+		if err := s.productRepo.Create(txCtx, product); err != nil {
+			return err
+		}
+
+		cartProduct = models.NewCartProduct(cartID, product.ID, quantity, isManualEntry)
+		if err := s.cartProductRepo.Create(txCtx, cartProduct); err != nil {
+			return err
+		}
+
+		return recalculateCartTotals(txCtx, s.cartRepo, s.cartProductRepo, s.productRepo, cart, true)
+	})
 	if err != nil {
 		return nil, err
-	}
-
-	if err := s.productRepo.Create(ctx, product); err != nil {
-		return nil, err
-	}
-
-	cartProduct := models.NewCartProduct(cartID, product.ID, quantity, isManualEntry)
-	if err := s.cartProductRepo.Create(ctx, cartProduct); err != nil {
-		return nil, err
-	}
-
-	if err := s.updateCartTotals(ctx, cart); err != nil {
-		return cartProduct, err
 	}
 
 	return cartProduct, nil
 }
 
-// UpdateCartProduct updates a cart product and its associated product
-func (s *cartService) UpdateCartProduct(ctx context.Context, userID uuid.UUID, cartProductID uuid.UUID, product *models.Product, cartID uuid.UUID, quantity int) (*models.CartProduct, error) {
-	cart, err := s.requireCartOwnership(ctx, cartID, userID)
+// UpdateCartProduct updates a cart product and its associated product.
+func (s *cartService) UpdateCartProduct(
+	ctx context.Context,
+	userID uuid.UUID,
+	cartProductID uuid.UUID,
+	product *models.Product,
+	cartID uuid.UUID,
+	quantity int,
+) (*models.CartProduct, error) {
+	var cartProduct *models.CartProduct
+	err := s.withTx(ctx, func(txCtx context.Context) error {
+		var err error
+		cartProduct, err = s.cartProductRepo.FindByID(txCtx, cartProductID)
+		if err != nil {
+			return err
+		}
+		if cartProduct.CartID != cartID {
+			return apperrors.ErrForbidden
+		}
+
+		cart, err := s.requireCartOwnership(txCtx, cartID, userID)
+		if err != nil {
+			return err
+		}
+
+		existing, err := s.productRepo.FindByID(txCtx, cartProduct.ProductID)
+		if err != nil {
+			return err
+		}
+		if existing.UserID != userID {
+			return apperrors.ErrForbidden
+		}
+
+		existing.Name = product.Name
+		existing.Barcode = product.Barcode
+		existing.IsWeightBased = product.IsWeightBased
+		existing.PriceUsd = product.PriceUsd
+		existing.PriceBolivares = product.PriceBolivares
+		existing.PriceBcv = product.PriceBcv
+		existing.ImageUrl = product.ImageUrl
+
+		if err := s.productRepo.Update(txCtx, existing); err != nil {
+			return err
+		}
+
+		cartProduct.Quantity = quantity
+		if err := s.cartProductRepo.Update(txCtx, cartProduct); err != nil {
+			return err
+		}
+
+		return recalculateCartTotals(txCtx, s.cartRepo, s.cartProductRepo, s.productRepo, cart, true)
+	})
 	if err != nil {
 		return nil, err
-	}
-
-	cartProduct, err := s.cartProductRepo.FindByID(ctx, cartProductID)
-	if err != nil {
-		return nil, err
-	}
-
-	existing, err := s.productRepo.FindByID(ctx, cartProduct.ProductID)
-	if err != nil {
-		return nil, err
-	}
-
-	existing.Name = product.Name
-	existing.Barcode = product.Barcode
-	existing.IsWeightBased = product.IsWeightBased
-	existing.PriceUsd = product.PriceUsd
-	existing.PriceBolivares = product.PriceBolivares
-	existing.PriceBcv = product.PriceBcv
-	existing.ImageUrl = product.ImageUrl
-
-	if err := s.productRepo.Update(ctx, existing); err != nil {
-		return nil, err
-	}
-
-	cartProduct.Quantity = quantity
-	if err := s.cartProductRepo.Update(ctx, cartProduct); err != nil {
-		return nil, err
-	}
-
-	if err := s.updateCartTotals(ctx, cart); err != nil {
-		return cartProduct, err
 	}
 
 	return cartProduct, nil
 }
 
-// UpdateProductQuantity updates the quantity of a cart product
-func (s *cartService) UpdateProductQuantity(ctx context.Context, userID uuid.UUID, cartProduct *models.CartProduct) (*models.CartProduct, error) {
+// UpdateProductQuantity updates the quantity of a cart product and returns the
+// updated cart product alongside its underlying product details.
+func (s *cartService) UpdateProductQuantity(
+	ctx context.Context,
+	userID uuid.UUID,
+	cartProduct *models.CartProduct,
+) (*models.CartProduct, *models.Product, error) {
 	if cartProduct.Quantity < 1 || cartProduct.Quantity > 9999 {
-		return nil, apperrors.ErrInvalidInput
+		return nil, nil, apperrors.ErrInvalidInput
 	}
 
-	existing, err := s.cartProductRepo.FindByID(ctx, cartProduct.ID)
+	var (
+		existing *models.CartProduct
+		product  *models.Product
+	)
+	err := s.withTx(ctx, func(txCtx context.Context) error {
+		var err error
+		existing, err = s.cartProductRepo.FindByID(txCtx, cartProduct.ID)
+		if err != nil {
+			return err
+		}
+		if cartProduct.CartID != uuid.Nil && existing.CartID != cartProduct.CartID {
+			return apperrors.ErrForbidden
+		}
+
+		cart, err := s.requireCartOwnership(txCtx, existing.CartID, userID)
+		if err != nil {
+			return err
+		}
+
+		product, err = s.productRepo.FindByID(txCtx, existing.ProductID)
+		if err != nil {
+			return err
+		}
+
+		existing.Quantity = cartProduct.Quantity
+		if err := s.cartProductRepo.Update(txCtx, existing); err != nil {
+			return err
+		}
+
+		return recalculateCartTotals(txCtx, s.cartRepo, s.cartProductRepo, s.productRepo, cart, true)
+	})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	cart, err := s.requireCartOwnership(ctx, existing.CartID, userID)
-	if err != nil {
-		return nil, err
-	}
-
-	existing.Quantity = cartProduct.Quantity
-	if err := s.cartProductRepo.Update(ctx, existing); err != nil {
-		return nil, err
-	}
-
-	if err := s.updateCartTotals(ctx, cart); err != nil {
-		return existing, err
-	}
-
-	return existing, nil
+	return existing, product, nil
 }
 
-// RemoveProduct removes a product from a cart
+// RemoveProduct removes a product from a cart and soft-deletes the underlying
+// product only when no other active cart_products reference it.
 func (s *cartService) RemoveProduct(ctx context.Context, userID uuid.UUID, cartProductID uuid.UUID) error {
-	cartProduct, err := s.cartProductRepo.FindByID(ctx, cartProductID)
-	if err != nil {
-		return err
-	}
+	return s.withTx(ctx, func(txCtx context.Context) error {
+		cartProduct, err := s.cartProductRepo.FindByID(txCtx, cartProductID)
+		if err != nil {
+			return err
+		}
 
-	cart, err := s.cartRepo.FindByID(ctx, cartProduct.CartID)
-	if err != nil {
-		return err
-	}
+		cart, err := s.requireCartOwnership(txCtx, cartProduct.CartID, userID)
+		if err != nil {
+			return err
+		}
 
-	if cart.UserID != userID {
-		return apperrors.ErrForbidden
-	}
+		if err := s.cartProductRepo.Delete(txCtx, cartProductID); err != nil {
+			return err
+		}
 
-	if err := s.cartProductRepo.Delete(ctx, cartProductID); err != nil {
-		return err
-	}
+		activeCount, err := s.cartProductRepo.CountActiveByProductID(txCtx, cartProduct.ProductID)
+		if err != nil {
+			return err
+		}
+		if activeCount == 0 {
+			if err := s.productRepo.Delete(txCtx, cartProduct.ProductID); err != nil {
+				return err
+			}
+		}
 
-	if err := s.productRepo.Delete(ctx, cartProduct.ProductID); err != nil {
-		return err
-	}
-
-	return s.updateCartTotals(ctx, cart)
+		return recalculateCartTotals(txCtx, s.cartRepo, s.cartProductRepo, s.productRepo, cart, true)
+	})
 }
 
 // GetCartsByUser retrieves non-deleted carts for a user. If limit > 0, only the first N are returned.
@@ -203,8 +315,8 @@ func (s *cartService) GetCartsByUser(ctx context.Context, userID uuid.UUID, limi
 	return s.cartRepo.FindByUserID(ctx, userID, limit)
 }
 
-// GetCartDetail retrieves a cart with its products and product details
-func (s *cartService) GetCartDetail(ctx context.Context, userID, cartID uuid.UUID) (*models.Cart, []*repository.CartProductDetail, error) {
+// GetCartDetail retrieves a cart with its products and product details.
+func (s *cartService) GetCartDetail(ctx context.Context, userID, cartID uuid.UUID) (*models.Cart, []*models.CartProductDetail, error) {
 	cart, err := s.requireCartOwnership(ctx, cartID, userID)
 	if err != nil {
 		return nil, nil, err
@@ -218,44 +330,7 @@ func (s *cartService) GetCartDetail(ctx context.Context, userID, cartID uuid.UUI
 	return cart, products, nil
 }
 
-// updateCartTotals recalculates and updates the cart's total estimated costs
-func (s *cartService) updateCartTotals(ctx context.Context, cart *models.Cart) error {
-	cartProducts, err := s.cartProductRepo.FindByCartID(ctx, cart.ID)
-	if err != nil {
-		return err
-	}
-
-	productIDs := make([]uuid.UUID, len(cartProducts))
-	for i, p := range cartProducts {
-		productIDs[i] = p.ProductID
-	}
-
-	products, err := s.productRepo.FindAllByIDs(ctx, productIDs)
-	if err != nil {
-		return err
-	}
-
-	priceMap := make(map[uuid.UUID]struct{ bs, usd int64 })
-	for _, p := range products {
-		priceMap[p.ID] = struct{ bs, usd int64 }{p.PriceBolivares, p.PriceUsd}
-	}
-
-	var totalBs, totalUsd int64
-	for _, p := range cartProducts {
-		prices := priceMap[p.ProductID]
-		totalBs += prices.bs * int64(p.Quantity)
-		totalUsd += prices.usd * int64(p.Quantity)
-	}
-
-	bs := totalBs
-	usd := totalUsd
-	cart.TotalEstimatedBs = &bs
-	cart.TotalEstimatedUsd = &usd
-
-	return s.cartRepo.Update(ctx, cart)
-}
-
-// CheckoutCart marks a cart as completed
+// CheckoutCart marks a cart as completed.
 func (s *cartService) CheckoutCart(ctx context.Context, userID, cartID uuid.UUID) (*models.Cart, error) {
 	cart, err := s.requireCartOwnership(ctx, cartID, userID)
 	if err != nil {

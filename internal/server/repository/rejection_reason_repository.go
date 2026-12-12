@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -28,8 +29,8 @@ func (r *rejectionReasonRepository) FindByID(ctx context.Context, id uuid.UUID) 
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	var reason models.RejectionReason
-	if err := r.db.WithContext(ctx).First(&reason, "id = ?", id).Error; err != nil {
-		if err == gorm.ErrRecordNotFound {
+	if err := dbFromContext(ctx, r.db).First(&reason, "id = ?", id).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, apperrors.ErrNotFound
 		}
 		return nil, err
@@ -41,7 +42,7 @@ func (r *rejectionReasonRepository) FindAll(ctx context.Context) ([]*models.Reje
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	var reasons []models.RejectionReason
-	if err := r.db.WithContext(ctx).Order("reason ASC").Find(&reasons).Error; err != nil {
+	if err := dbFromContext(ctx, r.db).Order("reason ASC").Find(&reasons).Error; err != nil {
 		return nil, err
 	}
 	result := make([]*models.RejectionReason, len(reasons))

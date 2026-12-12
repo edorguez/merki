@@ -1,12 +1,16 @@
 linters:
   enable:
+    - bodyclose
     - errcheck
+    - errorlint
+    - gofmt
     - gosimple
     - govet
     - ineffassign
+    - nilerr
+    - noctx
     - staticcheck
     - unused
-    - gofmt
   disable: []
 
 issues:

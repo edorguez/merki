@@ -27,7 +27,7 @@ type SyncOperation struct {
 }
 
 type SyncRequest struct {
-	Operations []SyncOperation `json:"operations"`
+	Operations []SyncOperation `json:"operations" validate:"required,min=1,max=100,dive"`
 }
 
 type SyncResult struct {

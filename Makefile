@@ -1,5 +1,5 @@
 # Makefile for Merki Project
-.PHONY: help build test test-race lint run generate deps docker-build docker-up docker-down docker-server-up docker-auth-up migrate-up migrate-down clean swagger coverage mobile-apk mobile-aab mobile-ios mobile-ios-release
+.PHONY: help build test test-race test-integration vet lint run deps docker-build docker-up docker-down docker-server-up docker-auth-up migrate-up migrate-down clean swagger coverage mobile-apk mobile-aab mobile-ios mobile-ios-release
 
 # Variables
 BINARY_NAME=merki-server
@@ -21,9 +21,10 @@ help:
 	@echo "  ${GREEN}build${NC}             - Build the backend binary"
 	@echo "  ${GREEN}test${NC}              - Run all tests"
 	@echo "  ${GREEN}test-race${NC}         - Run tests with race detector"
+	@echo "  ${GREEN}test-integration${NC}  - Run integration tests with race detector"
+	@echo "  ${GREEN}vet${NC}               - Run go vet"
 	@echo "  ${GREEN}lint${NC}              - Run golangci-lint"
 	@echo "  ${GREEN}run${NC}               - Run the backend server"
-	@echo "  ${GREEN}generate${NC}          - Generate code from OpenAPI spec"
 	@echo "  ${GREEN}deps${NC}              - Install dependencies"
 	@echo "  ${GREEN}docker-build${NC}      - Build Docker image for the server"
 	@echo "  ${GREEN}docker-up${NC}         - Start all development services using .env.docker"
@@ -59,6 +60,18 @@ test-race:
 	@echo "${YELLOW}Running tests with race detector...${NC}"
 	$(GO) test -v -race ./...
 
+# Example: make test-integration
+## Test integration: Run integration tests with race detector
+test-integration:
+	@echo "${YELLOW}Running integration tests with race detector...${NC}"
+	$(GO) test -tags=integration -v -race ./...
+
+# Example: make vet
+## Vet: Run go vet
+vet:
+	@echo "${YELLOW}Running go vet...${NC}"
+	$(GO) vet ./...
+
 # Example: make lint
 ## Lint: Run golangci-lint
 lint:
@@ -71,17 +84,6 @@ run:
 	@echo "${YELLOW}Starting server...${NC}"
 	$(GO) run ./cmd/server
 
-# Example: make generate
-## Generate: Generate code from OpenAPI spec
-generate:
-	@echo "${YELLOW}Generating Go server stubs from OpenAPI spec...${NC}"
-	@if ! command -v oapi-codegen >/dev/null 2>&1; then \
-		echo "Installing oapi-codegen..."; \
-		go install github.com/deepmap/oapi-codegen/v2/cmd/oapi-codegen@latest; \
-	fi
-	oapi-codegen -generate types,server -package api docs/openapi.yaml > internal/api/rest/generated.go
-	@echo "${YELLOW}Skipping TypeScript client generation (deprecated)${NC}"
-
 # Example: make deps
 ## Dependencies: Install Go dependencies
 deps:
@@ -90,8 +92,7 @@ deps:
 	$(GO) mod tidy
 	@echo "${YELLOW}Installing tools...${NC}"
 	go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
-	go install github.com/deepmap/oapi-codegen/v2/cmd/oapi-codegen@latest
-	go install github.com/golang-migrate/migrate/v4/cmd/migrate@latest
+	go install -tags 'postgres' github.com/golang-migrate/migrate/v4/cmd/migrate@latest
 
 # Example: make docker-build
 ## Docker: Build server image
@@ -142,7 +143,7 @@ migrate-down:
 clean:
 	@echo "${YELLOW}Cleaning build artifacts...${NC}"
 	rm -rf $(BUILD_DIR)
-	rm -f coverage.out
+	rm -f coverage.out coverage.html
 	find . -name "*.test" -delete
 
 # Example: make swagger
@@ -159,7 +160,7 @@ swagger:
 ## Coverage: Generate test coverage report
 coverage:
 	@echo "${YELLOW}Generating test coverage report...${NC}"
-	$(GO) test -coverprofile=coverage.out ./...
+	$(GO) test -race -coverprofile=coverage.out ./...
 	$(GO) tool cover -html=coverage.out -o coverage.html
 	@echo "${GREEN}Coverage report generated: coverage.html${NC}"
 

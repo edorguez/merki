@@ -26,7 +26,7 @@ func (h *BCVRateHandler) GetLatestRate(c *gin.Context) {
 	rate, err := h.bcvRateService.GetLatestRate(c.Request.Context())
 	if err != nil {
 		if errors.Is(err, apperrors.ErrNotFound) {
-			utils.NotFoundResponse(c, "BCV rate")
+			utils.ErrorResponse(c, http.StatusNotFound, "Tasa BCV no encontrada")
 			return
 		}
 		utils.ErrorResponse(c, http.StatusInternalServerError, "error al obtener la tasa BCV")

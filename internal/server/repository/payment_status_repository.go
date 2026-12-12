@@ -2,12 +2,14 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
 	"github.com/edorguez/merki/internal/server/models"
+	apperrors "github.com/edorguez/merki/pkg/core/errors"
 )
 
 type PaymentStatusRepository interface {
@@ -27,7 +29,7 @@ func (r *paymentStatusRepository) FindAll(ctx context.Context) ([]*models.Paymen
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	var statuses []models.PaymentStatus
-	if err := r.db.WithContext(ctx).Order("name ASC").Find(&statuses).Error; err != nil {
+	if err := dbFromContext(ctx, r.db).Order("name ASC").Find(&statuses).Error; err != nil {
 		return nil, err
 	}
 	result := make([]*models.PaymentStatus, len(statuses))
@@ -41,7 +43,10 @@ func (r *paymentStatusRepository) FindByID(ctx context.Context, id uuid.UUID) (*
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	var status models.PaymentStatus
-	if err := r.db.WithContext(ctx).First(&status, "id = ?", id).Error; err != nil {
+	if err := dbFromContext(ctx, r.db).First(&status, "id = ?", id).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, apperrors.ErrNotFound
+		}
 		return nil, err
 	}
 	return &status, nil
