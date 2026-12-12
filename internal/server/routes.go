@@ -1,19 +1,34 @@
 package server
 
 import (
+	"context"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
-	goredis "github.com/redis/go-redis/v9"
+	"go.uber.org/zap"
 
 	"github.com/edorguez/merki/internal/server/handlers"
 	internalmiddleware "github.com/edorguez/merki/internal/server/middleware"
 	"github.com/edorguez/merki/internal/server/services"
 	"github.com/edorguez/merki/pkg/logger"
 	pkgmiddleware "github.com/edorguez/merki/pkg/middleware"
+	"github.com/edorguez/merki/pkg/session"
 )
 
+const maxRequestBodyBytes int64 = 1 << 20 // 1 MB
+
+// RouteOptions holds runtime options and dependencies for SetupRoutes.
+type RouteOptions struct {
+	Ctx            context.Context
+	AllowedOrigins []string
+	TrustedProxies []string
+	SessionStore   session.Store
+	HTTPClient     *http.Client
+}
+
+// SetupRoutes configures the Gin router, global middleware, and all API routes.
 func SetupRoutes(
 	authService services.AuthService,
 	cartService services.CartService,
@@ -26,15 +41,29 @@ func SetupRoutes(
 	betterAuthURL string,
 	internalAuthSecret string,
 	log *logger.Logger,
-	redisClient goredis.Cmdable,
+	opts RouteOptions,
 ) *gin.Engine {
+	ctx := opts.Ctx
+	if ctx == nil {
+		ctx = context.Background()
+	}
+
 	router := gin.New()
+
+	proxies := normalizeStringSlice(opts.TrustedProxies)
+	if err := router.SetTrustedProxies(proxies); err != nil {
+		if log != nil {
+			log.Error("failed to set trusted proxies; falling back to nil", zap.Error(err))
+		}
+		_ = router.SetTrustedProxies(nil)
+	}
 
 	router.Use(gin.Recovery())
 	router.Use(pkgmiddleware.LoggingMiddleware(log))
-	router.Use(corsMiddleware())
+	router.Use(corsMiddleware(opts.AllowedOrigins))
+	router.Use(maxBodySizeMiddleware(maxRequestBodyBytes))
 
-	rateLimiter := pkgmiddleware.NewRateLimiter(100, 200)
+	rateLimiter := pkgmiddleware.NewRateLimiter(ctx, 100, 200)
 	router.Use(rateLimiter.Middleware())
 
 	authHandler := handlers.NewAuthHandler(authService, syncService)
@@ -46,7 +75,7 @@ func SetupRoutes(
 	supermarketHandler := handlers.NewSupermarketHandler(supermarketService)
 	bcvRateHandler := handlers.NewBCVRateHandler(bcvRateService)
 
-	authMiddleware := internalmiddleware.NewAuthMiddleware(authService, betterAuthURL, redisClient)
+	authMiddleware := internalmiddleware.NewAuthMiddleware(authService, betterAuthURL, opts.SessionStore, opts.HTTPClient)
 
 	router.GET("/health", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{
@@ -65,6 +94,14 @@ func SetupRoutes(
 		{
 			internalAuth.POST("/send-reset-password-email", authHandler.RequestPasswordReset)
 		}
+
+		// Dual-auth migration endpoint: accepts either the shared internal API
+		// key (auth-server) or a validated anonymous user session (safe transition).
+		apiV1.POST(
+			"/auth/internal/migrate-user-data",
+			internalmiddleware.InternalOrSessionMiddleware(internalAuthSecret, authMiddleware),
+			authHandler.MigrateUserData,
+		)
 
 		protected := apiV1.Group("")
 		protected.Use(authMiddleware.Handler())
@@ -125,8 +162,6 @@ func SetupRoutes(
 			}
 
 			protected.GET("/bcv-rates", bcvRateHandler.GetLatestRate)
-
-			protected.POST("/auth/internal/migrate-user-data", authHandler.MigrateUserData)
 		}
 
 		apiV1.GET("/", func(c *gin.Context) {
@@ -140,14 +175,62 @@ func SetupRoutes(
 	return router
 }
 
-func corsMiddleware() gin.HandlerFunc {
+func normalizeStringSlice(in []string) []string {
+	var out []string
+	for _, item := range in {
+		trimmed := strings.TrimSpace(item)
+		if trimmed != "" {
+			out = append(out, trimmed)
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+func maxBodySizeMiddleware(limit int64) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
-		c.Writer.Header().Set("Access-Control-Allow-Credentials", "true")
+		if c.Request.Body != nil {
+			c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, limit)
+		}
+		c.Next()
+	}
+}
+
+func corsMiddleware(allowedOrigins []string) gin.HandlerFunc {
+	allowed := make(map[string]struct{}, len(allowedOrigins))
+	allowWildcard := false
+	for _, raw := range allowedOrigins {
+		origin := strings.TrimSpace(raw)
+		if origin == "" {
+			continue
+		}
+		if origin == "*" {
+			allowWildcard = true
+			continue
+		}
+		allowed[origin] = struct{}{}
+	}
+
+	return func(c *gin.Context) {
+		c.Writer.Header().Add("Vary", "Origin")
+
+		origin := c.GetHeader("Origin")
+		if origin != "" {
+			if _, ok := allowed[origin]; ok {
+				c.Writer.Header().Set("Access-Control-Allow-Origin", origin)
+				c.Writer.Header().Set("Access-Control-Allow-Credentials", "true")
+			} else if allowWildcard {
+				// Never combine wildcard "*" with Access-Control-Allow-Credentials: true.
+				c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
+			}
+		}
+
 		c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, Authorization, accept, origin, Cache-Control, X-Requested-With, X-User-ID, X-User-Email, X-Auth-Provider")
 		c.Writer.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS, GET, PUT, DELETE, PATCH")
 
-		if c.Request.Method == "OPTIONS" {
+		if c.Request.Method == http.MethodOptions {
 			c.AbortWithStatus(http.StatusNoContent)
 			return
 		}

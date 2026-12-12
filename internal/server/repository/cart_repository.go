@@ -2,13 +2,15 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"github.com/edorguez/merki/internal/server/models"
-	"github.com/edorguez/merki/pkg/core/errors"
+	apperrors "github.com/edorguez/merki/pkg/core/errors"
 )
 
 type CartRepository interface {
@@ -33,7 +35,7 @@ func (r *cartRepository) Create(ctx context.Context, cart *models.Cart) error {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	return r.db.WithContext(ctx).Create(cart).Error
+	return dbFromContext(ctx, r.db).Create(cart).Error
 }
 
 // FindByID retrieves a cart by ID
@@ -42,9 +44,9 @@ func (r *cartRepository) FindByID(ctx context.Context, id uuid.UUID) (*models.Ca
 	defer cancel()
 
 	var cart models.Cart
-	if err := r.db.WithContext(ctx).Preload("Supermarket").First(&cart, "id = ?", id).Error; err != nil {
-		if err == gorm.ErrRecordNotFound {
-			return nil, errors.ErrNotFound
+	if err := dbFromContext(ctx, r.db).Preload("Supermarket").First(&cart, "id = ?", id).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, apperrors.ErrNotFound
 		}
 		return nil, err
 	}
@@ -60,11 +62,11 @@ func (r *cartRepository) FindByLocalID(ctx context.Context, userID uuid.UUID, lo
 	defer cancel()
 
 	var cart models.Cart
-	if err := r.db.WithContext(ctx).
+	if err := dbFromContext(ctx, r.db).
 		Preload("Supermarket").
 		First(&cart, "user_id = ? AND local_id = ? AND deleted_at IS NULL", userID, localID).Error; err != nil {
-		if err == gorm.ErrRecordNotFound {
-			return nil, errors.ErrNotFound
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, apperrors.ErrNotFound
 		}
 		return nil, err
 	}
@@ -78,7 +80,7 @@ func (r *cartRepository) FindByUserID(ctx context.Context, userID uuid.UUID, lim
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	query := r.db.WithContext(ctx).
+	query := dbFromContext(ctx, r.db).
 		Where("user_id = ? AND deleted_at IS NULL", userID).
 		Preload("Supermarket").
 		Order("created_at DESC")
@@ -99,18 +101,18 @@ func (r *cartRepository) FindByUserID(ctx context.Context, userID uuid.UUID, lim
 	return result, nil
 }
 
-// Update updates an existing cart
+// Update updates an existing cart without cascading changes to preloaded associations.
 func (r *cartRepository) Update(ctx context.Context, cart *models.Cart) error {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	return r.db.WithContext(ctx).Save(cart).Error
+	return dbFromContext(ctx, r.db).Omit(clause.Associations).Save(cart).Error
 }
 
-// Delete deletes a cart by ID (hard delete)
+// Delete deletes a cart by ID (soft delete)
 func (r *cartRepository) Delete(ctx context.Context, id uuid.UUID) error {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	return r.db.WithContext(ctx).Delete(&models.Cart{}, "id = ?", id).Error
+	return dbFromContext(ctx, r.db).Delete(&models.Cart{}, "id = ?", id).Error
 }

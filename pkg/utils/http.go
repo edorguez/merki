@@ -33,25 +33,25 @@ func ErrorResponse(c *gin.Context, status int, message string, details ...interf
 
 // ValidationError sends a validation error response
 func ValidationError(c *gin.Context, errors map[string]string) {
-	ErrorResponse(c, http.StatusBadRequest, "validation failed", errors)
+	ErrorResponse(c, http.StatusBadRequest, "Error de validación", errors)
 }
 
 // NotFoundResponse sends a not found error response
 func NotFoundResponse(c *gin.Context, resource string) {
-	ErrorResponse(c, http.StatusNotFound, resource+" not found")
+	ErrorResponse(c, http.StatusNotFound, resource+" no encontrado")
 }
 
 // UnauthorizedResponse sends an unauthorized error response
 func UnauthorizedResponse(c *gin.Context) {
-	ErrorResponse(c, http.StatusUnauthorized, "unauthorized")
+	ErrorResponse(c, http.StatusUnauthorized, "No autorizado")
 }
 
 // ForbiddenResponse sends a forbidden error response
 func ForbiddenResponse(c *gin.Context) {
-	ErrorResponse(c, http.StatusForbidden, "forbidden")
+	ErrorResponse(c, http.StatusForbidden, "Acceso denegado")
 }
 
 // InternalErrorResponse sends an internal server error response
 func InternalErrorResponse(c *gin.Context) {
-	ErrorResponse(c, http.StatusInternalServerError, "internal server error")
+	ErrorResponse(c, http.StatusInternalServerError, "Error interno del servidor")
 }

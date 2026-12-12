@@ -25,6 +25,13 @@ func Connect(cfg Config) (goredis.UniversalClient, error) {
 			Password: cfg.Password,
 			DB:       cfg.DB,
 		}
+	} else {
+		if opts.Password == "" && cfg.Password != "" {
+			opts.Password = cfg.Password
+		}
+		if opts.DB == 0 && cfg.DB != 0 {
+			opts.DB = cfg.DB
+		}
 	}
 
 	client := goredis.NewClient(opts)
@@ -34,6 +41,7 @@ func Connect(cfg Config) (goredis.UniversalClient, error) {
 	defer cancel()
 
 	if err := client.Ping(ctx).Err(); err != nil {
+		_ = client.Close()
 		return nil, fmt.Errorf("failed to connect to Redis: %w", err)
 	}
 

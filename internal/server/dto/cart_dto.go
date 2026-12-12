@@ -14,11 +14,11 @@ type AddProductRequest struct {
 	Name          string  `json:"name"          validate:"required,max=100"`
 	Barcode       *string `json:"barcode"       validate:"omitempty,max=50"`
 	IsWeightBased bool    `json:"isWeightBased"`
-	PriceUsd      int64   `json:"priceUsd"      validate:"required,min=0"`
-	PriceBs       int64   `json:"priceBs"       validate:"required,min=0"`
+	PriceUsd      *int64  `json:"priceUsd"      validate:"required,min=0"`
+	PriceBs       *int64  `json:"priceBs"       validate:"required,min=0"`
 	PriceBcv      int64   `json:"priceBcv"      validate:"min=0"`
 	ImageUrl      *string `json:"imageUrl"      validate:"omitempty,max=500"`
-	Quantity      int     `json:"quantity"      validate:"required,min=1"`
+	Quantity      int     `json:"quantity"      validate:"required,min=1,max=9999"`
 	IsManualEntry bool    `json:"isManualEntry"`
 }
 
@@ -27,15 +27,15 @@ type UpdateCartProductRequest struct {
 	Name          string  `json:"name"          validate:"required,max=100"`
 	Barcode       *string `json:"barcode"       validate:"omitempty,max=50"`
 	IsWeightBased bool    `json:"isWeightBased"`
-	PriceUsd      int64   `json:"priceUsd"      validate:"required,min=0"`
-	PriceBs       int64   `json:"priceBs"       validate:"required,min=0"`
+	PriceUsd      *int64  `json:"priceUsd"      validate:"required,min=0"`
+	PriceBs       *int64  `json:"priceBs"       validate:"required,min=0"`
 	PriceBcv      int64   `json:"priceBcv"      validate:"min=0"`
 	ImageUrl      *string `json:"imageUrl"      validate:"omitempty,max=500"`
-	Quantity      int     `json:"quantity"      validate:"required,min=1"`
+	Quantity      int     `json:"quantity"      validate:"required,min=1,max=9999"`
 }
 
 type UpdateProductQuantityRequest struct {
-	CartProductID string `json:"cartProductId" validate:"required,uuid"`
+	CartProductID string `json:"cartProductId" validate:"omitempty,uuid"`
 	CartID        string `json:"cartId"        validate:"required,uuid"`
 	Quantity      int    `json:"quantity"      validate:"required,min=1,max=9999"`
 }

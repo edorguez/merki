@@ -2,13 +2,14 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
 	"github.com/edorguez/merki/internal/server/models"
-	"github.com/edorguez/merki/pkg/core/errors"
+	apperrors "github.com/edorguez/merki/pkg/core/errors"
 )
 
 type SupermarketRepository interface {
@@ -33,7 +34,7 @@ func (r *supermarketRepository) Create(ctx context.Context, supermarket *models.
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	return r.db.WithContext(ctx).Create(supermarket).Error
+	return dbFromContext(ctx, r.db).Create(supermarket).Error
 }
 
 // FindByID retrieves a supermarket by ID
@@ -42,9 +43,9 @@ func (r *supermarketRepository) FindByID(ctx context.Context, id uuid.UUID) (*mo
 	defer cancel()
 
 	var supermarket models.Supermarket
-	if err := r.db.WithContext(ctx).First(&supermarket, "id = ?", id).Error; err != nil {
-		if err == gorm.ErrRecordNotFound {
-			return nil, errors.ErrNotFound
+	if err := dbFromContext(ctx, r.db).First(&supermarket, "id = ?", id).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, apperrors.ErrNotFound
 		}
 		return nil, err
 	}
@@ -58,11 +59,11 @@ func (r *supermarketRepository) FindByNameAndUserID(ctx context.Context, name st
 	defer cancel()
 
 	var supermarket models.Supermarket
-	if err := r.db.WithContext(ctx).
+	if err := dbFromContext(ctx, r.db).
 		Where("name = ? AND user_id = ? AND deleted_at IS NULL", name, userID).
 		First(&supermarket).Error; err != nil {
-		if err == gorm.ErrRecordNotFound {
-			return nil, errors.ErrNotFound
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, apperrors.ErrNotFound
 		}
 		return nil, err
 	}
@@ -76,7 +77,7 @@ func (r *supermarketRepository) FindAll(ctx context.Context, userID uuid.UUID) (
 	defer cancel()
 
 	var supermarkets []models.Supermarket
-	if err := r.db.WithContext(ctx).
+	if err := dbFromContext(ctx, r.db).
 		Where("(user_id = ? OR user_id IS NULL) AND deleted_at IS NULL", userID).
 		Order("user_id IS NOT NULL ASC, name ASC").
 		Find(&supermarkets).Error; err != nil {
@@ -95,7 +96,7 @@ func (r *supermarketRepository) Update(ctx context.Context, supermarket *models.
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	return r.db.WithContext(ctx).Save(supermarket).Error
+	return dbFromContext(ctx, r.db).Save(supermarket).Error
 }
 
 // Delete soft deletes a supermarket by ID
@@ -103,5 +104,5 @@ func (r *supermarketRepository) Delete(ctx context.Context, id uuid.UUID) error 
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	return r.db.WithContext(ctx).Delete(&models.Supermarket{}, "id = ?", id).Error
+	return dbFromContext(ctx, r.db).Delete(&models.Supermarket{}, "id = ?", id).Error
 }

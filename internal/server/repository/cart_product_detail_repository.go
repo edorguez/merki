@@ -5,28 +5,16 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/edorguez/merki/internal/server/models"
 )
 
-type CartProductDetail struct {
-	ID             uuid.UUID
-	CartID         uuid.UUID
-	ProductID      uuid.UUID
-	Name           string
-	PriceBolivares int64
-	PriceUsd       int64
-	ImageUrl       *string
-	Quantity       int
-	IsManualEntry  bool
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
-}
-
-func (r *cartProductRepository) FindByCartIDWithDetails(ctx context.Context, cartID uuid.UUID) ([]*CartProductDetail, error) {
+func (r *cartProductRepository) FindByCartIDWithDetails(ctx context.Context, cartID uuid.UUID) ([]*models.CartProductDetail, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	var results []CartProductDetail
-	if err := r.db.WithContext(ctx).
+	var results []models.CartProductDetail
+	if err := dbFromContext(ctx, r.db).
 		Table("cart_products").
 		Select(`cart_products.id, cart_products.cart_id, cart_products.product_id,
 			COALESCE(products.name, '') as name,
@@ -42,7 +30,7 @@ func (r *cartProductRepository) FindByCartIDWithDetails(ctx context.Context, car
 		return nil, err
 	}
 
-	pointers := make([]*CartProductDetail, len(results))
+	pointers := make([]*models.CartProductDetail, len(results))
 	for i := range results {
 		pointers[i] = &results[i]
 	}

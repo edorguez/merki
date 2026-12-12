@@ -1,9 +1,9 @@
 package dto
 
 type SyncUserRequest struct {
-	Email        string `json:"email" validate:"omitempty,email,max=100"`
+	Email        string `json:"email"`
 	Name         string `json:"name" validate:"omitempty,max=20"`
-	AuthProvider string `json:"authProvider" validate:"omitempty,oneof=email google guest"`
+	AuthProvider string `json:"authProvider"`
 	IsPremium    bool   `json:"isPremium"`
 	IsAnonymous  bool   `json:"isAnonymous"`
 	PremiumUntil string `json:"premiumUntil"`
@@ -36,11 +36,11 @@ type MigrateUserDataRequest struct {
 	Email                string          `json:"email"`
 	Name                 string          `json:"name"`
 	AuthProvider         string          `json:"authProvider"`
-	Operations           []SyncOperation `json:"operations,omitempty"`
+	Operations           []SyncOperation `json:"operations,omitempty" validate:"omitempty,max=100,dive"`
 }
 
 type ForgotPasswordRequest struct {
 	Email    string `json:"email" validate:"required,email,max=100"`
 	Name     string `json:"name" validate:"omitempty,max=20"`
-	ResetURL string `json:"resetUrl" validate:"required"`
+	ResetURL string `json:"resetUrl" validate:"required,url"`
 }

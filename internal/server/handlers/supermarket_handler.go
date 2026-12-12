@@ -44,7 +44,7 @@ func (h *SupermarketHandler) CreateSupermarket(c *gin.Context) {
 		return
 	}
 
-	supermarket := models.NewSupermarket(req.Name, true, req.ImageUrl, userUUID)
+	supermarket := models.NewSupermarket(req.Name, true, req.ImageUrl, &userUUID)
 
 	result, err := h.supermarketService.Create(c.Request.Context(), supermarket)
 	if err != nil {
@@ -62,9 +62,26 @@ func (h *SupermarketHandler) GetSupermarketByID(c *gin.Context) {
 		return
 	}
 
+	userID, ok := middleware.GetUserIDFromContext(c)
+	if !ok {
+		utils.UnauthorizedResponse(c)
+		return
+	}
+
+	userUUID, err := uuid.Parse(userID)
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, "ID de usuario inválido")
+		return
+	}
+
 	supermarket, err := h.supermarketService.FindByID(c.Request.Context(), supermarketID)
 	if err != nil {
 		h.handleError(c, err)
+		return
+	}
+
+	if supermarket.UserID != nil && *supermarket.UserID != userUUID {
+		utils.ForbiddenResponse(c)
 		return
 	}
 
@@ -115,7 +132,7 @@ func toSupermarketResponse(s *models.Supermarket) dto.SupermarketResponse {
 	}
 
 	var userID *string
-	if s.UserID != uuid.Nil {
+	if s.UserID != nil && *s.UserID != uuid.Nil {
 		formatted := s.UserID.String()
 		userID = &formatted
 	}

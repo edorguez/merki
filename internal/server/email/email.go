@@ -6,6 +6,7 @@ import (
 	"embed"
 	"fmt"
 	"html/template"
+	"strings"
 	"time"
 
 	"github.com/resend/resend-go/v3"
@@ -84,6 +85,12 @@ type PasswordResetData struct {
 	ResetURL string
 }
 
+// Sender abstracts the Resend email-sending client so email delivery can be
+// tested deterministically without hitting the network.
+type Sender interface {
+	SendWithContext(ctx context.Context, params *resend.SendEmailRequest) (*resend.SendEmailResponse, error)
+}
+
 type Service interface {
 	SendWelcome(ctx context.Context, to, name string) error
 	SendPaymentApproved(ctx context.Context, to, name, premiumUntil string) error
@@ -92,22 +99,49 @@ type Service interface {
 }
 
 type service struct {
-	client    *resend.Client
+	sender    Sender
 	from      string
 	fromEmail string
 	cfg       Config
 	log       *zap.Logger
 }
 
+// NewService creates a Resend-backed email Service.
 func NewService(cfg Config, log *zap.Logger) Service {
+	svc, _ := NewServiceWithSender(cfg, resend.NewClient(cfg.ResendAPIKey).Emails, log)
+	return svc
+}
+
+// NewServiceWithSender creates an email Service using the provided Sender.
+func NewServiceWithSender(cfg Config, sender Sender, log *zap.Logger) (Service, error) {
+	if sender == nil {
+		return nil, fmt.Errorf("email sender is required")
+	}
+	if log == nil {
+		log = zap.NewNop()
+	}
 	cfg.fillDefaults()
 	return &service{
-		client:    resend.NewClient(cfg.ResendAPIKey),
+		sender:    sender,
 		from:      fmt.Sprintf("%s <%s>", cfg.FromName, cfg.FromEmail),
 		fromEmail: cfg.FromEmail,
 		cfg:       cfg,
 		log:       log,
+	}, nil
+}
+
+// MaskEmail redacts an email address for safe logging (e.g. "j***@domain.com").
+func MaskEmail(addr string) string {
+	addr = strings.TrimSpace(addr)
+	if addr == "" {
+		return ""
 	}
+	at := strings.IndexByte(addr, '@')
+	if at <= 0 || at == len(addr)-1 {
+		return "***"
+	}
+	localRunes := []rune(addr[:at])
+	return string(localRunes[0]) + "***@" + addr[at+1:]
 }
 
 func (c *Config) fillDefaults() {
@@ -151,11 +185,11 @@ func (s *service) SendWelcome(ctx context.Context, to, name string) error {
 		Html:    html,
 	}
 
-	if _, err := s.client.Emails.SendWithContext(ctx, params); err != nil {
+	if _, err := s.sender.SendWithContext(ctx, params); err != nil {
 		return fmt.Errorf("send welcome email via resend: %w", err)
 	}
 
-	s.log.Info("welcome email sent", zap.String("to", to))
+	s.log.Info("welcome email sent", zap.String("to", MaskEmail(to)))
 	return nil
 }
 
@@ -178,11 +212,11 @@ func (s *service) SendPasswordReset(ctx context.Context, to, name, resetURL stri
 		Html:    html,
 	}
 
-	if _, err := s.client.Emails.SendWithContext(ctx, params); err != nil {
+	if _, err := s.sender.SendWithContext(ctx, params); err != nil {
 		return fmt.Errorf("send reset password email via resend: %w", err)
 	}
 
-	s.log.Info("reset password email sent", zap.String("to", to))
+	s.log.Info("reset password email sent", zap.String("to", MaskEmail(to)))
 	return nil
 }
 
@@ -205,11 +239,11 @@ func (s *service) SendPaymentApproved(ctx context.Context, to, name, premiumUnti
 		Html:    html,
 	}
 
-	if _, err := s.client.Emails.SendWithContext(ctx, params); err != nil {
+	if _, err := s.sender.SendWithContext(ctx, params); err != nil {
 		return fmt.Errorf("send approved email via resend: %w", err)
 	}
 
-	s.log.Info("payment approved email sent", zap.String("to", to))
+	s.log.Info("payment approved email sent", zap.String("to", MaskEmail(to)))
 	return nil
 }
 
@@ -233,11 +267,11 @@ func (s *service) SendPaymentRejected(ctx context.Context, to, name, reason, cus
 		Html:    html,
 	}
 
-	if _, err := s.client.Emails.SendWithContext(ctx, params); err != nil {
+	if _, err := s.sender.SendWithContext(ctx, params); err != nil {
 		return fmt.Errorf("send rejected email via resend: %w", err)
 	}
 
-	s.log.Info("payment rejected email sent", zap.String("to", to))
+	s.log.Info("payment rejected email sent", zap.String("to", MaskEmail(to)))
 	return nil
 }
 

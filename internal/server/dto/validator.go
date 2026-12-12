@@ -1,6 +1,7 @@
 package dto
 
 import (
+	"errors"
 	"reflect"
 	"strings"
 
@@ -47,7 +48,8 @@ func ValidateRequest(req any) map[string]string {
 		return nil
 	}
 
-	if validationErrors, ok := err.(validator.ValidationErrors); ok {
+	var validationErrors validator.ValidationErrors
+	if errors.As(err, &validationErrors) {
 		errorsMap := make(map[string]string)
 		for _, fe := range validationErrors {
 			errorsMap[fe.Field()] = translateTag(fe)
@@ -74,7 +76,10 @@ func translateTag(fe validator.FieldError) string {
 		}
 		return "el campo " + field + " debe ser mayor o igual a " + param
 	case "max":
-		return "el campo " + field + " no puede exceder " + param + " caracteres"
+		if fe.Type().Kind() == reflect.String {
+			return "el campo " + field + " no puede exceder " + param + " caracteres"
+		}
+		return "el campo " + field + " debe ser menor o igual a " + param
 	case "oneof":
 		return "el campo " + field + " debe ser uno de los siguientes valores: " + param
 	case "uuid":

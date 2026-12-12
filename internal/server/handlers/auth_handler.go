@@ -7,13 +7,10 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 
 	"github.com/edorguez/merki/internal/server/dto"
 	"github.com/edorguez/merki/internal/server/middleware"
-	"github.com/edorguez/merki/internal/server/models"
 	"github.com/edorguez/merki/internal/server/services"
-	"github.com/edorguez/merki/pkg/constants"
 	apperrors "github.com/edorguez/merki/pkg/core/errors"
 	"github.com/edorguez/merki/pkg/utils"
 )
@@ -31,7 +28,7 @@ func NewAuthHandler(authService services.AuthService, syncService services.SyncS
 }
 
 func (h *AuthHandler) SyncUser(c *gin.Context) {
-	userID, ok := middleware.GetUserIDFromContext(c)
+	user, ok := middleware.GetUserFromContext(c)
 	if !ok {
 		utils.UnauthorizedResponse(c)
 		return
@@ -42,17 +39,15 @@ func (h *AuthHandler) SyncUser(c *gin.Context) {
 		return
 	}
 
-	user, err := h.authService.GetOrCreateUser(
-		c.Request.Context(),
-		userID,
-		req.Email,
-		req.Name,
-		req.AuthProvider,
-		req.IsAnonymous,
-	)
-	if err != nil {
-		h.handleError(c, err)
-		return
+	// Only allow safe profile updates (name). Client-supplied email,
+	// isAnonymous, isPremium, authProvider, and premiumUntil are ignored.
+	if strings.TrimSpace(req.Name) != "" {
+		updated, err := h.authService.UpdateProfile(c.Request.Context(), user.ID, &req.Name)
+		if err != nil {
+			h.handleError(c, err)
+			return
+		}
+		user = updated
 	}
 
 	var premiumUntil string
@@ -82,13 +77,7 @@ func (h *AuthHandler) GetMe(c *gin.Context) {
 		return
 	}
 
-	userAny, exists := c.Get(constants.CtxUserKey)
-	if !exists {
-		utils.SuccessResponse(c, dto.GetMeResponse{UserID: userID})
-		return
-	}
-
-	user, ok := userAny.(*models.User)
+	user, ok := middleware.GetUserFromContext(c)
 	if !ok {
 		utils.SuccessResponse(c, dto.GetMeResponse{UserID: userID})
 		return
@@ -124,12 +113,7 @@ func (h *AuthHandler) RequestPasswordReset(c *gin.Context) {
 }
 
 func (h *AuthHandler) DeleteAccount(c *gin.Context) {
-	userAny, exists := c.Get(constants.CtxUserKey)
-	if !exists {
-		utils.UnauthorizedResponse(c)
-		return
-	}
-	user, ok := userAny.(*models.User)
+	user, ok := middleware.GetUserFromContext(c)
 	if !ok {
 		utils.UnauthorizedResponse(c)
 		return
@@ -151,15 +135,12 @@ func (h *AuthHandler) DeleteAccount(c *gin.Context) {
 }
 
 func (h *AuthHandler) MigrateUserData(c *gin.Context) {
-	userAny, exists := c.Get(constants.CtxUserKey)
-	if !exists {
-		utils.UnauthorizedResponse(c)
-		return
-	}
-	user, ok := userAny.(*models.User)
-	if !ok {
-		utils.UnauthorizedResponse(c)
-		return
+	isInternal := middleware.IsInternalRequest(c)
+	if !isInternal {
+		if _, ok := middleware.GetUserFromContext(c); !ok {
+			utils.UnauthorizedResponse(c)
+			return
+		}
 	}
 
 	var req dto.MigrateUserDataRequest
@@ -167,27 +148,41 @@ func (h *AuthHandler) MigrateUserData(c *gin.Context) {
 		return
 	}
 
-	if user.BetterAuthUserID != req.FromBetterAuthUserId {
-		utils.UnauthorizedResponse(c)
-		return
+	if !isInternal {
+		user, _ := middleware.GetUserFromContext(c)
+		if !user.IsAnonymous || user.BetterAuthUserID != req.FromBetterAuthUserId || len(req.Operations) > 0 {
+			utils.ForbiddenResponse(c)
+			return
+		}
 	}
 
-	if err := h.authService.MigrateUserData(c.Request.Context(), req.FromBetterAuthUserId, req.ToBetterAuthUserId, req.Email, req.Name, req.AuthProvider); err != nil {
+	sourceUser, destUser, err := h.authService.MigrateUserData(
+		c.Request.Context(),
+		req.FromBetterAuthUserId,
+		req.ToBetterAuthUserId,
+		req.Email,
+		req.Name,
+		req.AuthProvider,
+	)
+	if err != nil {
 		h.handleError(c, err)
 		return
 	}
 
-	if len(req.Operations) > 0 {
-		userID, ok := middleware.GetUserIDFromContext(c)
-		if ok {
-			parsedUserID, parseErr := uuid.Parse(userID)
-			if parseErr == nil {
-				_, _ = h.syncService.MigrateUserData(c.Request.Context(), parsedUserID, parsedUserID, req.Operations)
-			}
+	var syncResp *dto.SyncResponse
+	if len(req.Operations) > 0 && sourceUser != nil && destUser != nil {
+		syncResp, err = h.syncService.MigrateUserData(c.Request.Context(), sourceUser.ID, destUser.ID, req.Operations)
+		if err != nil {
+			h.handleError(c, err)
+			return
 		}
 	}
 
-	utils.SuccessResponse(c, gin.H{"message": "data migrated successfully"})
+	resp := gin.H{"message": "data migrated successfully"}
+	if syncResp != nil {
+		resp["sync"] = syncResp
+	}
+	utils.SuccessResponse(c, resp)
 }
 
 func (h *AuthHandler) handleError(c *gin.Context, err error) {
@@ -196,6 +191,8 @@ func (h *AuthHandler) handleError(c *gin.Context, err error) {
 		utils.ErrorResponse(c, http.StatusConflict, "el usuario ya existe")
 	case errors.Is(err, apperrors.ErrUnauthorized):
 		utils.UnauthorizedResponse(c)
+	case errors.Is(err, apperrors.ErrForbidden):
+		utils.ForbiddenResponse(c)
 	case errors.Is(err, apperrors.ErrNotFound):
 		utils.NotFoundResponse(c, "usuario")
 	default:

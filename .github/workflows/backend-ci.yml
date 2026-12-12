@@ -8,6 +8,9 @@ on:
       - 'go.mod'
       - 'go.sum'
       - 'Makefile'
+      - '.golangci.yml'
+      - 'Dockerfile'
+      - 'pkg/database/migrations/**'
       - '.github/workflows/backend-ci.yml'
   pull_request:
     branches: [ main, develop ]
@@ -16,6 +19,9 @@ on:
       - 'go.mod'
       - 'go.sum'
       - 'Makefile'
+      - '.golangci.yml'
+      - 'Dockerfile'
+      - 'pkg/database/migrations/**'
       - '.github/workflows/backend-ci.yml'
 
 jobs:
@@ -55,30 +61,45 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.26'
+          go-version-file: go.mod
           cache: true
           cache-dependency-path: go.sum
       
       - name: Install dependencies
         run: go mod download
       
-      - name: Run linter
-        run: |
-          go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
-          golangci-lint run --timeout 5m ./...
+      - name: Run go vet
+        run: go vet -tags=integration ./...
       
-      - name: Run tests
+      - name: Run linter
+        uses: golangci/golangci-lint-action@v7
+        with:
+          version: v2.4
+          args: --timeout=5m
+      
+      - name: Run unit tests
+        run: go test -v -race ./...
+      
+      - name: Apply database migrations
+        env:
+          DATABASE_URL: 'postgres://postgres:postgres@localhost:5432/merki_test?sslmode=disable'
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f pkg/database/migrations/001_create_tables.up.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f pkg/database/migrations/002_bcv_rate_daily_unique.up.sql
+      
+      - name: Run integration tests
         env:
           DATABASE_URL: 'postgres://postgres:postgres@localhost:5432/merki_test?sslmode=disable'
           REDIS_URL: 'redis://localhost:6379'
-          JWT_SECRET: 'test-secret-change-in-production'
-        run: go test -v -race -coverprofile=coverage.out ./...
+          INTERNAL_API_KEY: 'test-internal-api-key'
+        run: go test -tags=integration -v -race -coverprofile=coverage.out ./...
       
       - name: Upload coverage
         uses: codecov/codecov-action@v4
         with:
           file: coverage.out
           flags: unittests
+          fail_ci_if_error: false
   
   build:
     name: Build Docker Image

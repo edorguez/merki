@@ -52,6 +52,7 @@ func (h *CartHandler) CreateCart(c *gin.Context) {
 
 	var supermarketID uuid.UUID
 	var customSupermarketName *string
+	var customSupermarketImageURL *string
 	if req.SupermarketID != nil {
 		supermarketID, err = uuid.Parse(*req.SupermarketID)
 		if err != nil {
@@ -61,30 +62,26 @@ func (h *CartHandler) CreateCart(c *gin.Context) {
 	} else {
 		supermarketID = uuid.Nil
 		customSupermarketName = &req.NewSupermarket.Name
+		customSupermarketImageURL = req.NewSupermarket.ImageUrl
 	}
 
 	hasBudget := dto.ResolveHasBudget(req.HasBudget)
+	budgetBs := req.BudgetBs
+	budgetUsd := req.BudgetUsd
+	if !hasBudget {
+		budgetBs = nil
+		budgetUsd = nil
+	}
 
-	cart := models.NewCart(userUUID, supermarketID, true, hasBudget, req.BudgetBs, req.BudgetUsd)
+	cart := models.NewCart(userUUID, supermarketID, true, hasBudget, budgetBs, budgetUsd)
 
-	result, err := h.cartService.CreateCart(c.Request.Context(), cart, customSupermarketName)
+	result, err := h.cartService.CreateCart(c.Request.Context(), cart, customSupermarketName, customSupermarketImageURL)
 	if err != nil {
 		h.handleError(c, err)
 		return
 	}
 
-	resp := dto.CartResponse{
-		ID:                result.ID.String(),
-		SupermarketID:     result.SupermarketID.String(),
-		UserID:            result.UserID.String(),
-		IsActive:          result.IsActive,
-		HasBudget:         result.HasBudget,
-		BudgetBs:          result.BudgetBs,
-		BudgetUsd:         result.BudgetUsd,
-		TotalEstimatedBs:  result.TotalEstimatedBs,
-		TotalEstimatedUsd: result.TotalEstimatedUsd,
-	}
-	utils.SuccessResponse(c, resp)
+	utils.SuccessResponse(c, toCartResponse(result))
 }
 
 func (h *CartHandler) AddProduct(c *gin.Context) {
@@ -120,7 +117,7 @@ func (h *CartHandler) AddProduct(c *gin.Context) {
 	product := models.NewProduct(
 		supermarketID, userUUID,
 		req.Name, req.Barcode, req.IsWeightBased,
-		req.PriceUsd, req.PriceBs, req.PriceBcv,
+		*req.PriceUsd, *req.PriceBs, req.PriceBcv,
 		req.ImageUrl,
 	)
 
@@ -180,8 +177,8 @@ func (h *CartHandler) UpdateCartProduct(c *gin.Context) {
 		Name:           req.Name,
 		Barcode:        req.Barcode,
 		IsWeightBased:  req.IsWeightBased,
-		PriceUsd:       req.PriceUsd,
-		PriceBolivares: req.PriceBs,
+		PriceUsd:       *req.PriceUsd,
+		PriceBolivares: *req.PriceBs,
 		PriceBcv:       req.PriceBcv,
 		ImageUrl:       req.ImageUrl,
 	}
@@ -197,8 +194,8 @@ func (h *CartHandler) UpdateCartProduct(c *gin.Context) {
 		CartID:        cartProduct.CartID.String(),
 		ProductID:     cartProduct.ProductID.String(),
 		Name:          req.Name,
-		PriceBs:       req.PriceBs,
-		PriceUsd:      req.PriceUsd,
+		PriceBs:       *req.PriceBs,
+		PriceUsd:      *req.PriceUsd,
 		ImageUrl:      req.ImageUrl,
 		Quantity:      cartProduct.Quantity,
 		IsManualEntry: cartProduct.IsManualEntry,
@@ -209,14 +206,14 @@ func (h *CartHandler) UpdateCartProduct(c *gin.Context) {
 }
 
 func (h *CartHandler) UpdateProductQuantity(c *gin.Context) {
-	var req dto.UpdateProductQuantityRequest
-	if !bindAndValidate(c, &req) {
+	cartProductID, err := utils.ParseUUID(c.Param("cartProductId"))
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, "ID de producto en carrito inválido")
 		return
 	}
 
-	cartProductID, err := uuid.Parse(req.CartProductID)
-	if err != nil {
-		utils.ErrorResponse(c, http.StatusBadRequest, "ID de producto en carrito inválido")
+	var req dto.UpdateProductQuantityRequest
+	if !bindAndValidate(c, &req) {
 		return
 	}
 
@@ -244,7 +241,7 @@ func (h *CartHandler) UpdateProductQuantity(c *gin.Context) {
 	}
 	cartProduct.ID = cartProductID
 
-	result, err := h.cartService.UpdateProductQuantity(c.Request.Context(), userUUID, cartProduct)
+	result, product, err := h.cartService.UpdateProductQuantity(c.Request.Context(), userUUID, cartProduct)
 	if err != nil {
 		h.handleError(c, err)
 		return
@@ -256,6 +253,14 @@ func (h *CartHandler) UpdateProductQuantity(c *gin.Context) {
 		ProductID:     result.ProductID.String(),
 		Quantity:      result.Quantity,
 		IsManualEntry: result.IsManualEntry,
+		CreatedAt:     result.CreatedAt.Format(time.RFC3339),
+		UpdatedAt:     result.UpdatedAt.Format(time.RFC3339),
+	}
+	if product != nil {
+		resp.Name = product.Name
+		resp.PriceBs = product.PriceBolivares
+		resp.PriceUsd = product.PriceUsd
+		resp.ImageUrl = product.ImageUrl
 	}
 	utils.SuccessResponse(c, resp)
 }
@@ -315,25 +320,7 @@ func (h *CartHandler) GetCarts(c *gin.Context) {
 
 	resp := make([]dto.CartResponse, len(carts))
 	for i, cart := range carts {
-		supermarketName := ""
-		if cart.Supermarket != nil {
-			supermarketName = cart.Supermarket.Name
-		}
-
-		resp[i] = dto.CartResponse{
-			ID:                cart.ID.String(),
-			SupermarketID:     cart.SupermarketID.String(),
-			SupermarketName:   supermarketName,
-			UserID:            cart.UserID.String(),
-			IsActive:          cart.IsActive,
-			HasBudget:         cart.HasBudget,
-			BudgetBs:          cart.BudgetBs,
-			BudgetUsd:         cart.BudgetUsd,
-			TotalEstimatedBs:  cart.TotalEstimatedBs,
-			TotalEstimatedUsd: cart.TotalEstimatedUsd,
-			CreatedAt:         cart.CreatedAt.Format(time.RFC3339),
-			UpdatedAt:         cart.UpdatedAt.Format(time.RFC3339),
-		}
+		resp[i] = toCartResponse(cart)
 	}
 
 	utils.SuccessResponse(c, resp)
@@ -364,11 +351,6 @@ func (h *CartHandler) GetCartDetail(c *gin.Context) {
 		return
 	}
 
-	supermarketName := ""
-	if cart.Supermarket != nil {
-		supermarketName = cart.Supermarket.Name
-	}
-
 	productsResp := make([]dto.CartProductDetailResponse, len(products))
 	for i, p := range products {
 		productsResp[i] = dto.CartProductDetailResponse{
@@ -386,19 +368,20 @@ func (h *CartHandler) GetCartDetail(c *gin.Context) {
 		}
 	}
 
+	base := toCartResponse(cart)
 	resp := dto.CartDetailResponse{
-		ID:                cart.ID.String(),
-		SupermarketID:     cart.SupermarketID.String(),
-		SupermarketName:   supermarketName,
-		UserID:            cart.UserID.String(),
-		IsActive:          cart.IsActive,
-		HasBudget:         cart.HasBudget,
-		BudgetBs:          cart.BudgetBs,
-		BudgetUsd:         cart.BudgetUsd,
-		TotalEstimatedBs:  cart.TotalEstimatedBs,
-		TotalEstimatedUsd: cart.TotalEstimatedUsd,
-		CreatedAt:         cart.CreatedAt.Format(time.RFC3339),
-		UpdatedAt:         cart.UpdatedAt.Format(time.RFC3339),
+		ID:                base.ID,
+		SupermarketID:     base.SupermarketID,
+		SupermarketName:   base.SupermarketName,
+		UserID:            base.UserID,
+		IsActive:          base.IsActive,
+		HasBudget:         base.HasBudget,
+		BudgetBs:          base.BudgetBs,
+		BudgetUsd:         base.BudgetUsd,
+		TotalEstimatedBs:  base.TotalEstimatedBs,
+		TotalEstimatedUsd: base.TotalEstimatedUsd,
+		CreatedAt:         base.CreatedAt,
+		UpdatedAt:         base.UpdatedAt,
 		Products:          productsResp,
 	}
 
@@ -430,9 +413,19 @@ func (h *CartHandler) CheckoutCart(c *gin.Context) {
 		return
 	}
 
-	resp := dto.CartResponse{
+	utils.SuccessResponse(c, toCartResponse(cart))
+}
+
+func toCartResponse(cart *models.Cart) dto.CartResponse {
+	supermarketName := ""
+	if cart.Supermarket != nil {
+		supermarketName = cart.Supermarket.Name
+	}
+
+	return dto.CartResponse{
 		ID:                cart.ID.String(),
 		SupermarketID:     cart.SupermarketID.String(),
+		SupermarketName:   supermarketName,
 		UserID:            cart.UserID.String(),
 		IsActive:          cart.IsActive,
 		HasBudget:         cart.HasBudget,
@@ -440,8 +433,9 @@ func (h *CartHandler) CheckoutCart(c *gin.Context) {
 		BudgetUsd:         cart.BudgetUsd,
 		TotalEstimatedBs:  cart.TotalEstimatedBs,
 		TotalEstimatedUsd: cart.TotalEstimatedUsd,
+		CreatedAt:         cart.CreatedAt.Format(time.RFC3339),
+		UpdatedAt:         cart.UpdatedAt.Format(time.RFC3339),
 	}
-	utils.SuccessResponse(c, resp)
 }
 
 func (h *CartHandler) handleError(c *gin.Context, err error) {
@@ -450,7 +444,7 @@ func (h *CartHandler) handleError(c *gin.Context, err error) {
 		utils.ErrorResponse(c, http.StatusConflict, "conflicto en el carrito")
 	case errors.Is(err, apperrors.ErrNotFound):
 		utils.NotFoundResponse(c, "recurso")
-	case errors.Is(err, apperrors.ErrInvalidInput):
+	case errors.Is(err, apperrors.ErrInvalidInput), errors.Is(err, apperrors.ErrInvalidParams):
 		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
 	case errors.Is(err, apperrors.ErrForbidden):
 		utils.ForbiddenResponse(c)

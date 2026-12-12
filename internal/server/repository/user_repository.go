@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -9,7 +10,7 @@ import (
 
 	"github.com/edorguez/merki/internal/server/models"
 	"github.com/edorguez/merki/pkg/constants"
-	"github.com/edorguez/merki/pkg/core/errors"
+	apperrors "github.com/edorguez/merki/pkg/core/errors"
 )
 
 type UserRepository interface {
@@ -19,10 +20,12 @@ type UserRepository interface {
 	FindByBetterAuthUserID(ctx context.Context, betterAuthUserID string) (*models.User, error)
 	FindByBetterAuthUserIDUnscoped(ctx context.Context, betterAuthUserID string) (*models.User, error)
 	Update(ctx context.Context, user *models.User) error
+	UpdateProfile(ctx context.Context, id uuid.UUID, updates map[string]any) error
 	Restore(ctx context.Context, user *models.User) error
 	Delete(ctx context.Context, id uuid.UUID) error
 	TransferUserData(ctx context.Context, fromUserID, toUserID uuid.UUID) error
 	DeleteAccount(ctx context.Context, userID uuid.UUID) error
+	DeleteByBetterAuthUserID(ctx context.Context, betterAuthUserID string) error
 }
 
 type userRepository struct {
@@ -37,7 +40,7 @@ func (r *userRepository) Create(ctx context.Context, user *models.User) error {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	return r.db.WithContext(ctx).Create(user).Error
+	return dbFromContext(ctx, r.db).Create(user).Error
 }
 
 func (r *userRepository) FindByID(ctx context.Context, id uuid.UUID) (*models.User, error) {
@@ -45,9 +48,9 @@ func (r *userRepository) FindByID(ctx context.Context, id uuid.UUID) (*models.Us
 	defer cancel()
 
 	var user models.User
-	if err := r.db.WithContext(ctx).First(&user, "id = ?", id).Error; err != nil {
-		if err == gorm.ErrRecordNotFound {
-			return nil, errors.ErrNotFound
+	if err := dbFromContext(ctx, r.db).First(&user, "id = ?", id).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, apperrors.ErrNotFound
 		}
 		return nil, err
 	}
@@ -60,9 +63,9 @@ func (r *userRepository) FindByEmail(ctx context.Context, email string) (*models
 	defer cancel()
 
 	var user models.User
-	if err := r.db.WithContext(ctx).First(&user, "email = ?", email).Error; err != nil {
-		if err == gorm.ErrRecordNotFound {
-			return nil, errors.ErrNotFound
+	if err := dbFromContext(ctx, r.db).First(&user, "email = ?", email).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, apperrors.ErrNotFound
 		}
 		return nil, err
 	}
@@ -75,9 +78,9 @@ func (r *userRepository) FindByBetterAuthUserID(ctx context.Context, betterAuthU
 	defer cancel()
 
 	var user models.User
-	if err := r.db.WithContext(ctx).First(&user, "better_auth_user_id = ?", betterAuthUserID).Error; err != nil {
-		if err == gorm.ErrRecordNotFound {
-			return nil, errors.ErrNotFound
+	if err := dbFromContext(ctx, r.db).First(&user, "better_auth_user_id = ?", betterAuthUserID).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, apperrors.ErrNotFound
 		}
 		return nil, err
 	}
@@ -94,10 +97,10 @@ func (r *userRepository) FindByBetterAuthUserIDUnscoped(ctx context.Context, bet
 	defer cancel()
 
 	var user models.User
-	if err := r.db.WithContext(ctx).Unscoped().
+	if err := dbFromContext(ctx, r.db).Unscoped().
 		First(&user, "better_auth_user_id = ?", betterAuthUserID).Error; err != nil {
-		if err == gorm.ErrRecordNotFound {
-			return nil, errors.ErrNotFound
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, apperrors.ErrNotFound
 		}
 		return nil, err
 	}
@@ -113,28 +116,44 @@ func (r *userRepository) Restore(ctx context.Context, user *models.User) error {
 	defer cancel()
 
 	user.DeletedAt = gorm.DeletedAt{}
-	return r.db.WithContext(ctx).Unscoped().Save(user).Error
+	return dbFromContext(ctx, r.db).Unscoped().Save(user).Error
 }
 
 func (r *userRepository) Update(ctx context.Context, user *models.User) error {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	return r.db.WithContext(ctx).Save(user).Error
+	return dbFromContext(ctx, r.db).Save(user).Error
+}
+
+// UpdateProfile updates only the specified columns on a user without touching
+// server-managed entitlement fields such as is_premium or premium_until.
+func (r *userRepository) UpdateProfile(ctx context.Context, id uuid.UUID, updates map[string]any) error {
+	if len(updates) == 0 {
+		return nil
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	return dbFromContext(ctx, r.db).
+		Model(&models.User{}).
+		Where("id = ?", id).
+		Updates(updates).Error
 }
 
 func (r *userRepository) Delete(ctx context.Context, id uuid.UUID) error {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	return r.db.WithContext(ctx).Delete(&models.User{}, "id = ?", id).Error
+	return dbFromContext(ctx, r.db).Delete(&models.User{}, "id = ?", id).Error
 }
 
 func (r *userRepository) TransferUserData(ctx context.Context, fromUserID, toUserID uuid.UUID) error {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 
-	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	return dbFromContext(ctx, r.db).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Exec(`UPDATE carts SET user_id = ? WHERE user_id = ?`, toUserID, fromUserID).Error; err != nil {
 			return err
 		}
@@ -166,7 +185,7 @@ func (r *userRepository) DeleteAccount(ctx context.Context, userID uuid.UUID) er
 
 	tombstoneID := uuid.MustParse(constants.DeletedAccountUserID)
 
-	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	return dbFromContext(ctx, r.db).Transaction(func(tx *gorm.DB) error {
 		// Ensure the tombstone row exists before rows are re-assigned to it
 		// (its user_id foreign key must resolve).
 		if err := tx.Exec(
@@ -197,4 +216,18 @@ func (r *userRepository) DeleteAccount(ctx context.Context, userID uuid.UUID) er
 		// Hard-delete the account row (no soft-delete tombstone left behind).
 		return tx.Exec(`DELETE FROM users WHERE id = ?`, userID).Error
 	})
+}
+
+// DeleteByBetterAuthUserID removes the application user row matching
+// betterAuthUserID using the same tombstone logic as DeleteAccount.
+// It is idempotent and returns nil if no matching user exists.
+func (r *userRepository) DeleteByBetterAuthUserID(ctx context.Context, betterAuthUserID string) error {
+	user, err := r.FindByBetterAuthUserIDUnscoped(ctx, betterAuthUserID)
+	if err != nil {
+		if errors.Is(err, apperrors.ErrNotFound) {
+			return nil
+		}
+		return err
+	}
+	return r.DeleteAccount(ctx, user.ID)
 }
