@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -17,6 +18,7 @@ import (
 	"github.com/edorguez/merki/internal/server/dto"
 	"github.com/edorguez/merki/internal/server/models"
 	"github.com/edorguez/merki/pkg/constants"
+	apperrors "github.com/edorguez/merki/pkg/core/errors"
 )
 
 func init() {
@@ -130,85 +132,107 @@ func TestAuthHandler_SyncUser_SafeProfileUpdateOnly(t *testing.T) {
 	assert.True(t, envelope.Data.IsAnonymous)
 }
 
-func TestAuthHandler_MigrateUserData_DualAuthAndDestUUID(t *testing.T) {
+func TestAuthHandler_MigrateUserData(t *testing.T) {
 	srcID := uuid.New()
 	dstID := uuid.New()
 
 	tests := []struct {
 		name           string
-		setContext     func(c *gin.Context)
-		fromBAID       string
-		withOps        bool
+		payload        map[string]any
+		authErr        error
+		syncErr        error
 		wantStatus     int
 		wantAuthCalled bool
 		wantSyncCalled bool
+		wantSyncInBody bool
 	}{
 		{
-			name:           "unauthenticated rejected with 401",
-			setContext:     func(c *gin.Context) {},
-			fromBAID:       "ba_anon_1",
-			wantStatus:     http.StatusUnauthorized,
-			wantAuthCalled: false,
-			wantSyncCalled: false,
-		},
-		{
-			name: "non-anonymous session rejected with 403",
-			setContext: func(c *gin.Context) {
-				u := &models.User{BetterAuthUserID: "ba_anon_1", IsAnonymous: false}
-				u.ID = srcID
-				c.Set(constants.CtxUserKey, u)
+			name: "valid migration without operations succeeds",
+			payload: map[string]any{
+				"fromBetterAuthUserId": "ba_anon_1",
+				"toBetterAuthUserId":   "ba_dest_1",
+				"email":                "dest@merki.app",
+				"name":                 "Destino",
+				"authProvider":         "email",
 			},
-			fromBAID:       "ba_anon_1",
-			wantStatus:     http.StatusForbidden,
-			wantAuthCalled: false,
-			wantSyncCalled: false,
-		},
-		{
-			name: "anonymous session for different user rejected with 403",
-			setContext: func(c *gin.Context) {
-				u := &models.User{BetterAuthUserID: "ba_other_anon", IsAnonymous: true}
-				u.ID = srcID
-				c.Set(constants.CtxUserKey, u)
-			},
-			fromBAID:       "ba_anon_1",
-			wantStatus:     http.StatusForbidden,
-			wantAuthCalled: false,
-			wantSyncCalled: false,
-		},
-		{
-			name: "matching anonymous session with operations rejected with 403 before migrating",
-			setContext: func(c *gin.Context) {
-				u := &models.User{BetterAuthUserID: "ba_anon_1", IsAnonymous: true}
-				u.ID = srcID
-				c.Set(constants.CtxUserKey, u)
-			},
-			fromBAID:       "ba_anon_1",
-			withOps:        true,
-			wantStatus:     http.StatusForbidden,
-			wantAuthCalled: false,
-			wantSyncCalled: false,
-		},
-		{
-			name: "matching anonymous session without operations succeeds",
-			setContext: func(c *gin.Context) {
-				u := &models.User{BetterAuthUserID: "ba_anon_1", IsAnonymous: true}
-				u.ID = srcID
-				c.Set(constants.CtxUserKey, u)
-			},
-			fromBAID:       "ba_anon_1",
-			withOps:        false,
 			wantStatus:     http.StatusOK,
 			wantAuthCalled: true,
 			wantSyncCalled: false,
 		},
 		{
-			name: "internal API key request bypasses session check and migrates with operations",
-			setContext: func(c *gin.Context) {
-				c.Set(constants.CtxIsInternalKey, true)
+			name: "valid migration with operations passes source and dest UUIDs to syncService",
+			payload: map[string]any{
+				"fromBetterAuthUserId": "ba_anon_1",
+				"toBetterAuthUserId":   "ba_dest_1",
+				"email":                "dest@merki.app",
+				"name":                 "Destino",
+				"authProvider":         "email",
+				"operations": []map[string]any{{
+					"table":   "carts",
+					"action":  "INSERT",
+					"localId": "op1",
+					"payload": map[string]any{"hasBudget": false},
+				}},
 			},
-			fromBAID:       "ba_anon_1",
-			withOps:        true,
 			wantStatus:     http.StatusOK,
+			wantAuthCalled: true,
+			wantSyncCalled: true,
+			wantSyncInBody: true,
+		},
+		{
+			name: "invalid payload rejected with 400",
+			payload: map[string]any{
+				"fromBetterAuthUserId": "",
+			},
+			wantStatus:     http.StatusBadRequest,
+			wantAuthCalled: false,
+			wantSyncCalled: false,
+		},
+		{
+			name: "authService not found error propagates as 404",
+			payload: map[string]any{
+				"fromBetterAuthUserId": "ba_anon_1",
+				"toBetterAuthUserId":   "ba_dest_1",
+				"email":                "dest@merki.app",
+				"name":                 "Destino",
+				"authProvider":         "email",
+			},
+			authErr:        apperrors.ErrNotFound,
+			wantStatus:     http.StatusNotFound,
+			wantAuthCalled: true,
+			wantSyncCalled: false,
+		},
+		{
+			name: "authService forbidden error propagates as 403",
+			payload: map[string]any{
+				"fromBetterAuthUserId": "ba_anon_1",
+				"toBetterAuthUserId":   "ba_dest_1",
+				"email":                "dest@merki.app",
+				"name":                 "Destino",
+				"authProvider":         "email",
+			},
+			authErr:        apperrors.ErrForbidden,
+			wantStatus:     http.StatusForbidden,
+			wantAuthCalled: true,
+			wantSyncCalled: false,
+		},
+		{
+			name: "syncService error propagates as 500",
+			payload: map[string]any{
+				"fromBetterAuthUserId": "ba_anon_1",
+				"toBetterAuthUserId":   "ba_dest_1",
+				"email":                "dest@merki.app",
+				"name":                 "Destino",
+				"authProvider":         "email",
+				"operations": []map[string]any{{
+					"table":   "carts",
+					"action":  "INSERT",
+					"localId": "op1",
+					"payload": map[string]any{"hasBudget": false},
+				}},
+			},
+			syncErr:        errors.New("sync failed"),
+			wantStatus:     http.StatusInternalServerError,
 			wantAuthCalled: true,
 			wantSyncCalled: true,
 		},
@@ -221,34 +245,22 @@ func TestAuthHandler_MigrateUserData_DualAuthAndDestUUID(t *testing.T) {
 			dst := &models.User{BetterAuthUserID: "ba_dest_1", IsAnonymous: false}
 			dst.ID = dstID
 
-			authSvc := &stubAuthService{migrateSrcUser: src, migrateDstUser: dst}
+			authSvc := &stubAuthService{
+				migrateSrcUser: src,
+				migrateDstUser: dst,
+				migrateErr:     tc.authErr,
+			}
 			syncSvc := &stubSyncServiceForAuth{
 				resp: &dto.SyncResponse{Results: []dto.SyncResult{{Success: true, LocalID: "op1"}}},
+				err:  tc.syncErr,
 			}
 			h := NewAuthHandler(authSvc, syncSvc)
 
 			router := gin.New()
-			router.POST("/auth/internal/migrate-user-data", func(c *gin.Context) {
-				tc.setContext(c)
-				c.Next()
-			}, h.MigrateUserData)
+			router.POST("/auth/internal/migrate-user-data", h.MigrateUserData)
 
-			payload := map[string]any{
-				"fromBetterAuthUserId": tc.fromBAID,
-				"toBetterAuthUserId":   "ba_dest_1",
-				"email":                "dest@merki.app",
-				"name":                 "Destino",
-				"authProvider":         "email",
-			}
-			if tc.withOps {
-				payload["operations"] = []map[string]any{{
-					"table":   "carts",
-					"action":  "INSERT",
-					"localId": "op1",
-					"payload": map[string]any{"hasBudget": false},
-				}}
-			}
-			body, _ := json.Marshal(payload)
+			body, err := json.Marshal(tc.payload)
+			require.NoError(t, err)
 
 			w := httptest.NewRecorder()
 			req := httptest.NewRequest(http.MethodPost, "/auth/internal/migrate-user-data", bytes.NewReader(body))
@@ -261,6 +273,18 @@ func TestAuthHandler_MigrateUserData_DualAuthAndDestUUID(t *testing.T) {
 			if tc.wantSyncCalled {
 				assert.Equal(t, srcID, syncSvc.gotFromID)
 				assert.Equal(t, dstID, syncSvc.gotToID)
+			}
+			if tc.wantSyncInBody {
+				var envelope struct {
+					Data struct {
+						Message string            `json:"message"`
+						Sync    *dto.SyncResponse `json:"sync"`
+					} `json:"data"`
+				}
+				require.NoError(t, json.Unmarshal(w.Body.Bytes(), &envelope))
+				require.NotNil(t, envelope.Data.Sync)
+				require.Len(t, envelope.Data.Sync.Results, 1)
+				assert.Equal(t, "op1", envelope.Data.Sync.Results[0].LocalID)
 			}
 		})
 	}

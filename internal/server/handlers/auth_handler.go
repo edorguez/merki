@@ -135,25 +135,9 @@ func (h *AuthHandler) DeleteAccount(c *gin.Context) {
 }
 
 func (h *AuthHandler) MigrateUserData(c *gin.Context) {
-	isInternal := middleware.IsInternalRequest(c)
-	if !isInternal {
-		if _, ok := middleware.GetUserFromContext(c); !ok {
-			utils.UnauthorizedResponse(c)
-			return
-		}
-	}
-
 	var req dto.MigrateUserDataRequest
 	if !bindAndValidate(c, &req) {
 		return
-	}
-
-	if !isInternal {
-		user, _ := middleware.GetUserFromContext(c)
-		if !user.IsAnonymous || user.BetterAuthUserID != req.FromBetterAuthUserId || len(req.Operations) > 0 {
-			utils.ForbiddenResponse(c)
-			return
-		}
 	}
 
 	sourceUser, destUser, err := h.authService.MigrateUserData(

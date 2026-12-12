@@ -75,7 +75,7 @@ func SetupRoutes(
 	supermarketHandler := handlers.NewSupermarketHandler(supermarketService)
 	bcvRateHandler := handlers.NewBCVRateHandler(bcvRateService)
 
-	authMiddleware := internalmiddleware.NewAuthMiddleware(authService, betterAuthURL, opts.SessionStore, opts.HTTPClient)
+	authMiddleware := internalmiddleware.NewAuthMiddleware(authService, betterAuthURL, internalAuthSecret, opts.SessionStore, opts.HTTPClient)
 
 	router.GET("/health", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{
@@ -93,15 +93,8 @@ func SetupRoutes(
 		internalAuth.Use(internalmiddleware.InternalAuthMiddleware(internalAuthSecret))
 		{
 			internalAuth.POST("/send-reset-password-email", authHandler.RequestPasswordReset)
+			internalAuth.POST("/migrate-user-data", authHandler.MigrateUserData)
 		}
-
-		// Dual-auth migration endpoint: accepts either the shared internal API
-		// key (auth-server) or a validated anonymous user session (safe transition).
-		apiV1.POST(
-			"/auth/internal/migrate-user-data",
-			internalmiddleware.InternalOrSessionMiddleware(internalAuthSecret, authMiddleware),
-			authHandler.MigrateUserData,
-		)
 
 		protected := apiV1.Group("")
 		protected.Use(authMiddleware.Handler())

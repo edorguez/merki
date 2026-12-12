@@ -45,6 +45,10 @@ func newTestAuthServer(t *testing.T, betterAuthUserID, email string, calls *atom
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
+		if r.Header.Get("Authorization") != "Bearer "+testInternalAuthSecret {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"user": map[string]any{
@@ -82,7 +86,7 @@ func TestAuthMiddleware_RedisSessionCache_HitWithoutSlidingTTL(t *testing.T) {
 	}
 	fakeSvc.userToReturn.ID = uid
 
-	mw := NewAuthMiddleware(fakeSvc, authSrv.URL, store, authSrv.Client())
+	mw := NewAuthMiddleware(fakeSvc, authSrv.URL, testInternalAuthSecret, store, authSrv.Client())
 	router := gin.New()
 	router.GET("/me", mw.Handler(), func(c *gin.Context) {
 		c.Status(http.StatusOK)
@@ -136,7 +140,7 @@ func TestAuthMiddleware_RedisSessionCache_RevokeUserRejectsCachedSession(t *test
 	}
 	fakeSvc.userToReturn.ID = uid
 
-	mw := NewAuthMiddleware(fakeSvc, authSrv.URL, store, authSrv.Client())
+	mw := NewAuthMiddleware(fakeSvc, authSrv.URL, testInternalAuthSecret, store, authSrv.Client())
 	router := gin.New()
 	router.GET("/me", mw.Handler(), func(c *gin.Context) {
 		c.Status(http.StatusOK)
@@ -184,7 +188,7 @@ func TestAuthMiddleware_RedisSessionCache_DeleteEvictsSession(t *testing.T) {
 	}
 	fakeSvc.userToReturn.ID = uid
 
-	mw := NewAuthMiddleware(fakeSvc, authSrv.URL, store, authSrv.Client())
+	mw := NewAuthMiddleware(fakeSvc, authSrv.URL, testInternalAuthSecret, store, authSrv.Client())
 	router := gin.New()
 	router.GET("/me", mw.Handler(), func(c *gin.Context) {
 		c.Status(http.StatusOK)

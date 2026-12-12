@@ -127,9 +127,11 @@ func (f *fakeAuthService) SendPasswordResetEmail(context.Context, string, string
 }
 func (f *fakeAuthService) Wait() {}
 
+const testInternalAuthSecret = "test-internal-secret"
+
 func TestAuthMiddleware_MissingOrMalformedHeader(t *testing.T) {
 	authSvc := &fakeAuthService{}
-	mw := NewAuthMiddleware(authSvc, "http://127.0.0.1:1", nil, nil)
+	mw := NewAuthMiddleware(authSvc, "http://127.0.0.1:1", testInternalAuthSecret, nil, nil)
 
 	router := gin.New()
 	router.Use(mw.Handler())
@@ -173,6 +175,7 @@ func TestAuthMiddleware_ValidatesWithAuthServer_IgnoresXUserEmail_AllowlistsProv
 	authClient := newInMemoryHTTPClient(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		authServerCalls.Add(1)
 		assert.Equal(t, "/api/auth/validate-session", r.URL.Path)
+		assert.Equal(t, "Bearer "+testInternalAuthSecret, r.Header.Get("Authorization"))
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"user": map[string]any{
@@ -207,7 +210,7 @@ func TestAuthMiddleware_ValidatesWithAuthServer_IgnoresXUserEmail_AllowlistsProv
 			}
 			authSvc.userToReturn.ID = userID
 
-			mw := NewAuthMiddleware(authSvc, "http://auth.local", store, authClient)
+			mw := NewAuthMiddleware(authSvc, "http://auth.local", testInternalAuthSecret, store, authClient)
 			router := gin.New()
 			router.Use(mw.Handler())
 			router.GET("/me", func(c *gin.Context) {
@@ -262,7 +265,7 @@ func TestAuthMiddleware_FixedNonSlidingTTLAndRevokedUserRejected(t *testing.T) {
 	authSvc := &fakeAuthService{userToReturn: &models.User{BetterAuthUserID: "ba_user_456"}}
 	authSvc.userToReturn.ID = userID
 
-	mw := NewAuthMiddleware(authSvc, "http://auth.local", store, authClient)
+	mw := NewAuthMiddleware(authSvc, "http://auth.local", testInternalAuthSecret, store, authClient)
 	router := gin.New()
 	router.Use(mw.Handler())
 	router.GET("/me", func(c *gin.Context) { c.Status(http.StatusOK) })
@@ -366,67 +369,67 @@ func TestAdminRoleMiddleware(t *testing.T) {
 	}
 }
 
-func TestInternalOrSessionMiddleware(t *testing.T) {
+func TestAuthMiddleware_ValidateSessionInternalSecret(t *testing.T) {
 	userID := uuid.New()
-	authClient := newInMemoryHTTPClient(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{
-			"user": map[string]any{
-				"id":          "ba_anon_1",
-				"email":       "anon@merki.app",
-				"name":        "Guest",
-				"isAnonymous": true,
-				"role":        "user",
-			},
-		})
-	}))
 
-	authSvc := &fakeAuthService{userToReturn: &models.User{BetterAuthUserID: "ba_anon_1", IsAnonymous: true}}
-	authSvc.userToReturn.ID = userID
-	authMW := NewAuthMiddleware(authSvc, "http://auth.local", nil, authClient)
+	t.Run("sends internal bearer secret to validate-session", func(t *testing.T) {
+		var gotAuthHeader string
+		var authServerCalls atomic.Int32
 
-	t.Run("valid internal secret sets CtxIsInternalKey and bypasses session lookup", func(t *testing.T) {
+		authClient := newInMemoryHTTPClient(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			authServerCalls.Add(1)
+			gotAuthHeader = r.Header.Get("Authorization")
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"user": map[string]any{
+					"id":          "ba_secret_1",
+					"email":       "secret@merki.app",
+					"name":        "Secret",
+					"isAnonymous": false,
+					"role":        "user",
+				},
+			})
+		}))
+
+		authSvc := &fakeAuthService{userToReturn: &models.User{BetterAuthUserID: "ba_secret_1"}}
+		authSvc.userToReturn.ID = userID
+
+		mw := NewAuthMiddleware(authSvc, "http://auth.local", testInternalAuthSecret, nil, authClient)
 		router := gin.New()
-		router.Use(InternalOrSessionMiddleware("internal-secret", authMW))
-		router.POST("/migrate", func(c *gin.Context) {
-			assert.True(t, IsInternalRequest(c))
-			c.Status(http.StatusOK)
-		})
+		router.Use(mw.Handler())
+		router.GET("/me", func(c *gin.Context) { c.Status(http.StatusOK) })
 
 		w := httptest.NewRecorder()
-		req := httptest.NewRequest(http.MethodPost, "/migrate", nil)
-		req.Header.Set("Authorization", "Bearer internal-secret")
+		req := httptest.NewRequest(http.MethodGet, "/me", nil)
+		req.Header.Set("Authorization", "Bearer user_session_tok")
 		router.ServeHTTP(w, req)
+
 		assert.Equal(t, http.StatusOK, w.Code)
+		assert.Equal(t, int32(1), authServerCalls.Load())
+		assert.Equal(t, "Bearer "+testInternalAuthSecret, gotAuthHeader)
 	})
 
-	t.Run("non-internal bearer token falls back to session middleware", func(t *testing.T) {
+	t.Run("empty internal secret fails closed without calling auth server", func(t *testing.T) {
+		var authServerCalls atomic.Int32
+		authClient := newInMemoryHTTPClient(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			authServerCalls.Add(1)
+			w.WriteHeader(http.StatusOK)
+		}))
+
+		authSvc := &fakeAuthService{userToReturn: &models.User{BetterAuthUserID: "ba_secret_1"}}
+		authSvc.userToReturn.ID = userID
+
+		mw := NewAuthMiddleware(authSvc, "http://auth.local", "", nil, authClient)
 		router := gin.New()
-		router.Use(InternalOrSessionMiddleware("internal-secret", authMW))
-		router.POST("/migrate", func(c *gin.Context) {
-			assert.False(t, IsInternalRequest(c))
-			u, ok := GetUserFromContext(c)
-			require.True(t, ok)
-			assert.Equal(t, userID, u.ID)
-			c.Status(http.StatusOK)
-		})
+		router.Use(mw.Handler())
+		router.GET("/me", func(c *gin.Context) { c.Status(http.StatusOK) })
 
 		w := httptest.NewRecorder()
-		req := httptest.NewRequest(http.MethodPost, "/migrate", nil)
-		req.Header.Set("Authorization", "Bearer user-session-token")
+		req := httptest.NewRequest(http.MethodGet, "/me", nil)
+		req.Header.Set("Authorization", "Bearer user_session_tok")
 		router.ServeHTTP(w, req)
-		assert.Equal(t, http.StatusOK, w.Code)
-	})
 
-	t.Run("nil authMiddleware rejects non-internal request with 401", func(t *testing.T) {
-		router := gin.New()
-		router.Use(InternalOrSessionMiddleware("internal-secret", nil))
-		router.POST("/migrate", func(c *gin.Context) { c.Status(http.StatusOK) })
-
-		w := httptest.NewRecorder()
-		req := httptest.NewRequest(http.MethodPost, "/migrate", nil)
-		req.Header.Set("Authorization", "Bearer wrong")
-		router.ServeHTTP(w, req)
 		assert.Equal(t, http.StatusUnauthorized, w.Code)
+		assert.Equal(t, int32(0), authServerCalls.Load())
 	})
 }

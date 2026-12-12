@@ -24,7 +24,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
           cache-dependency-path: auth-server/package-lock.json
 
@@ -32,6 +32,18 @@ jobs:
         working-directory: ./auth-server
         run: npm ci
 
-      - name: TypeCheck and Build
+      - name: TypeCheck
+        working-directory: ./auth-server
+        run: npm run typecheck
+
+      - name: Lint
+        working-directory: ./auth-server
+        run: npm run lint
+
+      - name: Test with Coverage
+        working-directory: ./auth-server
+        run: npm run test:coverage
+
+      - name: Build
         working-directory: ./auth-server
         run: npm run build

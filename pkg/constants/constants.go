@@ -13,10 +13,9 @@ const (
 	UserProviderHeader = "X-Auth-Provider"
 
 	// Context keys
-	CtxUserIDKey     = "userID"
-	CtxUserKey       = "user"
-	CtxUserRoleKey   = "userRole"
-	CtxIsInternalKey = "isInternal"
+	CtxUserIDKey   = "userID"
+	CtxUserKey     = "user"
+	CtxUserRoleKey = "userRole"
 
 	// Account deletion
 	// DeletedAccountUserID is the fixed UUID of the internal "tombstone" user
