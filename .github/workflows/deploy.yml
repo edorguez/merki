@@ -15,16 +15,20 @@ on:
       - '.github/workflows/deploy.yml'
       - '.env.production.example'
 
+permissions: {}
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
 jobs:
   deploy:
     name: Deploy to Lightsail
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
       - name: Deploy to Lightsail VPS
         uses: appleboy/ssh-action@v1.2.0
         with:

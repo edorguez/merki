@@ -44,10 +44,11 @@ being asked.
 6. **Auth sign-in always requires internet** on mobile — there is no
    offline-guest fallback. The session is cached in SecureStore afterward.
 7. **Styling.** Mobile uses the shared design tokens in `mobile/styles/`
-   (`theme.ts`, `buttons.ts`, `cards.ts`, `inputs.ts`). Light theme only — no
-   dark mode, no `useColorScheme()`. Primary brand color `#339933`; secondary
-   accent `#F4A261` (sparingly). Display font Fraunces Bold, UI font Inter,
-   logo Poppins Bold. Details in `DESIGN.md`.
+   (`theme.ts`, `createStyleSheet.ts`, `buttons.ts`, `cards.ts`, `inputs.ts`).
+   Light theme only — no dark mode, no `useColorScheme()`. Primary brand color
+   `#339933`; secondary accent `#F4A261` (sparingly). Typography: mobile uses
+   system fonts; custom fonts (Display Fraunces Bold, UI Inter, logo Poppins
+   Bold) are bundled on `web/` (`DESIGN.md` remains the target spec).
 8. **Backend layering.** Request flow is handler → service → repository. GORM
    queries live only in `internal/server/repository/`; business logic only in
    `internal/server/services/`. Keep handlers thin.
@@ -70,9 +71,9 @@ Backend (repo root):
 
 Per-app:
 
-- Mobile: `cd mobile && npm run ios` (or `android`) · `npm run lint` · `npm run type-check` · `npm test`
-- Web: `cd web && npm run dev` (`:5173`) · `npm run lint` · `npm test` · `npm run build`
-- Auth server: `cd auth-server && npm run dev` (`:3001`) · `npm run typecheck` · `npm run lint` · `npm test` · `npm run build`
+- Mobile: `cd mobile && npm run ios` (or `android`) · `npm run lint` · `npm run type-check` · `npm test` (`npm run test:coverage`)
+- Web: `cd web && npm run dev` (`:5173`) · `npm run lint` · `npm test` (`npm run test:coverage`) · `npm run build`
+- Auth server: `cd auth-server && npm run dev` (`:3001`) · `npm run typecheck` · `npm run lint` · `npm test` (`npm run test:coverage`) · `npm run build`
 - Promote a role: `cd auth-server && npx tsx scripts/set-role.ts <email> <role>`
 
 ## Architecture map

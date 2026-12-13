@@ -18,32 +18,9 @@
 - 💵 **Dual‑currency budgets** — Set your budget in Bolívares or USD; the other converts automatically at the official BCV rate.
 - 📸 **Receipt OCR** — Snap a photo of any price tag or receipt; ML Kit extracts the price and product name on‑device.
 - 📊 **Budget tracking** — See real‑time estimates of your cart total versus your budget, with visual usage bars.
-- 🏦 **Premium subscriptions** — Pay via Venezuelan bank transfer (pago móvil) to unlock premium features.
+- 🏦 **Premium** — Pay via Venezuelan bank transfer (Pago Móvil) for an ad-free experience plus access to future features. All core features are free for every user.
 - 🔐 **Secure auth** — Email/password, Google OAuth, or anonymous guest access via better-auth.
 - 📱 **iOS + Android** — Built with Expo, runs natively on both platforms.
-
----
-
-## 📸 Screenshots
-
-<div align="center">
-  <table>
-    <tr>
-      <td align="center">
-        <img src="docs/screenshots/home.png" alt="Home Screen" width="200"><br>
-        <em>Home — create cart, BCV rate, recent carts</em>
-      </td>
-      <td align="center">
-        <img src="docs/screenshots/cart.png" alt="Cart Detail" width="200"><br>
-        <em>Cart detail with budget tracking</em>
-      </td>
-      <td align="center">
-        <img src="docs/screenshots/scan.png" alt="OCR Scan" width="200"><br>
-        <em>Receipt scanning with ML Kit</em>
-      </td>
-    </tr>
-  </table>
-</div>
 
 ---
 
@@ -54,9 +31,9 @@
 │                     Mobile (Expo)                        │
 │  ┌───────────┐  ┌──────────┐  ┌──────────────────────┐ │
 │  │ Expo Router│  │  Zustand │  │ API Client (fetch)   │ │
-│  │ (tabs,     │  │ (auth,   │  │ + AsyncStorage cache │ │
-│  │  modals)   │  │  cart,   │  │ + ML Kit OCR         │ │
-│  │           │  │  bcv)    │  │                      │ │
+│  │ (tabs,     │  │ (auth,   │  │ + SQLite + sync queue│ │
+│  │  modals)   │  │  cart,   │  │   (offline-first)    │ │
+│  │           │  │  bcv)    │  │ + ML Kit OCR         │ │
 │  └───────────┘  └──────────┘  └──────────┬───────────┘ │
 └──────────────────────────────────────────┼─────────────┘
                                            │ Bearer token
@@ -108,11 +85,13 @@
 | **Scraping** | `net/http` + `PuerkitoBio/goquery` (BCV official rates, 04:00 VET cron) |
 | **Email** | Resend (HTML templates) |
 | **Auth** | better-auth + Hono (standalone server) |
-| **Mobile** | Expo SDK 55, TypeScript, Expo Router |
+| **Mobile** | Expo SDK 55, TypeScript, Expo Router, SQLite (offline-first) |
 | **State** | Zustand |
-| **Styling** | Unistyles |
+| **Styling (mobile)** | React Native `StyleSheet` + shared tokens (`mobile/styles/`) |
+| **Web** | React 19 + Vite 5 (landing page + admin SPA) |
 | **OCR** | ML Kit Text Recognition (on‑device) |
-| **Infra** | Docker, docker-compose, AWS ECS |
+| **Ads (free tier)** | Unity LevelPlay mediation |
+| **Infra** | Docker Compose on a Lightsail VPS behind Caddy (deployed via GitHub Actions) |
 
 ---
 
@@ -121,7 +100,7 @@
 ### Prerequisites
 
 - Go 1.25+
-- Node.js 20+
+- Node.js 22+
 - Docker & docker-compose
 - Expo CLI (`npm install -g expo-cli`)
 
@@ -184,11 +163,15 @@ merki/
 │   ├── components/          # UI components by domain
 │   ├── store/               # Zustand stores
 │   ├── services/            # API client + feature services
-│   ├── styles/              # Unistyles theme
+│   ├── lib/local/           # SQLite database, sync queue, local repositories
+│   ├── styles/              # Design tokens (theme.ts) + StyleSheet factories
 │   └── utils/               # Currency, validation, formatting
+├── web/                     # React 19 + Vite 5 landing page & admin SPA
 ├── docs/
 │   └── openapi.yaml         # OpenAPI 3.0 spec
 ├── docker-compose.yml       # Local dev environment
+├── docker-compose.prod.yml  # Production stack (Caddy, server, auth-server, web, PG, Redis)
+├── Caddyfile                # Production reverse proxy / domain routing
 └── Makefile                 # build, test, run, migrate
 ```
 
@@ -210,6 +193,16 @@ merki/
 | `make migrate-up` | Apply database migrations |
 | `make migrate-down` | Rollback database migrations |
 
+Per-app checks (run inside each directory):
+
+| App | Lint | Typecheck | Test |
+|-----|------|-----------|------|
+| `auth-server/` | `npm run lint` (ESLint) | `npm run typecheck` | `npm test` (Vitest) |
+| `web/` | `npm run lint` (ESLint) | `npm run build` (`tsc -b` + Vite) | `npm test` (Vitest + React Testing Library) |
+| `mobile/` | `npm run lint` (ESLint) | `npm run type-check` | `npm test` (Jest + jest-expo + React Native Testing Library) |
+
+All three Node apps also provide `npm run test:coverage`.
+
 ---
 
 ## 🤝 Contributing
@@ -220,7 +213,7 @@ merki/
 4. Push to the branch (`git push origin feat/amazing-feature`).
 5. Open a Pull Request.
 
-Please ensure your code passes `make lint` and `make test` before submitting.
+Please ensure your code passes `make lint` and `make test` (plus the per-app lint/typecheck/test commands for any Node app you touched) before submitting.
 
 ---
 
