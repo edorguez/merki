@@ -1,5 +1,6 @@
-import { apiPost } from './api';
-import { syncQueue } from '../lib/local/syncQueue';
+import * as Network from 'expo-network';
+import { ApiError, apiPost, getStoredSessionToken } from './api';
+import { syncQueue, type SyncQueueItem } from '../lib/local/syncQueue';
 import { cartRepository } from '../lib/local/repositories/cartRepository';
 import { cartProductRepository } from '../lib/local/repositories/cartProductRepository';
 import { supermarketRepository } from '../lib/local/repositories/supermarketRepository';
@@ -14,30 +15,62 @@ import {
   type SyncTable,
 } from '../types/sync';
 
+export interface SyncAllResult {
+  synced: number;
+  failed: number;
+  serverVersions: Record<string, Record<string, unknown>>;
+}
+
+const EMPTY_SYNC_RESULT: SyncAllResult = { synced: 0, failed: 0, serverVersions: {} };
+
 let isSyncing = false;
 let isFlushing = false;
+let needsResync = false;
+let resyncUserId: string | undefined;
+let inFlightPromise: Promise<SyncAllResult> | null = null;
+let cancelGeneration = 0;
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 
 async function isNetworkReachable(): Promise<boolean> {
   try {
-    const network = await import('expo-network');
-    const state = await network.getNetworkStateAsync();
+    const state = await Network.getNetworkStateAsync();
     return state.isConnected !== false && state.isInternetReachable !== false;
   } catch {
     return false;
   }
 }
 
+function isTransientBatchError(err: unknown): boolean {
+  if (!(err instanceof ApiError)) {
+    // Network failure, abort, timeout, etc.
+    return true;
+  }
+  return err.status >= 500 || err.status === 401;
+}
+
 // Drains the sync queue without blocking callers. Keeps going while work was
 // enqueued mid-sync, but never spins forever on repeated failures.
 async function drainQueue(userId?: string): Promise<void> {
-  if (isFlushing) return;
+  if (isFlushing) {
+    needsResync = true;
+    if (userId !== undefined) resyncUserId = userId;
+    if (inFlightPromise) {
+      await inFlightPromise.catch(() => {});
+    }
+    return;
+  }
+
+  const generation = cancelGeneration;
   if (!(await isNetworkReachable())) return;
+  if (!(await getStoredSessionToken())) return;
+  if (generation !== cancelGeneration) return;
 
   isFlushing = true;
   try {
     for (let i = 0; i < 5; i++) {
+      if (generation !== cancelGeneration) break;
       const { synced, failed } = await syncService.syncAll(userId);
+      if (generation !== cancelGeneration) break;
       if (failed > 0 || synced === 0) break;
       const pending = await syncQueue.getPendingCount();
       if (pending === 0) break;
@@ -47,95 +80,237 @@ async function drainQueue(userId?: string): Promise<void> {
   }
 }
 
-export const syncService = {
-  async syncAll(userId?: string): Promise<{
-    synced: number;
-    failed: number;
-    serverVersions: Record<string, Record<string, unknown>>;
-  }> {
-    if (isSyncing) return { synced: 0, failed: 0, serverVersions: {} };
-    isSyncing = true;
+async function runSyncAll(userId: string | undefined, generation: number): Promise<SyncAllResult> {
+  const t0 = Date.now();
 
+  if (!(await isNetworkReachable()) || !(await getStoredSessionToken())) {
+    return { ...EMPTY_SYNC_RESULT };
+  }
+  if (generation !== cancelGeneration) {
+    return { ...EMPTY_SYNC_RESULT };
+  }
+
+  await syncQueue.resetStuck();
+  const pending = await syncQueue.getPending(50);
+
+  if (generation !== cancelGeneration) {
+    return { ...EMPTY_SYNC_RESULT };
+  }
+
+  if (__DEV__) {
+    console.log('[syncService] syncAll start', { ops: pending.length, t: Date.now() - t0 });
+  }
+
+  if (pending.length === 0) {
+    return { ...EMPTY_SYNC_RESULT };
+  }
+
+  const validItems: SyncQueueItem[] = [];
+  const operations: SyncOperation[] = [];
+  let failed = 0;
+
+  for (const item of pending) {
     try {
-      const t0 = Date.now();
-      await syncQueue.resetStuck();
-      await syncQueue.clearFailed();
-      const pending = await syncQueue.getPending(50);
-      console.log('[syncService] syncAll start', { ops: pending.length, t: Date.now() - t0 });
-
-      if (pending.length === 0) {
-        return { synced: 0, failed: 0, serverVersions: {} };
-      }
-
-      const operations: SyncOperation[] = pending.map(item => ({
+      const parsedPayload = JSON.parse(item.payload) as Record<string, unknown>;
+      validItems.push(item);
+      operations.push({
         table: item.tableName,
         action: item.action,
-        payload: JSON.parse(item.payload),
+        payload: parsedPayload,
         timestamp: new Date(item.createdAt).getTime(),
         localId: item.localId,
-      }));
+      });
+    } catch {
+      await syncQueue.markPermanentlyFailed(item.id, 'invalid_json');
+      failed++;
+    }
+  }
 
-      for (const item of pending) {
-        await syncQueue.markSyncing(item.id);
+  if (validItems.length === 0 || generation !== cancelGeneration) {
+    return { synced: 0, failed, serverVersions: {} };
+  }
+
+  for (const item of validItems) {
+    await syncQueue.markSyncing(item.id);
+  }
+
+  let synced = 0;
+  const serverVersions: Record<string, Record<string, unknown>> = {};
+  let response: ApiResponse<SyncResponse>;
+
+  try {
+    response = await apiPost<ApiResponse<SyncResponse>>('/sync', userId, { operations });
+  } catch (err) {
+    if (generation !== cancelGeneration) {
+      return { ...EMPTY_SYNC_RESULT };
+    }
+
+    if (__DEV__) {
+      console.warn('[syncService] syncAll request error', err);
+    }
+
+    if (isTransientBatchError(err)) {
+      // Transient network/5xx/401 error: return items to pending without burning retry_count.
+      for (const item of validItems) {
+        await syncQueue.markPending(item.id);
       }
-
-      let synced = 0;
-      let failed = 0;
-      const serverVersions: Record<string, Record<string, unknown>> = {};
-
-      try {
-        const response = await apiPost<ApiResponse<SyncResponse>>('/sync', userId, { operations });
-        const results = response.data?.results ?? [];
-
-        for (let i = 0; i < results.length; i++) {
-          const result = results[i];
-          const item = pending[i];
-          if (!item) continue;
-
-          if (result.success) {
-            await syncQueue.markCompleted(item.id);
-
-            if (result.serverVersion) {
-              await handleServerVersion(item, result.serverVersion);
-              serverVersions[item.localId] = result.serverVersion;
-            }
-
-            synced++;
-          } else {
-            console.warn('[syncService] op failed', {
-              table: item.tableName,
-              action: item.action,
-              localId: item.localId,
-              error: result.error,
-            });
-            await syncQueue.markFailed(item.id, result.error || 'Unknown error');
-            failed++;
-          }
-        }
-
-        // Defensive: if the server returned fewer results than ops sent, fail the
-        // remaining ops so they are retried instead of being dropped.
-        for (let i = results.length; i < pending.length; i++) {
-          await syncQueue.markFailed(pending[i].id, 'no result from server');
-          failed++;
-        }
-      } catch (err) {
-        console.warn('[syncService] syncAll request error', err);
-        for (const item of pending) {
-          await syncQueue.markFailed(item.id, 'sync_error');
-        }
-        failed = pending.length;
+    } else {
+      const message = err instanceof Error ? err.message : 'sync_error';
+      for (const item of validItems) {
+        await syncQueue.markFailed(item.id, message);
       }
+      failed += validItems.length;
+    }
 
+    if (__DEV__) {
       console.log('[syncService] syncAll done', {
         ops: pending.length,
         synced,
         failed,
         ms: Date.now() - t0,
       });
-      return { synced, failed, serverVersions };
-    } finally {
+    }
+
+    return { synced, failed, serverVersions };
+  }
+
+  // Discard response if cancelled while request was in flight — do not touch SQLite or Zustand.
+  if (generation !== cancelGeneration) {
+    return { ...EMPTY_SYNC_RESULT };
+  }
+
+  const results = response.data?.results ?? [];
+
+  for (let i = 0; i < results.length; i++) {
+    if (generation !== cancelGeneration) {
+      return { ...EMPTY_SYNC_RESULT };
+    }
+
+    const result = results[i];
+    const item = validItems[i];
+    if (!item) continue;
+
+    if (result.success) {
+      await syncQueue.markCompleted(item.id);
+
+      if (result.serverVersion) {
+        serverVersions[item.localId] = result.serverVersion;
+        try {
+          await handleServerVersion(item, result.serverVersion);
+        } catch (err) {
+          if (__DEV__) {
+            console.warn('[syncService] handleServerVersion failed', {
+              table: item.tableName,
+              action: item.action,
+              localId: item.localId,
+              error: err,
+            });
+          }
+        }
+      }
+
+      synced++;
+    } else {
+      if (__DEV__) {
+        console.warn('[syncService] op failed', {
+          table: item.tableName,
+          action: item.action,
+          localId: item.localId,
+          error: result.error,
+        });
+      }
+      await syncQueue.markFailed(item.id, result.error || 'Unknown error');
+      failed++;
+    }
+  }
+
+  // Defensive: if the server returned fewer results than ops sent, fail the
+  // remaining ops so they are retried instead of being dropped.
+  for (let i = results.length; i < validItems.length; i++) {
+    await syncQueue.markFailed(validItems[i].id, 'no result from server');
+    failed++;
+  }
+
+  if (synced > 0 && generation === cancelGeneration) {
+    await syncQueue.clearCompleted();
+  }
+
+  if (__DEV__) {
+    console.log('[syncService] syncAll done', {
+      ops: pending.length,
+      synced,
+      failed,
+      ms: Date.now() - t0,
+    });
+  }
+
+  return { synced, failed, serverVersions };
+}
+
+export const syncService = {
+  async syncAll(userId?: string): Promise<SyncAllResult> {
+    if (inFlightPromise) {
+      needsResync = true;
+      if (userId !== undefined) resyncUserId = userId;
+      return inFlightPromise;
+    }
+
+    isSyncing = true;
+    const generation = cancelGeneration;
+
+    const promise = (async (): Promise<SyncAllResult> => {
+      let totalSynced = 0;
+      let totalFailed = 0;
+      const mergedServerVersions: Record<string, Record<string, unknown>> = {};
+      let currentUserId = userId;
+
+      let shouldContinue = true;
+
+      while (shouldContinue) {
+        const result = await runSyncAll(currentUserId, generation);
+        totalSynced += result.synced;
+        totalFailed += result.failed;
+        Object.assign(mergedServerVersions, result.serverVersions);
+
+        if (needsResync && generation === cancelGeneration) {
+          needsResync = false;
+          if (resyncUserId !== undefined) {
+            currentUserId = resyncUserId;
+            resyncUserId = undefined;
+          }
+        } else {
+          shouldContinue = false;
+        }
+      }
+
+      return {
+        synced: totalSynced,
+        failed: totalFailed,
+        serverVersions: mergedServerVersions,
+      };
+    })().finally(() => {
+      needsResync = false;
+      resyncUserId = undefined;
+      inFlightPromise = null;
       isSyncing = false;
+    });
+
+    inFlightPromise = promise;
+    return promise;
+  },
+
+  async cancelAndWaitForSync(): Promise<void> {
+    cancelGeneration++;
+    needsResync = false;
+    resyncUserId = undefined;
+
+    if (flushTimer) {
+      clearTimeout(flushTimer);
+      flushTimer = null;
+    }
+
+    if (inFlightPromise) {
+      await inFlightPromise.catch(() => {});
     }
   },
 
@@ -150,17 +325,17 @@ export const syncService = {
 
     try {
       const t0 = Date.now();
-      const network = await import('expo-network');
-      const state = await network.getNetworkStateAsync();
-      console.log('[syncService] enqueueAndSync', {
-        table,
-        action,
-        localId,
-        networkMs: Date.now() - t0,
-        connected: state.isConnected,
-        reachable: state.isInternetReachable,
-      });
-      if (state.isConnected && state.isInternetReachable !== false) {
+      const reachable = await isNetworkReachable();
+      if (__DEV__) {
+        console.log('[syncService] enqueueAndSync', {
+          table,
+          action,
+          localId,
+          networkMs: Date.now() - t0,
+          reachable,
+        });
+      }
+      if (reachable) {
         const result = await this.syncAll(userId);
         return result.serverVersions[localId];
       }
@@ -173,6 +348,15 @@ export const syncService = {
 
   async getPendingCount(): Promise<number> {
     return syncQueue.getPendingCount();
+  },
+
+  async getFailedCount(): Promise<number> {
+    return syncQueue.getFailedCount();
+  },
+
+  async retryFailed(userId?: string): Promise<SyncAllResult> {
+    await syncQueue.retryFailed();
+    return this.syncAll(userId);
   },
 
   // Queue a mutation without touching the network. Callers return to the UI
@@ -209,49 +393,44 @@ async function handleServerVersion(
   if (!serverId) return;
 
   if (item.tableName === SYNC_TABLES.CARTS && item.action === SYNC_ACTIONS.INSERT) {
-    await cartRepository.replaceId(item.localId, serverId);
-    reconcileCartId(item.localId, serverId);
+    const serverSupermarketId =
+      typeof serverVersion.supermarketId === 'string' && serverVersion.supermarketId.length > 0
+        ? serverVersion.supermarketId
+        : undefined;
+    const localCart = await cartRepository.getById(item.localId);
+    const localSupermarketId = localCart?.supermarketId;
+
+    await cartRepository.markSynced(item.localId, serverId, {
+      supermarketId: serverSupermarketId,
+    });
+
+    if (
+      localSupermarketId &&
+      serverSupermarketId &&
+      localSupermarketId !== serverSupermarketId &&
+      localSupermarketId.startsWith('local_')
+    ) {
+      await supermarketRepository.replaceId(localSupermarketId, serverSupermarketId);
+    }
+
+    useCartStore.getState().reconcileCartId(item.localId, serverId, serverSupermarketId);
   }
 
   if (item.tableName === SYNC_TABLES.SUPERMARKETS && item.action === SYNC_ACTIONS.INSERT) {
     await supermarketRepository.replaceId(item.localId, serverId);
+    useCartStore.getState().reconcileSupermarketId(item.localId, serverId);
   }
 
   if (item.tableName === SYNC_TABLES.CART_PRODUCTS && item.action === SYNC_ACTIONS.INSERT) {
     const serverProductId = serverVersion.productId as string | undefined;
     await cartProductRepository.replaceId(item.localId, serverId, serverProductId);
-    reconcileCartProductId(item.localId, serverId, serverProductId);
-  }
-}
-
-// After a cart is synced, the server assigns its own id. Reconcile the zustand
-// store (and active cart) so subsequent product ops target the server cart.
-function reconcileCartId(localId: string, serverId: string): void {
-  const { carts, activeCartId, updateCart, setActiveCart } = useCartStore.getState();
-  if (carts.some(cart => cart.id === localId)) {
-    updateCart(localId, { id: serverId });
-    if (activeCartId === localId) {
-      setActiveCart(serverId);
+    if (__DEV__) {
+      console.log('[syncService] reconcileCartProductId', {
+        localId: item.localId,
+        serverId,
+        serverProductId,
+      });
     }
-  }
-}
-
-// After a cart product is synced, the server assigns its own id. Reconcile the
-// zustand store so subsequent update/delete ops target the server cart product.
-function reconcileCartProductId(localId: string, serverId: string, serverProductId?: string): void {
-  const { carts, updateCart } = useCartStore.getState();
-  for (const cart of carts) {
-    if (!cart.products.some(p => p.id === localId)) continue;
-    const products = cart.products.map(p =>
-      p.id === localId ? { ...p, id: serverId, productId: serverProductId || p.productId } : p
-    );
-    console.log('[syncService] reconcileCartProductId', {
-      cartId: cart.id,
-      localId,
-      serverId,
-      serverProductId,
-    });
-    updateCart(cart.id, { products });
-    break;
+    useCartStore.getState().reconcileProductId(item.localId, serverId, serverProductId);
   }
 }

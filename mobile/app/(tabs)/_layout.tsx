@@ -1,5 +1,5 @@
 import { Tabs, useRouter } from 'expo-router';
-import { useAppTheme } from '../../styles/theme';
+import { theme } from '../../styles/theme';
 import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { Image } from 'expo-image';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -9,52 +9,50 @@ import { useSession } from '../../lib/auth-client';
 import { SPLASH_LOGO } from '../../constants/images';
 import { useEffect } from 'react';
 
+const tabBarStyles = StyleSheet.create({
+  container: {
+    position: 'absolute',
+    bottom: theme.spacing.xs,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabBar: {
+    flexDirection: 'row',
+    width: '80%',
+    maxWidth: 400,
+    borderRadius: theme.borderRadius.xl,
+    paddingHorizontal: theme.spacing.xxs,
+    paddingVertical: theme.spacing.xxs,
+    backgroundColor: theme.colors.white,
+    borderWidth: 1,
+    borderColor: theme.colors.stoneSurface,
+  },
+  tabItem: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: theme.spacing.xxs,
+    paddingHorizontal: theme.spacing.xs,
+    borderRadius: theme.borderRadius.md,
+  },
+  activeTabItem: {
+    backgroundColor: theme.colors.primary,
+  },
+  tabIcon: {
+    marginBottom: theme.spacing.xxs,
+  },
+  tabLabel: {
+    fontSize: theme.typography.fontSize.xxxxs,
+    fontWeight: theme.typography.fontWeight.semibold,
+  },
+});
+
 function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
-  const theme = useAppTheme();
-
-  const styles = StyleSheet.create({
-    container: {
-      position: 'absolute',
-      bottom: theme.spacing.xs,
-      left: 0,
-      right: 0,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    tabBar: {
-      flexDirection: 'row',
-      width: '80%',
-      maxWidth: 400,
-      borderRadius: theme.borderRadius.xl,
-      paddingHorizontal: theme.spacing.xxs,
-      paddingVertical: theme.spacing.xxs,
-      backgroundColor: theme.colors.white,
-      borderWidth: 1,
-      borderColor: theme.colors.stoneSurface,
-    },
-    tabItem: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: theme.spacing.xxs,
-      paddingHorizontal: theme.spacing.xs,
-      borderRadius: theme.borderRadius.md,
-    },
-    activeTabItem: {
-      backgroundColor: theme.colors.primary,
-    },
-    tabIcon: {
-      marginBottom: theme.spacing.xxs,
-    },
-    tabLabel: {
-      fontSize: theme.typography.fontSize.xxxxs,
-      fontWeight: theme.typography.fontWeight.semibold,
-    },
-  });
-
   return (
-    <View style={styles.container}>
-      <View style={styles.tabBar}>
+    <View style={tabBarStyles.container}>
+      <View style={tabBarStyles.tabBar}>
         {state.routes.map((route, index) => {
           const { options } = descriptors[route.key];
           const label = options.title || route.name;
@@ -93,17 +91,17 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
               accessibilityLabel={options.tabBarAccessibilityLabel || label}
               onPress={onPress}
               onLongPress={onLongPress}
-              style={[styles.tabItem, isFocused && styles.activeTabItem]}
+              style={[tabBarStyles.tabItem, isFocused && tabBarStyles.activeTabItem]}
             >
               <MaterialIcons
                 name={iconName as keyof typeof MaterialIcons.glyphMap}
                 size={24}
                 color={isFocused ? theme.colors.onPrimary : theme.colors.textSecondary}
-                style={styles.tabIcon}
+                style={tabBarStyles.tabIcon}
               />
               <Text
                 style={[
-                  styles.tabLabel,
+                  tabBarStyles.tabLabel,
                   { color: isFocused ? theme.colors.onPrimary : theme.colors.textSecondary },
                 ]}
               >
@@ -122,7 +120,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.white,
     gap: 24,
   },
   loadingLogo: {
@@ -134,7 +132,6 @@ const styles = StyleSheet.create({
 export default function TabsLayout() {
   const { data: session, isPending } = useSession();
   const router = useRouter();
-  const theme = useAppTheme();
 
   useEffect(() => {
     if (!isPending && !session) {

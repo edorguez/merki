@@ -57,7 +57,7 @@ export function createProductScanResultModalStyles(theme: AppTheme) {
       width: '100%',
       borderRadius: theme.borderRadius.md,
       overflow: 'hidden',
-      backgroundColor: '#000',
+      backgroundColor: theme.colors.black,
       borderWidth: 1,
       borderColor: theme.colors.stoneSurface,
       marginBottom: theme.spacing.md,

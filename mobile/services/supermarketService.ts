@@ -46,7 +46,7 @@ export async function getAllSupermarkets(userId?: string): Promise<SupermarketOp
 
     throw new Error('Error al cargar supermercados');
   } catch {
-    const localSupermarkets = await supermarketRepository.getAll();
+    const localSupermarkets = await supermarketRepository.getAll(userId);
 
     const options: SupermarketOption[] = localSupermarkets.map((item, index) => ({
       id: item.id,

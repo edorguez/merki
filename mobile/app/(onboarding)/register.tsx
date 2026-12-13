@@ -5,6 +5,7 @@ import { useAppTheme } from '../../styles/theme';
 import { Input } from '../../components/shared/Input';
 import { Button } from '../../components/Button';
 import { signUp } from '../../lib/auth-client';
+import { clearSessionTokenCache, waitForSessionToken } from '../../services/api';
 import { Toast } from '../../components/shared/Toast';
 import { MaterialIcons } from '@expo/vector-icons';
 import * as Network from 'expo-network';
@@ -62,6 +63,12 @@ export default function RegisterScreen() {
       });
       if (result.error) {
         setToast('Error al crear la cuenta');
+        return;
+      }
+      clearSessionTokenCache();
+      const hasToken = await waitForSessionToken();
+      if (!hasToken) {
+        setToast('No se pudo verificar la sesión. Inténtalo de nuevo.');
         return;
       }
       router.replace('/(tabs)');
@@ -190,7 +197,7 @@ export default function RegisterScreen() {
               secureTextEntry={!showPassword}
               autoCapitalize="none"
               editable={!isLoading}
-              maxLength={20}
+              maxLength={128}
             />
 
             <Input
@@ -217,6 +224,7 @@ export default function RegisterScreen() {
               secureTextEntry={!showConfirm}
               autoCapitalize="none"
               editable={!isLoading}
+              maxLength={128}
             />
 
             <Button

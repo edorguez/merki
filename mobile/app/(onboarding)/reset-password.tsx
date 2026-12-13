@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useAppTheme } from '../../styles/theme';
@@ -20,6 +20,16 @@ export default function ResetPasswordScreen() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [toast, setToast] = useState<{ message: string; isError: boolean } | null>(null);
+  const redirectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimeoutRef.current) {
+        clearTimeout(redirectTimeoutRef.current);
+        redirectTimeoutRef.current = null;
+      }
+    };
+  }, []);
 
   const handleReset = async () => {
     setToast(null);
@@ -62,7 +72,11 @@ export default function ResetPasswordScreen() {
         message: 'Contraseña actualizada. Inicia sesión con tu nueva contraseña.',
         isError: false,
       });
-      setTimeout(() => {
+      if (redirectTimeoutRef.current) {
+        clearTimeout(redirectTimeoutRef.current);
+      }
+      redirectTimeoutRef.current = setTimeout(() => {
+        redirectTimeoutRef.current = null;
         router.replace('/(onboarding)/login');
       }, 1200);
     } catch {
@@ -196,7 +210,7 @@ export default function ResetPasswordScreen() {
               secureTextEntry={!showPassword}
               autoCapitalize="none"
               editable={!isLoading}
-              maxLength={20}
+              maxLength={128}
             />
 
             <Input
@@ -223,7 +237,7 @@ export default function ResetPasswordScreen() {
               secureTextEntry={!showConfirm}
               autoCapitalize="none"
               editable={!isLoading}
-              maxLength={20}
+              maxLength={128}
             />
 
             <Button

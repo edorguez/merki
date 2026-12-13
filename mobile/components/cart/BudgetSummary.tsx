@@ -6,6 +6,8 @@ import { useCountUp } from '../../hooks/animations';
 import { ProgressBar } from '../shared/ProgressBar';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useBCV } from '../../store/bcvStore';
+import { formatBs, formatUsd } from '../../utils/currency';
+import { roundCurrency } from '../../utils/priceUtils';
 
 interface BudgetSummaryProps {
   totalBs: number;
@@ -114,10 +116,10 @@ export function BudgetSummary({
   const isOverBudget = budgetAvailable ? totalBs > budgetBs : false;
   const overBudgetAmount = budgetAvailable ? Math.max(0, totalBs - budgetBs) : 0;
   const progressPercentage = budgetAvailable ? Math.min(100, (totalBs / budgetBs) * 100) : 0;
-  const exchangeRate =
-    budgetAvailable && budgetUsd > 0 ? budgetUsd / budgetBs : (bcvRate?.usdRate ?? 55);
-  const overBudgetUsd = overBudgetAmount * exchangeRate;
-  const limitLabelText = `LÍMITE: Bs. ${budgetBs.toLocaleString('es-VE', { minimumFractionDigits: 2 })}`;
+  const bsPerUsd =
+    budgetAvailable && budgetUsd > 0 ? budgetBs / budgetUsd : (bcvRate?.usdRate ?? 0);
+  const overBudgetUsd = bsPerUsd > 0 ? roundCurrency(overBudgetAmount / bsPerUsd) : 0;
+  const limitLabelText = `LÍMITE: ${formatBs(budgetBs)}`;
   const isLongBudget = limitLabelText.length > 22;
 
   const totalBsText = useCountUp({ value: totalBs, prefix: 'Bs. ' });
@@ -133,14 +135,7 @@ export function BudgetSummary({
           ]}
         >
           <Text style={styles.limitLabel as TextStyle}>{limitLabelText}</Text>
-          <Text style={styles.limitUsd as TextStyle}>
-            (${' '}
-            {budgetUsd.toLocaleString('es-VE', {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            })}
-            )
-          </Text>
+          <Text style={styles.limitUsd as TextStyle}>({formatUsd(budgetUsd)})</Text>
         </View>
       ) : null}
 
@@ -169,9 +164,7 @@ export function BudgetSummary({
         <View style={styles.warningContainer as ViewStyle}>
           <MaterialIcons name="warning" size={theme.iconSize.sm} color={theme.colors.error} />
           <Text style={styles.warningText as TextStyle}>
-            Excedido por Bs.{' '}
-            {overBudgetAmount.toLocaleString('es-VE', { minimumFractionDigits: 2 })} / $
-            {overBudgetUsd.toLocaleString('es-VE', { minimumFractionDigits: 2 })}
+            Excedido por {formatBs(overBudgetAmount)} / {formatUsd(overBudgetUsd)}
           </Text>
         </View>
       ) : null}

@@ -91,6 +91,10 @@ export const cartRepository = {
     hasBudget?: boolean;
     budgetBs: number;
     budgetUsd: number;
+    totalEstimatedBs?: number | null;
+    totalEstimatedUsd?: number | null;
+    createdAt?: string;
+    updatedAt?: string;
   }): Promise<LocalCart> {
     const database = await getDb();
     const id = cart.id || generateLocalId();
@@ -116,16 +120,18 @@ export const cartRepository = {
           cart.hasBudget !== false ? 1 : 0,
           cart.budgetBs,
           cart.budgetUsd,
-          existing.totalEstimatedBs,
-          existing.totalEstimatedUsd,
-          now,
+          cart.totalEstimatedBs !== undefined ? cart.totalEstimatedBs : existing.totalEstimatedBs,
+          cart.totalEstimatedUsd !== undefined
+            ? cart.totalEstimatedUsd
+            : existing.totalEstimatedUsd,
+          cart.updatedAt || now,
           id,
         ]
       );
     } else {
       await database.runAsync(
-        `INSERT INTO carts (id, supermarket_id, supermarket_name, user_id, is_active, has_budget, budget_bs, budget_usd, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO carts (id, supermarket_id, supermarket_name, user_id, is_active, has_budget, budget_bs, budget_usd, total_estimated_bs, total_estimated_usd, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           id,
           cart.supermarketId,
@@ -135,8 +141,10 @@ export const cartRepository = {
           cart.hasBudget !== false ? 1 : 0,
           cart.budgetBs,
           cart.budgetUsd,
-          now,
-          now,
+          cart.totalEstimatedBs ?? null,
+          cart.totalEstimatedUsd ?? null,
+          cart.createdAt || now,
+          cart.updatedAt || now,
         ]
       );
     }
@@ -202,12 +210,17 @@ export const cartRepository = {
   async delete(id: string): Promise<void> {
     const database = await getDb();
     const now = new Date().toISOString();
-    await database.runAsync('UPDATE carts SET deleted_at = ?, updated_at = ? WHERE id = ?', [
-      now,
-      now,
-      id,
-    ]);
-    await database.runAsync('UPDATE cart_products SET deleted_at = ? WHERE cart_id = ?', [now, id]);
+    await database.withTransactionAsync(async () => {
+      await database.runAsync('UPDATE carts SET deleted_at = ?, updated_at = ? WHERE id = ?', [
+        now,
+        now,
+        id,
+      ]);
+      await database.runAsync('UPDATE cart_products SET deleted_at = ? WHERE cart_id = ?', [
+        now,
+        id,
+      ]);
+    });
   },
 
   async getActive(userId?: string): Promise<LocalCart[]> {
@@ -225,31 +238,82 @@ export const cartRepository = {
     }));
   },
 
-  async markSynced(localId: string, serverId: string): Promise<void> {
+  async markSynced(
+    localId: string,
+    serverId: string,
+    options?: { supermarketId?: string }
+  ): Promise<void> {
     const database = await getDb();
     const now = new Date().toISOString();
-    await database.runAsync(`UPDATE cart_products SET cart_id = ? WHERE cart_id = ?`, [
-      serverId,
-      localId,
-    ]);
-    await database.runAsync(`UPDATE carts SET id = ?, synced_at = ?, updated_at = ? WHERE id = ?`, [
-      serverId,
-      now,
-      now,
-      localId,
-    ]);
+    await database.withTransactionAsync(async () => {
+      if (localId !== serverId) {
+        await database.runAsync(`UPDATE cart_products SET cart_id = ? WHERE cart_id = ?`, [
+          serverId,
+          localId,
+        ]);
+
+        const existingServer = await database.getFirstAsync<{ id: string }>(
+          'SELECT id FROM carts WHERE id = ?',
+          [serverId]
+        );
+
+        if (existingServer) {
+          if (options?.supermarketId) {
+            await database.runAsync(
+              `UPDATE carts SET supermarket_id = ?, synced_at = ?, updated_at = ? WHERE id = ?`,
+              [options.supermarketId, now, now, serverId]
+            );
+          } else {
+            await database.runAsync(`UPDATE carts SET synced_at = ?, updated_at = ? WHERE id = ?`, [
+              now,
+              now,
+              serverId,
+            ]);
+          }
+          await database.runAsync('DELETE FROM carts WHERE id = ?', [localId]);
+          return;
+        }
+      }
+
+      if (options?.supermarketId) {
+        await database.runAsync(
+          `UPDATE carts SET id = ?, supermarket_id = ?, synced_at = ?, updated_at = ? WHERE id = ?`,
+          [serverId, options.supermarketId, now, now, localId]
+        );
+      } else {
+        await database.runAsync(
+          `UPDATE carts SET id = ?, synced_at = ?, updated_at = ? WHERE id = ?`,
+          [serverId, now, now, localId]
+        );
+      }
+    });
   },
 
   async replaceId(oldId: string, newId: string): Promise<void> {
+    if (oldId === newId) return;
     const database = await getDb();
-    await database.runAsync('UPDATE cart_products SET cart_id = ? WHERE cart_id = ?', [
-      newId,
-      oldId,
-    ]);
-    await database.runAsync('UPDATE carts SET id = ?, updated_at = ? WHERE id = ?', [
-      newId,
-      new Date().toISOString(),
-      oldId,
-    ]);
+    const now = new Date().toISOString();
+    await database.withTransactionAsync(async () => {
+      await database.runAsync('UPDATE cart_products SET cart_id = ? WHERE cart_id = ?', [
+        newId,
+        oldId,
+      ]);
+
+      const existing = await database.getFirstAsync<{ id: string }>(
+        'SELECT id FROM carts WHERE id = ?',
+        [newId]
+      );
+
+      if (existing) {
+        await database.runAsync('UPDATE carts SET updated_at = ? WHERE id = ?', [now, newId]);
+        await database.runAsync('DELETE FROM carts WHERE id = ?', [oldId]);
+      } else {
+        await database.runAsync('UPDATE carts SET id = ?, updated_at = ? WHERE id = ?', [
+          newId,
+          now,
+          oldId,
+        ]);
+      }
+    });
   },
 };

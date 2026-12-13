@@ -71,6 +71,7 @@ const MIGRATIONS = [
       CREATE INDEX IF NOT EXISTS idx_carts_user_id ON carts(user_id);
       CREATE INDEX IF NOT EXISTS idx_carts_synced ON carts(synced_at);
 
+      -- Retained for schema compatibility with existing local installations.
       CREATE TABLE IF NOT EXISTS auth_cache (
         id TEXT PRIMARY KEY,
         session_data TEXT NOT NULL,
@@ -88,23 +89,8 @@ async function openAndMigrate(): Promise<SQLite.SQLiteDatabase> {
   return database;
 }
 
-async function verifyConnection(database: SQLite.SQLiteDatabase): Promise<boolean> {
-  try {
-    await database.getFirstAsync('SELECT 1');
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export async function getDb(): Promise<SQLite.SQLiteDatabase> {
-  if (db) {
-    const ok = await verifyConnection(db);
-    if (ok) return db;
-    await db.closeAsync().catch(() => {});
-    db = null;
-    initPromise = null;
-  }
+  if (db) return db;
 
   if (!initPromise) {
     initPromise = openAndMigrate()
@@ -121,26 +107,45 @@ export async function getDb(): Promise<SQLite.SQLiteDatabase> {
   return initPromise;
 }
 
+export async function reconnectDb(
+  failedDb?: SQLite.SQLiteDatabase
+): Promise<SQLite.SQLiteDatabase> {
+  if (!failedDb || db === failedDb) {
+    const closing = db;
+    db = null;
+    initPromise = null;
+    if (closing) {
+      await closing.closeAsync().catch(() => {});
+    }
+  }
+
+  return getDb();
+}
+
 async function runMigrations(database: SQLite.SQLiteDatabase): Promise<void> {
   const currentVersion = await database
-    .getFirstAsync<{ version: number }>('PRAGMA user_version')
-    .then(r => r?.version ?? 0);
+    .getFirstAsync<{ user_version: number }>('PRAGMA user_version')
+    .then(r => r?.user_version ?? 0);
 
   const pending = MIGRATIONS.filter(m => m.version > currentVersion);
   for (const migration of pending) {
-    const statements = migration.sql.split(';').filter(s => s.trim().length > 0);
-    for (const stmt of statements) {
-      await database.execAsync(stmt.trim() + ';');
-    }
-    await database.execAsync(`PRAGMA user_version = ${migration.version};`);
+    await database.withTransactionAsync(async () => {
+      const statements = migration.sql.split(';').filter(s => s.trim().length > 0);
+      for (const stmt of statements) {
+        await database.execAsync(stmt.trim() + ';');
+      }
+      await database.execAsync(`PRAGMA user_version = ${migration.version};`);
+    });
   }
 }
 
 export async function closeDb(): Promise<void> {
-  if (db) {
-    await db.closeAsync();
-    db = null;
-    initPromise = null;
+  const pending = initPromise;
+  const closing = db ?? (pending ? await pending.catch(() => null) : null);
+  db = null;
+  initPromise = null;
+  if (closing) {
+    await closing.closeAsync().catch(() => {});
   }
 }
 

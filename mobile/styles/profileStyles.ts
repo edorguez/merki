@@ -1,4 +1,4 @@
-import { StyleSheet } from './unistylesConfigured';
+import { StyleSheet } from './createStyleSheet';
 
 export const profileStyles = StyleSheet.create(theme => ({
   container: {

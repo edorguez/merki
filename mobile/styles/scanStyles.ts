@@ -30,7 +30,7 @@ export function createScanStyles(theme: AppTheme) {
       borderRadius: 6,
     },
     statusText: {
-      color: '#111',
+      color: theme.colors.midnight,
       fontSize: theme.typography.fontSize.sm,
       fontWeight: theme.typography.fontWeight.semibold,
       letterSpacing: 0.5,
@@ -79,7 +79,7 @@ export function createScanStyles(theme: AppTheme) {
     },
     cornerLine: {
       position: 'absolute',
-      backgroundColor: '#fff',
+      backgroundColor: theme.colors.white,
       borderRadius: 1.5,
     },
     cornerVertical: {

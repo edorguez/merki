@@ -16,6 +16,32 @@ const HTTP_METHODS = {
 let cachedSessionToken: string | null = null;
 let sessionTokenPromise: Promise<string | null> | null = null;
 
+function extractSessionToken(parsed: unknown): string | null {
+  if (!parsed || typeof parsed !== 'object') return null;
+  const cookies = parsed as Record<string, { value?: unknown } | undefined>;
+
+  const secureToken = cookies['__Secure-better-auth.session_token']?.value;
+  if (typeof secureToken === 'string' && secureToken.length > 0) {
+    return secureToken;
+  }
+
+  const standardToken = cookies['better-auth.session_token']?.value;
+  if (typeof standardToken === 'string' && standardToken.length > 0) {
+    return standardToken;
+  }
+
+  for (const key of Object.keys(cookies)) {
+    if (key.endsWith('.session_token')) {
+      const value = cookies[key]?.value;
+      if (typeof value === 'string' && value.length > 0) {
+        return value;
+      }
+    }
+  }
+
+  return null;
+}
+
 async function getSessionToken(): Promise<string | null> {
   if (cachedSessionToken !== null) return cachedSessionToken;
   if (sessionTokenPromise) return sessionTokenPromise;
@@ -25,7 +51,7 @@ async function getSessionToken(): Promise<string | null> {
       const raw = await SecureStore.getItemAsync(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        const token = parsed['better-auth.session_token']?.value;
+        const token = extractSessionToken(parsed);
         if (token) {
           cachedSessionToken = token;
           return token;
@@ -51,6 +77,17 @@ export async function getStoredSessionToken(): Promise<string | null> {
   return getSessionToken();
 }
 
+export async function waitForSessionToken(timeoutMs = 5000): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if ((await getStoredSessionToken()) !== null) {
+      return true;
+    }
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  return false;
+}
+
 async function buildHeaders(userId?: string): Promise<Record<string, string>> {
   const sessionToken = await getSessionToken();
 
@@ -69,13 +106,18 @@ async function buildHeaders(userId?: string): Promise<Record<string, string>> {
   return headers;
 }
 
-class ApiError extends Error {
+export class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
   }
+}
+
+export interface ApiRequestOptions {
+  retry?: boolean;
+  retries?: number;
 }
 
 async function fetchWithTimeout(
@@ -96,10 +138,16 @@ async function fetchWithTimeout(
 
 async function apiFetch<T>(
   path: string,
-  options: { method?: string; userId?: string; body?: unknown; retries?: number } = {}
+  options: {
+    method?: string;
+    userId?: string;
+    body?: unknown;
+    retries?: number;
+    retry?: boolean;
+  } = {}
 ): Promise<T> {
-  const { method = HTTP_METHODS.GET, userId, body } = options;
-  const maxRetries = options.retries ?? MAX_RETRIES;
+  const { method = HTTP_METHODS.GET, userId, body, retry = true } = options;
+  const maxRetries = retry === false ? 0 : (options.retries ?? MAX_RETRIES);
 
   const headers = await buildHeaders(userId);
 
@@ -121,6 +169,9 @@ async function apiFetch<T>(
       );
 
       if (!response.ok) {
+        if (response.status === 401) {
+          clearSessionTokenCache();
+        }
         const err = await response.json().catch(() => ({ error: response.statusText }));
         throw new ApiError(err.error || 'Error del servidor', response.status);
       }
@@ -149,8 +200,19 @@ export async function apiGet<T>(path: string, userId?: string): Promise<T> {
   return apiFetch<T>(path, { method: HTTP_METHODS.GET, userId });
 }
 
-export async function apiPost<T>(path: string, userId?: string, body?: unknown): Promise<T> {
-  return apiFetch<T>(path, { method: HTTP_METHODS.POST, userId, body });
+export async function apiPost<T>(
+  path: string,
+  userId?: string,
+  body?: unknown,
+  options?: ApiRequestOptions
+): Promise<T> {
+  return apiFetch<T>(path, {
+    method: HTTP_METHODS.POST,
+    userId,
+    body,
+    retry: options?.retry,
+    retries: options?.retries,
+  });
 }
 
 export async function apiPut<T>(path: string, userId?: string, body?: unknown): Promise<T> {

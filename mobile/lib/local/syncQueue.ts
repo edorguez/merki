@@ -18,6 +18,8 @@ export interface SyncQueueItem {
 // the expected fields.
 const SYNC_QUEUE_COLUMNS = `id, table_name AS tableName, action, local_id AS localId, payload, status, error, created_at AS createdAt, retry_count AS retryCount`;
 
+const MAX_SYNC_RETRIES = 5;
+
 export const syncQueue = {
   async enqueue(
     table: SyncTable,
@@ -60,14 +62,38 @@ export const syncQueue = {
 
   async markFailed(id: number, error: string): Promise<void> {
     const database = await getDb();
-    const item = await database.getFirstAsync<SyncQueueItem>(
-      `SELECT ${SYNC_QUEUE_COLUMNS} FROM sync_queue WHERE id = ?`,
-      [id]
-    );
-    const retryCount = (item?.retryCount ?? 0) + 1;
     await database.runAsync(
-      'UPDATE sync_queue SET status = ?, error = ?, retry_count = ? WHERE id = ?',
-      [retryCount >= 5 ? SYNC_STATUS.FAILED : SYNC_STATUS.PENDING, error, retryCount, id]
+      `UPDATE sync_queue
+       SET retry_count = retry_count + 1,
+           status = CASE WHEN retry_count + 1 >= ? THEN ? ELSE ? END,
+           error = ?
+       WHERE id = ?`,
+      [MAX_SYNC_RETRIES, SYNC_STATUS.FAILED, SYNC_STATUS.PENDING, error, id]
+    );
+  },
+
+  async markPermanentlyFailed(id: number, error: string): Promise<void> {
+    const database = await getDb();
+    await database.runAsync('UPDATE sync_queue SET status = ?, error = ? WHERE id = ?', [
+      SYNC_STATUS.FAILED,
+      error,
+      id,
+    ]);
+  },
+
+  async markPending(id: number): Promise<void> {
+    const database = await getDb();
+    await database.runAsync('UPDATE sync_queue SET status = ? WHERE id = ?', [
+      SYNC_STATUS.PENDING,
+      id,
+    ]);
+  },
+
+  async retryFailed(): Promise<void> {
+    const database = await getDb();
+    await database.runAsync(
+      'UPDATE sync_queue SET status = ?, retry_count = 0, error = NULL WHERE status = ?',
+      [SYNC_STATUS.PENDING, SYNC_STATUS.FAILED]
     );
   },
 
@@ -80,13 +106,31 @@ export const syncQueue = {
     return row?.count ?? 0;
   },
 
+  async getFailedCount(): Promise<number> {
+    const database = await getDb();
+    const row = await database.getFirstAsync<{ count: number }>(
+      'SELECT COUNT(*) as count FROM sync_queue WHERE status = ?',
+      [SYNC_STATUS.FAILED]
+    );
+    return row?.count ?? 0;
+  },
+
   async hasPendingOp(table: SyncTable, localId: string): Promise<boolean> {
     const database = await getDb();
     const row = await database.getFirstAsync<{ count: number }>(
-      `SELECT COUNT(*) as count FROM sync_queue WHERE table_name = ? AND local_id = ? AND status = ?`,
-      [table, localId, SYNC_STATUS.PENDING]
+      `SELECT COUNT(*) as count FROM sync_queue WHERE table_name = ? AND local_id = ? AND status IN (?, ?)`,
+      [table, localId, SYNC_STATUS.PENDING, SYNC_STATUS.SYNCING]
     );
     return (row?.count ?? 0) > 0;
+  },
+
+  async getPendingLocalIds(tableName: string): Promise<Set<string>> {
+    const database = await getDb();
+    const rows = await database.getAllAsync<{ local_id: string }>(
+      `SELECT DISTINCT local_id FROM sync_queue WHERE table_name = ? AND status IN (?, ?)`,
+      [tableName, SYNC_STATUS.PENDING, SYNC_STATUS.SYNCING]
+    );
+    return new Set(rows.map(row => row.local_id));
   },
 
   async rewriteUserId(oldId: string, newId: string): Promise<void> {

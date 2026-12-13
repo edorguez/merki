@@ -1,10 +1,12 @@
 import * as SecureStore from 'expo-secure-store';
 import { getDb, closeDb } from './database';
 import { safeClear } from '../../utils/storage';
+import { syncService } from '../../services/syncService';
 
 const SECURE_KEYS = ['better-auth_cookie', 'better-auth_session_data', 'merki.prev.identity'];
 
 export async function resetLocalDatabase(): Promise<void> {
+  await syncService.cancelAndWaitForSync().catch(() => {});
   const db = await getDb().catch(() => null);
   if (db) {
     await db

@@ -21,10 +21,10 @@ import { DeleteAccountModal } from '../../components/profile/DeleteAccountModal'
 import { Toast } from '../../components/shared/Toast';
 import { FadeIn } from '../../components/shared/FadeIn';
 import { useAppTheme } from '../../styles/theme';
-import { useAuth } from '../../store/authStore';
+import { useAuth, useIsPremium } from '../../store/authStore';
 import { getPaymentsByUser, PENDING_STATUS_ID } from '../../services/paymentService';
-import { useState, useEffect } from 'react';
-import * as Network from 'expo-network';
+import { useState } from 'react';
+import { useNetwork } from '../../hooks/useNetwork';
 import { MERKI_LOGO } from '../../constants/images';
 import { AdBanner } from '../../components/ads/AdBanner';
 import { launchTestSuite } from '../../lib/levelplay';
@@ -32,23 +32,24 @@ import { launchTestSuite } from '../../lib/levelplay';
 export default function ProfileTab() {
   const theme = useAppTheme();
   const router = useRouter();
-  const { user, logout, deleteAccount } = useAuth();
-  const isPremium = user?.isPremium || false;
+  const { user, logout, deleteAccount, refreshProfile } = useAuth();
+  const { isPremium, isResolved: isPremiumResolved } = useIsPremium();
+  const { isConnected, isInternetReachable } = useNetwork();
+  const isOnline = isConnected && isInternetReachable;
   const styles = profileStyles(theme);
-  const [isOnline, setIsOnline] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  useEffect(() => {
-    Network.getNetworkStateAsync().then(state => {
-      setIsOnline(state.isConnected ?? true);
-    });
-  }, []);
-
   const handleLogout = async () => {
-    await logout();
-    router.replace('/(onboarding)/step-1');
+    try {
+      await logout();
+      router.replace('/(onboarding)/step-1');
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'No se pudo cerrar sesión. Inténtalo de nuevo.';
+      setToast(message);
+    }
   };
 
   const openDeleteModal = () => {
@@ -82,15 +83,23 @@ export default function ProfileTab() {
       setToast('Se necesita conexión a internet para gestionar tu suscripción');
       return;
     }
+    let internalUserId = user?.userId;
+    if (!internalUserId) {
+      internalUserId = (await refreshProfile(true)) ?? undefined;
+    }
+    if (!internalUserId) {
+      setToast('No se pudo verificar tu perfil. Inténtalo de nuevo.');
+      return;
+    }
     try {
-      const pendingPayments = await getPaymentsByUser(user!.userId!, PENDING_STATUS_ID);
+      const pendingPayments = await getPaymentsByUser(internalUserId, PENDING_STATUS_ID);
       if (pendingPayments.length > 0) {
         router.push('/(premium)/payment-pending');
       } else {
         router.push('/(premium)/plans');
       }
     } catch {
-      router.push('/(premium)/plans');
+      setToast('No se pudo verificar el estado de tus pagos. Inténtalo de nuevo.');
     }
   };
 
@@ -101,7 +110,7 @@ export default function ProfileTab() {
   return (
     <View style={styles.container as ViewStyle}>
       <View style={styles.header as ViewStyle}>
-        <Image source={MERKI_LOGO} style={styles.headerLogo as ImageStyle} resizeMode="contain" />
+        <Image source={MERKI_LOGO} style={styles.headerLogo as ImageStyle} contentFit="contain" />
       </View>
 
       <ScrollView
@@ -128,7 +137,7 @@ export default function ProfileTab() {
           <FadeIn delay={120} distance={12}>
             {user?.isAnonymous ? (
               <AnonymousPromptCard onLoginPress={handleCreateAccount} />
-            ) : Platform.OS === 'ios' ? null : isPremium ? (
+            ) : Platform.OS === 'ios' || !isPremiumResolved ? null : isPremium ? (
               <PremiumActiveCard premiumUntil={user?.premiumUntil} onUpgradePress={handleUpgrade} />
             ) : (
               <PremiumCard onUpgradePress={handleUpgrade} />

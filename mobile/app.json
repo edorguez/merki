@@ -314,7 +314,7 @@
               "arm64-v8a"
             ],
             "enableMinifyInReleaseBuilds": true,
-            "extraProguardRules": "# react-native-unistyles + Nitro Modules: the C++ side resolves these Kotlin classes\n# through hardcoded JNI descriptors (e.g. \"Lcom/unistyles/UnistylesModule;\").\n-keep class com.unistyles.** { *; }\n-keep class com.margelo.nitro.** { *; }\n\n# Reflection metadata for Expo modules, Kotlin and MLKit\n-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,Exceptions\n\n# LevelPlay (mediation) React Native module and ironSource SDK adapters use reflection\n-keep class com.unity3d.reactnative.** { *; }\n-keep class com.ironsource.** { *; }\n-keep class com.unity3d.mediation.** { *; }\n-dontwarn com.ironsource.**\n\n# Ad SDKs reference optional AdMob/billing classes they do not bundle\n-dontwarn com.unity3d.**\n-dontwarn com.google.android.gms.**"
+            "extraProguardRules": "# Reflection metadata for Expo modules, Kotlin and MLKit\n-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,Exceptions\n\n# LevelPlay (mediation) React Native module and ironSource SDK adapters use reflection\n-keep class com.unity3d.reactnative.** { *; }\n-keep class com.ironsource.** { *; }\n-keep class com.unity3d.mediation.** { *; }\n-dontwarn com.ironsource.**\n\n# Ad SDKs reference optional AdMob/billing classes they do not bundle\n-dontwarn com.unity3d.**\n-dontwarn com.google.android.gms.**"
           }
         }
       ],

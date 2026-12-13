@@ -3,6 +3,7 @@ import { LevelPlay, LevelPlayInitRequest } from 'unity-levelplay-mediation';
 let initPromise: Promise<boolean> | null = null;
 let ready = false;
 let autoRetried = false;
+let autoRetryTimer: ReturnType<typeof setTimeout> | null = null;
 const listeners = new Set<() => void>();
 
 const PREFIX = '[LevelPlay]';
@@ -63,9 +64,15 @@ async function initialize(appKey: string): Promise<boolean> {
 
   return new Promise<boolean>(resolve => {
     let settled = false;
+    let watchdogTimer: ReturnType<typeof setTimeout> | null = null;
+
     const finish = (value: boolean) => {
       if (settled) return;
       settled = true;
+      if (watchdogTimer) {
+        clearTimeout(watchdogTimer);
+        watchdogTimer = null;
+      }
       ready = value;
       notify();
       resolve(value);
@@ -73,9 +80,11 @@ async function initialize(appKey: string): Promise<boolean> {
 
     // Surfaces the "callbacks never fired" case instead of silently staying
     // uninitialized (ads would never mount and nothing would be logged).
-    setTimeout(() => {
+    // Calling finish(false) resets initPromise so subsequent retries proceed cleanly.
+    watchdogTimer = setTimeout(() => {
       if (!settled) {
         logError('init callback not received after 10s');
+        finish(false);
       }
     }, 10_000);
 
@@ -107,7 +116,8 @@ export function ensureAdsInitialized(appKey: string): Promise<boolean> {
         initPromise = null;
         if (!autoRetried) {
           autoRetried = true;
-          setTimeout(() => {
+          autoRetryTimer = setTimeout(() => {
+            autoRetryTimer = null;
             log('retrying init once');
             ensureAdsInitialized(appKey).catch(() => {});
           }, 10_000);
@@ -139,4 +149,16 @@ export function launchTestSuite(): Promise<void> {
 /** Runs LevelPlay's integration validation and logs the result. */
 export function validateIntegration(): Promise<void> {
   return LevelPlay.validateIntegration();
+}
+
+/** @internal Resets module state for deterministic unit tests. */
+export function __resetForTests(): void {
+  if (autoRetryTimer) {
+    clearTimeout(autoRetryTimer);
+    autoRetryTimer = null;
+  }
+  initPromise = null;
+  ready = false;
+  autoRetried = false;
+  listeners.clear();
 }

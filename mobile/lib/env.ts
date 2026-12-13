@@ -33,3 +33,9 @@ export function getWebBaseUrl(): string {
   }
   return `http://${getDevHost()}:5173`;
 }
+
+export const PAGO_MOVIL_INFO = {
+  phone: (process.env.EXPO_PUBLIC_PAGO_MOVIL_PHONE || '').trim(),
+  identification: (process.env.EXPO_PUBLIC_PAGO_MOVIL_ID || '').trim(),
+  bankName: (process.env.EXPO_PUBLIC_PAGO_MOVIL_BANK || '').trim(),
+} as const;

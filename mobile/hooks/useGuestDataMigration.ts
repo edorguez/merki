@@ -49,8 +49,9 @@ export function useGuestDataMigration() {
         if (result.success) {
           await SecureStore.deleteItemAsync(PREV_IDENTITY_KEY).catch(() => {});
         } else {
-          // Allow a retry on the next identity change or app restart.
+          // Preserve PREV_IDENTITY_KEY and allow a retry on the next render or app restart.
           attemptedRef.current = false;
+          return;
         }
       }
 

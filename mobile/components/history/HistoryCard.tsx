@@ -1,3 +1,4 @@
+import { memo, useCallback } from 'react';
 import { View, Text, type ViewStyle, type TextStyle, type ViewProps } from 'react-native';
 import { StyleSheet } from '../../styles/createStyleSheet';
 import { StatusBadge } from './StatusBadge';
@@ -9,6 +10,7 @@ import { createCardStyles } from '../../styles/cards';
 import { MaterialIcons } from '@expo/vector-icons';
 
 interface HistoryCardProps {
+  cartId?: string;
   storeName: string;
   date: string;
   icon: string;
@@ -21,7 +23,7 @@ interface HistoryCardProps {
   hasBudget?: boolean;
   hideAmounts?: boolean;
   statusIconOnly?: boolean;
-  onPress?: () => void;
+  onPress?: (cartId: string) => void;
   style?: ViewProps['style'];
 }
 
@@ -91,7 +93,8 @@ const stylesheet = StyleSheet.create(theme => {
   };
 });
 
-export function HistoryCard({
+export const HistoryCard = memo(function HistoryCard({
+  cartId,
   storeName,
   date,
   icon,
@@ -110,7 +113,10 @@ export function HistoryCard({
   const theme = useAppTheme();
   const styles = stylesheet(theme);
 
-  const showAmounts = !hideAmounts && hasBudget;
+  const showAmounts = !hideAmounts;
+  const handlePress = useCallback(() => {
+    onPress?.(cartId ?? '');
+  }, [onPress, cartId]);
 
   const content = (
     <>
@@ -175,7 +181,7 @@ export function HistoryCard({
   if (onPress) {
     return (
       <PressableScale
-        onPress={onPress}
+        onPress={handlePress}
         pressedScale={0.97}
         style={[styles.card as ViewStyle, style]}
       >
@@ -185,4 +191,4 @@ export function HistoryCard({
   }
 
   return <View style={[styles.card as ViewStyle, style]}>{content}</View>;
-}
+});

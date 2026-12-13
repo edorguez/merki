@@ -15,14 +15,14 @@ import { TipCard } from '../../components/home/TipCard';
 import { Toast } from '../../components/shared/Toast';
 import { FadeIn } from '../../components/shared/FadeIn';
 import { AdBanner } from '../../components/ads/AdBanner';
-import { useAppTheme } from '../../styles/theme';
+import { theme } from '../../styles/theme';
 import { useAuth } from '../../store/authStore';
 import { savingsTips } from '../../utils/tips';
 import { MERKI_LOGO } from '../../constants/images';
 
+const styles = createHomeStyles(theme);
+
 export default function HomeTab() {
-  const theme = useAppTheme();
-  const styles = createHomeStyles(theme);
   const { user } = useAuth();
   const router = useRouter();
   const cartsRef = useRef<LatestCartsSectionRef>(null);
@@ -63,7 +63,7 @@ export default function HomeTab() {
     <View style={styles.container}>
       <Toast message={toast} onDismiss={dismissToast} />
       <View style={styles.header}>
-        <Image source={MERKI_LOGO} style={styles.headerLogo} resizeMode="contain" />
+        <Image source={MERKI_LOGO} style={styles.headerLogo} contentFit="contain" />
       </View>
 
       <ScrollView

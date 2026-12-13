@@ -2,7 +2,7 @@ import {
   View,
   Text,
   Pressable,
-  Dimensions,
+  useWindowDimensions,
   ScrollView,
   Keyboard,
   type ViewStyle,
@@ -13,6 +13,7 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
   withSpring,
+  cancelAnimation,
   runOnJS,
 } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -30,9 +31,6 @@ interface BottomSheetModalProps {
   showBackButton?: boolean;
 }
 
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
-const MODAL_HEIGHT = SCREEN_HEIGHT * 0.9;
-
 const stylesheet = StyleSheet.create(theme => ({
   backdrop: {
     position: 'absolute',
@@ -48,7 +46,6 @@ const stylesheet = StyleSheet.create(theme => ({
     left: 0,
     right: 0,
     bottom: 0,
-    height: MODAL_HEIGHT,
     backgroundColor: theme.colors.surfaceContainerLowest,
     borderTopLeftRadius: theme.borderRadius.xl,
     borderTopRightRadius: theme.borderRadius.xl,
@@ -119,26 +116,28 @@ export function BottomSheetModal({
 }: BottomSheetModalProps) {
   const theme = useAppTheme();
   const styles = stylesheet(theme);
+  const { height: screenHeight } = useWindowDimensions();
+  const modalHeight = screenHeight * 0.9;
 
-  const translateY = useSharedValue(MODAL_HEIGHT);
+  const translateY = useSharedValue(modalHeight);
   const backdropOpacity = useSharedValue(0);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   const closeModal = useCallback(() => {
     translateY.set(
-      withTiming(MODAL_HEIGHT, { duration: 250 }, finished => {
+      withTiming(modalHeight, { duration: 250 }, finished => {
         if (finished) runOnJS(onClose)();
       })
     );
     backdropOpacity.set(withTiming(0, { duration: 250 }));
-  }, [translateY, backdropOpacity, onClose]);
+  }, [translateY, backdropOpacity, modalHeight, onClose]);
 
   const panGesture = useMemo(
     () =>
       Gesture.Pan()
         .onUpdate(event => {
           if (event.translationY > 0) {
-            translateY.set(Math.min(event.translationY, MODAL_HEIGHT));
+            translateY.set(Math.min(event.translationY, modalHeight));
           }
         })
         .onEnd(event => {
@@ -148,7 +147,7 @@ export function BottomSheetModal({
             translateY.set(withSpring(0, { damping: 20, stiffness: 200 }));
           }
         }),
-    [translateY, closeModal]
+    [translateY, modalHeight, closeModal]
   );
 
   const openModal = useCallback(() => {
@@ -180,8 +179,20 @@ export function BottomSheetModal({
   useEffect(() => {
     if (isVisible) {
       openModal();
+    } else {
+      cancelAnimation(translateY);
+      cancelAnimation(backdropOpacity);
+      translateY.set(modalHeight);
+      backdropOpacity.set(0);
     }
-  }, [isVisible, openModal]);
+  }, [isVisible, openModal, translateY, backdropOpacity, modalHeight]);
+
+  useEffect(() => {
+    return () => {
+      cancelAnimation(translateY);
+      cancelAnimation(backdropOpacity);
+    };
+  }, [translateY, backdropOpacity]);
 
   if (!isVisible) {
     return null;
@@ -193,7 +204,9 @@ export function BottomSheetModal({
         <Pressable style={{ flex: 1 }} onPress={closeModal} />
       </Animated.View>
 
-      <Animated.View style={[styles.modalContainer as ViewStyle, modalStyle]}>
+      <Animated.View
+        style={[styles.modalContainer as ViewStyle, { height: modalHeight }, modalStyle]}
+      >
         <GestureDetector gesture={panGesture}>
           <View style={styles.handleContainer as ViewStyle}>
             <View style={styles.handle as ViewStyle} />

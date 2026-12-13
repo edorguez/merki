@@ -4,6 +4,36 @@
  */
 
 /**
+ * Matches a 2-decimal price with explicit digit boundaries so multi-digit
+ * numbers ("1234,50", "12345.67", "1.234,56") are captured in full and
+ * 3-decimal weights ("0.385 kg") are never truncated into a 2-decimal price.
+ */
+export const PRICE_DECIMAL_REGEX = /(?<!\d)(?:\d{1,3}(?:[.,]\d{3})+|\d+)[.,]\d{2}(?!\d)/;
+export const PRICE_DECIMAL_REGEX_GLOBAL = /(?<!\d)(?:\d{1,3}(?:[.,]\d{3})+|\d+)[.,]\d{2}(?!\d)/g;
+
+/**
+ * Parse a decimal string supporting Venezuelan ("1.234,56") and US ("1,234.56")
+ * thousand/decimal separators as well as OCR dot-for-comma misreads ("1.234.56").
+ */
+export function parseDecimalString(raw: string): number {
+  const trimmed = raw.trim();
+  if (!trimmed) return NaN;
+
+  const lastSepIdx = Math.max(trimmed.lastIndexOf('.'), trimmed.lastIndexOf(','));
+  if (lastSepIdx === -1) {
+    return parseFloat(trimmed);
+  }
+
+  const afterSep = trimmed.slice(lastSepIdx + 1);
+  if (afterSep.length === 3 && /^[1-9]\d{0,2}(?:[.,]\d{3})+$/.test(trimmed)) {
+    return parseFloat(trimmed.replace(/[.,]/g, ''));
+  }
+
+  const intPart = trimmed.slice(0, lastSepIdx).replace(/[.,]/g, '');
+  return parseFloat(`${intPart}.${afterSep}`);
+}
+
+/**
  * Detect currency from text
  * Returns 'BS', 'USD', or null
  * Uses word-boundary regex to avoid false positives on noise text.
@@ -35,21 +65,12 @@ export function guessCurrencyFromPrice(price: number, rawText: string): 'BS' | '
 
 /**
  * Extract price value from text
- * Handles Venezuelan formatting (comma as decimal separator)
+ * Handles Venezuelan formatting (comma as decimal separator) and thousand separators.
  */
 export function extractPriceFromText(text: string): number | null {
-  // Match numbers with optional thousand separators and decimal part
-  const priceRegex = /(\d{1,3}(?:[.,]\d{3})*[.,]\d{2})/;
-  const match = text.match(priceRegex);
+  const match = text.match(PRICE_DECIMAL_REGEX);
   if (!match) return null;
 
-  const priceStr = match[0];
-  // Replace comma decimal separator with dot, remove thousand separators
-  const normalized = priceStr
-    .replace(',', '.')
-    .replace(/\.(?=\d{3})/g, '')
-    .replace(/,/g, '');
-
-  const price = parseFloat(normalized);
+  const price = parseDecimalString(match[0]);
   return isNaN(price) ? null : price;
 }

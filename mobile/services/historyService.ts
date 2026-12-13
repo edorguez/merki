@@ -1,20 +1,47 @@
 import { apiGet } from './api';
-import { cartRepository } from '../lib/local/repositories/cartRepository';
+import { getDb } from '../lib/local/database';
+import { cartRepository, type LocalCart } from '../lib/local/repositories/cartRepository';
+import { syncQueue } from '../lib/local/syncQueue';
 import type { ApiCartResponse, ApiResponse } from '../types';
-import { fromCents, fromCentsNullable } from '../utils/priceUtils';
+import { SYNC_TABLES } from '../types/sync';
+import { fromCentsNullable } from '../utils/priceUtils';
+
+export interface GetCartsResult {
+  carts: ApiCartResponse[];
+  isOffline: boolean;
+}
 
 function transformCartResponse(cart: ApiCartResponse): ApiCartResponse {
   return {
     ...cart,
     budgetBs: fromCentsNullable(cart.budgetBs),
     budgetUsd: fromCentsNullable(cart.budgetUsd),
-    totalEstimatedBs: cart.totalEstimatedBs !== null ? fromCents(cart.totalEstimatedBs) : null,
-    totalEstimatedUsd: cart.totalEstimatedUsd !== null ? fromCents(cart.totalEstimatedUsd) : null,
+    totalEstimatedBs: fromCentsNullable(cart.totalEstimatedBs),
+    totalEstimatedUsd: fromCentsNullable(cart.totalEstimatedUsd),
   };
 }
 
-export async function getCarts(userId?: string, limit?: number): Promise<ApiCartResponse[]> {
+function mapLocalCart(local: LocalCart, userId?: string): ApiCartResponse {
+  return {
+    id: local.id,
+    supermarketId: local.supermarketId,
+    supermarketName: local.supermarketName,
+    userId: local.userId || userId || '',
+    isActive: local.isActive,
+    hasBudget: local.hasBudget,
+    budgetBs: local.hasBudget ? local.budgetBs : null,
+    budgetUsd: local.hasBudget ? local.budgetUsd : null,
+    totalEstimatedBs: local.totalEstimatedBs,
+    totalEstimatedUsd: local.totalEstimatedUsd,
+    createdAt: local.createdAt,
+    updatedAt: local.updatedAt,
+  };
+}
+
+export async function getCarts(userId?: string, limit?: number): Promise<GetCartsResult> {
   let serverCarts: ApiCartResponse[] = [];
+  let isOffline = false;
+  const pendingCartIds = new Set<string>();
 
   try {
     let path = '/carts';
@@ -27,59 +54,68 @@ export async function getCarts(userId?: string, limit?: number): Promise<ApiCart
     if (response.success && Array.isArray(response.data)) {
       serverCarts = response.data.map(transformCartResponse);
 
-      for (const cart of serverCarts) {
-        try {
-          await cartRepository.upsert({
-            id: cart.id,
-            supermarketId: cart.supermarketId,
-            supermarketName: cart.supermarketName,
-            userId,
-            isActive: cart.isActive,
-            hasBudget: cart.hasBudget,
-            budgetBs: cart.budgetBs ?? 0,
-            budgetUsd: cart.budgetUsd ?? 0,
+      try {
+        const pendingIds = await syncQueue.getPendingLocalIds(SYNC_TABLES.CARTS);
+        pendingIds.forEach(id => pendingCartIds.add(id));
+
+        const cartsToUpsert = serverCarts.filter(cart => !pendingCartIds.has(cart.id));
+        if (cartsToUpsert.length > 0) {
+          const database = await getDb();
+          await database.withTransactionAsync(async () => {
+            for (const cart of cartsToUpsert) {
+              await cartRepository.upsert({
+                id: cart.id,
+                supermarketId: cart.supermarketId,
+                supermarketName: cart.supermarketName,
+                userId,
+                isActive: cart.isActive,
+                hasBudget: cart.hasBudget,
+                budgetBs: cart.budgetBs ?? 0,
+                budgetUsd: cart.budgetUsd ?? 0,
+                totalEstimatedBs: cart.totalEstimatedBs,
+                totalEstimatedUsd: cart.totalEstimatedUsd,
+                createdAt: cart.createdAt,
+                updatedAt: cart.updatedAt,
+              });
+            }
           });
-        } catch {
-          // Keep the server data even if a local write fails; don't discard
-          // the freshly fetched carts.
         }
+      } catch {
+        // Keep the server data even if a local write fails; don't discard
+        // the freshly fetched carts.
       }
     } else {
-      throw new Error('Error al obtener el historial');
+      isOffline = true;
     }
   } catch {
+    isOffline = true;
     serverCarts = [];
   }
 
   const localCarts = await cartRepository.getAll(userId);
+  const localById = new Map(localCarts.map(cart => [cart.id, cart]));
   const serverIds = new Set(serverCarts.map(cart => cart.id));
 
-  const merged: ApiCartResponse[] = [...serverCarts];
+  // Client-wins: if a cart has pending local operations, prefer the local SQLite record.
+  const merged: ApiCartResponse[] = serverCarts.map(serverCart => {
+    const local = localById.get(serverCart.id);
+    if (local && pendingCartIds.has(serverCart.id)) {
+      return mapLocalCart(local, userId);
+    }
+    return serverCart;
+  });
+
   for (const local of localCarts) {
     if (serverIds.has(local.id)) continue;
-    merged.push({
-      id: local.id,
-      supermarketId: local.supermarketId,
-      supermarketName: local.supermarketName,
-      userId: local.userId || userId || '',
-      isActive: local.isActive,
-      hasBudget: local.hasBudget,
-      budgetBs: local.hasBudget ? local.budgetBs : null,
-      budgetUsd: local.hasBudget ? local.budgetUsd : null,
-      totalEstimatedBs: local.totalEstimatedBs,
-      totalEstimatedUsd: local.totalEstimatedUsd,
-      createdAt: local.createdAt,
-      updatedAt: local.updatedAt,
-    });
+    merged.push(mapLocalCart(local, userId));
   }
 
-  const localById = new Map(localCarts.map(cart => [cart.id, cart]));
   const result = merged.map(cart => {
     const local = localById.get(cart.id);
     if (
       local &&
-      local.totalEstimatedBs !== null &&
-      (cart.totalEstimatedBs === null || cart.totalEstimatedUsd === null)
+      local.totalEstimatedBs != null &&
+      (cart.totalEstimatedBs == null || cart.totalEstimatedUsd == null)
     ) {
       return {
         ...cart,
@@ -92,5 +128,8 @@ export async function getCarts(userId?: string, limit?: number): Promise<ApiCart
 
   result.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
-  return limit ? result.slice(0, limit) : result;
+  return {
+    carts: limit ? result.slice(0, limit) : result,
+    isOffline,
+  };
 }
