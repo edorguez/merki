@@ -13,7 +13,10 @@
   sunset in April 2026; the exchange and mediated networks are what fill.
 - **Premium model:** free users see ads; premium users see **no ads**.
   Expiry-aware via `GET /api/v1/auth/me` + `useIsPremium()` in `authStore.ts`.
-  Ads render only when `isPremium === false && isResolved === true`.
+  Both ad rendering and SDK initialization (`ensureAdsInitialized()` in
+  `mobile/app/_layout.tsx`) are gated on `useIsPremium()`
+  (`isResolved && !isPremium`), so verified Premium Android users never
+  initialize the LevelPlay SDK.
 - **iOS:** ads are **non-personalized** (no ATT prompt, no
   `NSUserTrackingUsageDescription`, IDFA unavailable). The iOS app does not
   apply the premium entitlement (`useIsPremium()` returns false), so ads always

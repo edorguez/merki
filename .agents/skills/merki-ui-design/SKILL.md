@@ -2,7 +2,7 @@
 name: merki-ui-design
 description: >-
   Merki UI, design tokens, typography, GSAP 3.15 animations (web), MUI 9 + SCSS Modules (web),
-  and react-native-unistyles + Reanimated 4 (mobile) guidelines.
+  and React Native StyleSheet (`createStyleSheet.ts` + `theme.ts`) + Reanimated 4 (mobile) guidelines.
   Use before creating, modifying, or reviewing any UI component, screen, style, or animation in web/ or mobile/.
 ---
 
@@ -18,7 +18,7 @@ Canonical design specification: [DESIGN.md](../../../DESIGN.md). Always check `D
   - Secondary warm accent: `#F4A261` (pressed `#E08B3F`, container `#FBE8D6`, text `#A3521B`) — use **sparingly** for highlights/accents.
   - Warm neutral surfaces: canvas `#fbfaf9`, card `#f8f7f4`, stone surface `#f2f0ed`, lowest container `#ffffff`.
   - Ink / text: primary `#474645`, charcoal headings `#343433`, secondary `#848281`, error `#ff2b3a`, success `#00ca48`, warning `#ffbb26`.
-- **Typography:**
+- **Typography:** (Custom fonts are bundled on `web/`; `mobile/` currently uses system fonts, with `DESIGN.md` as the target spec.)
   - Display / headings: **Fraunces Bold**
   - UI / body / controls: **Inter**
   - Brand logo: **Poppins Bold**
@@ -45,7 +45,7 @@ Canonical design specification: [DESIGN.md](../../../DESIGN.md). Always check `D
 
 ---
 
-## Mobile App (`mobile/` — Expo 55 + RN 0.83 + Unistyles 3 + Reanimated 4)
+## Mobile App (`mobile/` — Expo 55 + RN 0.83 + StyleSheet (`createStyleSheet.ts` + `theme.ts`) + Reanimated 4)
 
 ### Design Tokens & Layout
 - Always import tokens from `mobile/styles/theme.ts` (`theme`, `useAppTheme()`) and shared style helpers (`mobile/styles/buttons.ts`, `cards.ts`, `inputs.ts`) — never hardcode hex colors or magic spacing numbers.

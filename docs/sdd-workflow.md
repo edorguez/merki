@@ -78,7 +78,7 @@ Use one stack per fresh session so context stays clean:
 | `better-auth-best-practices` | Better Auth 1.6, Hono, `@better-auth/expo`, `INTERNAL_API_KEY`, CORS/session security | `auth-server/` & auth integration |
 | `vercel-react-best-practices` | React 19 performance, hooks, bundle optimization (skip Next.js-only rules) | `web/` |
 | `vercel-react-native-skills` | Expo 55, RN 0.83, Reanimated 4, list performance, native modules | `mobile/` |
-| `merki-ui-design` | `DESIGN.md` tokens, light-only palette, GSAP 3.15 cleanup, MUI 9, Unistyles | UI & animations in `web/` and `mobile/` |
+| `merki-ui-design` | `DESIGN.md` tokens, light-only palette, GSAP 3.15 cleanup, MUI 9, mobile `StyleSheet` + `theme.ts` | UI & animations in `web/` and `mobile/` |
 | `testing-standards` | Test tooling, mocks, invariants, and commands across all 4 stacks | Writing or reviewing tests anywhere |
 | `caveman` | Ultra-terse communication mode (opt-in only) | When you ask for brief/caveman mode |
 

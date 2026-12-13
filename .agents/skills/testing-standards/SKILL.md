@@ -57,7 +57,7 @@ Tests prove business rules work and prevent regressions. Never write tautologica
   - `POST /api/auth/*` empty JSON body normalization.
 - **Commands:**
   - `cd auth-server && npm test`
-  - `cd auth-server && npm run build`
+  - `cd auth-server && npm run typecheck && npm run lint && npm run build`
 
 ---
 
@@ -82,7 +82,7 @@ Tests prove business rules work and prevent regressions. Never write tautologica
 
 - **Tools:** `jest` + `jest-expo` + `@testing-library/react-native`.
 - **Standard Mocks (`mobile/jest.setup.ts`):**
-  - Mock native/Expo modules cleanly: `expo-sqlite`, `expo-secure-store`, `expo-network`, `expo-router`, `expo-camera`, `@infinitered/react-native-mlkit-text-recognition`, `unity-levelplay-mediation`, `react-native-reanimated`, `react-native-unistyles`.
+  - Mock native/Expo modules cleanly: `expo-sqlite`, `expo-secure-store`, `expo-network`, `expo-router`, `expo-camera`, `@infinitered/react-native-mlkit-text-recognition`, `unity-levelplay-mediation`, `react-native-reanimated`.
 - **Priority coverage (highest business risk first):**
   1. Pure utilities: `utils/currency.ts`, `utils/priceUtils.ts`, `utils/priceText.ts`, `utils/validation.ts`, `lib/ocrParser.ts`.
   2. Offline-first engine: `lib/local/syncQueue.ts`, `lib/local/repositories/*`, `services/syncService.ts`.

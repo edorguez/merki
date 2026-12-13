@@ -18,7 +18,7 @@ A mobile application (iOS/Android) and web admin dashboard that allows users in 
 | **Backend APIs**       | REST (OpenAPI 3.0 specification)                                           |
 | **Mobile**             | React Native (Expo SDK 55) with TypeScript, Expo Router                    |
 | **Web / Admin**        | React 19, Vite 5, TypeScript 6, MUI 9, GSAP 3, SCSS Modules. Fonts: **Fraunces Bold** (display headings) · **Inter** (UI text) · **Poppins Bold** (logo) |
-| **Styling (Mobile)**   | Shared design-token modules (`styles/theme.ts`, `buttons.ts`, `cards.ts`, `inputs.ts`) + Unistyles for selected screens |
+| **Styling (Mobile)**   | Shared design-token modules (`styles/theme.ts`, `buttons.ts`, `cards.ts`, `inputs.ts`) + `createStyleSheet` (`WeakMap`-cached React Native `StyleSheet.create`). System fonts on mobile (`DESIGN.md` remains the target typography spec) |
 | **State Management**   | Zustand (cart only, persisted via AsyncStorage); custom React hooks (auth, BCV) |
 | **Local Storage**      | `expo-sqlite` (offline DB), AsyncStorage (Zustand persist + caching), `expo-secure-store` (auth tokens) |
 | **Offline DB**         | Local SQLite (`expo-sqlite`) mirroring backend tables with sync queue      |
@@ -72,8 +72,9 @@ merki/
 │   └── utils/               # HTTP helpers, UUID utilities
 ├── auth-server/             # Standalone auth service (Hono + better-auth)
 │   ├── src/
+│   │   ├── app.ts           # Hono app factory + custom routes (exported for Vitest)
 │   │   ├── auth-config.ts   # better-auth config (email, Google OAuth, anonymous)
-│   │   └── server.ts        # Hono server + custom routes
+│   │   └── server.ts        # HTTP server bootstrap + graceful shutdown
 │   ├── scripts/
 │   │   └── set-role.ts      # CLI tool to promote user role (user/staff/admin)
 │   └── Dockerfile
@@ -118,7 +119,7 @@ merki/
 │   │   └── history/         # HistoryCard, AmountCard, StatusBadge, etc.
 │   ├── store/               # State management
 │   │   ├── cartStore.ts     # Zustand store with AsyncStorage persist (carts + products)
-│   │   ├── authStore.ts     # Custom React hook with offline guest support via SecureStore
+│   │   ├── authStore.ts     # Custom React hook (SecureStore session cache; internet required to sign in/out)
 │   │   └── bcvStore.ts      # Custom React hook with AsyncStorage cache (offline-first)
 │   ├── services/            # HTTP client + per‑feature services
 │   │   ├── api.ts           # fetch-based client with auth headers
@@ -129,7 +130,7 @@ merki/
 │   │   ├── supermarketService.ts # Offline-capable with local cache
 │   │   ├── syncService.ts   # Sync engine orchestrator (push/pull)
 │   │   └── migrationService.ts # Guest→registered data migration
-│   ├── styles/              # Unistyles theme + per‑screen styles
+│   ├── styles/              # Design tokens (theme.ts), createStyleSheet.ts, and per‑screen styles
 │   ├── types/               # TypeScript interfaces (domain models, API responses)
 │   │   └── sync.ts          # Mobile-side sync DTOs (SyncOperation, SyncResponse)
 │   └── utils/               # Currency, validation, formatting, storage, icons, tips
@@ -187,26 +188,28 @@ func NewCartService(cartRepo repository.CartRepository, productRepo repository.P
 
 ### 4.4 BCV Rate Scraper
 
-- Runs automatically on server start, then schedules daily at 04:00 AM local time.
-- Uses **gocolly/colly** to scrape `bcv.org.ve` for USD and EUR official rates.
-- Stores rates in the `bcv_rates` table as `BIGINT` (value × 100, stored in cents).
-- **Retry logic**: If scraping fails, retries every 10 minutes, up to 36 attempts (6 hours). After exhausting retries, gives up until the next 04:00 cycle.
-- The `GetLatestRate` endpoint always returns the most recent stored rate, acting as a fallback when today's scrape fails.
+- Runs automatically on server start, then schedules daily at `04:00 America/Caracas` (VET, UTC-4 fallback if tzdata is unavailable).
+- Uses standard `net/http` + **`PuerkitoBio/goquery`** to scrape `https://www.bcv.org.ve` (`#dolar .strong-tb`, `#euro .strong-tb`) for USD and EUR official rates.
+- Parses Spanish-formatted rates with pure integer/string arithmetic (no `float64`, half-up rounding on the 3rd decimal digit) and stores them in `bcv_rates` as `BIGINT` (value × 100, in cents).
+- **Retry logic**: If scraping fails, retries every 10 minutes, up to 144 attempts (24 hours). After exhausting retries, gives up until the next `04:00 America/Caracas` cycle.
+- `GetLatestRate` serves the latest stored rate when fresh (< 26 hours old); if missing or stale, triggers a serialized, throttled (10 min) on-demand scrape and falls back to the stored stale rate if upstream fails.
 
 ---
 
 ## 5. Mobile Architecture
 
 - **Routing**: Expo Router file‑based routing with tab navigation and modal stacks.
-- **State Management**: Zustand for cart data (`store/cartStore.ts`) with `zustand/middleware` persist layer backed by AsyncStorage — survives app restarts. Custom React hooks for auth (`store/authStore.ts` with SecureStore offline guest support) and BCV rate (`store/bcvStore.ts` with AsyncStorage cache, offline-first).
-- **HTTP Client**: Custom `fetch`‑based API client (`mobile/services/api.ts`). Sends the better-auth session token as `Authorization: Bearer` + `X-User-ID` header. Backend URL is resolved via `lib/env.ts` (auto-detects device host in dev mode).
+- **State Management**: Zustand for cart data (`store/cartStore.ts`) with `zustand/middleware` persist layer backed by AsyncStorage — survives app restarts. Custom React hooks for auth (`store/authStore.ts`, SecureStore session cache; internet required for sign-in and logout) and BCV rate (`store/bcvStore.ts` with AsyncStorage cache, offline-first).
+- **HTTP Client**: Custom `fetch`‑based API client (`mobile/services/api.ts`). Sends the better-auth session token as `Authorization: Bearer` + `X-User-ID` header. Backend URL is resolved via `lib/env.ts` (auto-detects device host in dev mode). `POST /api/v1/payments` passes `{ retry: false }` to prevent duplicate payment submissions on transient failures.
 - **Caching**: AsyncStorage for BCV rate (reduces API calls), Zustand cart store persistence, and auth session data (via expo-secure-store).
-- **Auth Client**: `lib/auth-client.ts` — better-auth Expo plugin with SecureStore storage + anonymous guest plugin. Sign-in/sign-up (email, Google, anonymous) **always requires internet** — there is no offline-guest fallback. The session is cached in SecureStore (`better-auth_session_data`) so the app remains fully usable offline afterward, until the session expires.
-- **OCR**: `@infinitered/react-native-mlkit-text-recognition` for on‑device price extraction from receipt photos. Image preprocessing via `expo-image-manipulator` (crop + resize to 1200px). Falls back to mock data if ML Kit unavailable. Works fully offline.
+- **Auth Client & Logout**: `lib/auth-client.ts` — better-auth Expo plugin with SecureStore storage + anonymous guest plugin. Sign-in/sign-up (email, Google, anonymous) **always requires internet** — there is no offline-guest fallback. The session is cached in SecureStore (`better-auth_session_data`) so the app remains fully usable offline afterward, until the session expires. Logging out while offline is **blocked** with a Spanish message so unsynced local changes are not lost; online logout flushes pending sync operations and performs a full local wipe (`clearAllLocalData()`).
+- **Currency & Payments**: Canonical `es-VE` currency formatting in `utils/currency.ts`. Pago Móvil payee details come from `EXPO_PUBLIC_PAGO_MOVIL_{PHONE,ID,BANK}` (`lib/env.ts`), the payment screen prompts for explicit confirmation when the entered Bs amount deviates by **>5%** from the expected plan total, and `POST /api/v1/payments` uses `retry: false`.
+- **Ads (LevelPlay)**: `ensureAdsInitialized()` in `mobile/app/_layout.tsx` is gated on `useIsPremium()` (`isResolved && !isPremium`), so verified Premium Android users never initialize the LevelPlay SDK.
+- **OCR**: `@infinitered/react-native-mlkit-text-recognition` for on‑device price extraction from receipt photos. Image preprocessing via `expo-image-manipulator` (crop + resize to 1200px). Dev-only fixture fallback opt-in via `EXPO_PUBLIC_OCR_MOCK=1`. Works fully offline.
 - **Manual Entry**: `ManualEntryModal` for adding products without a receipt (barcode, prices, quantity). Works fully offline.
-- **Styling**: Shared design-token system — `styles/theme.ts` (colors, spacing, typography, border radii, shadows) plus shared factories (`styles/buttons.ts`, `styles/cards.ts`, `styles/inputs.ts`) and shared components (`Button`, `Input`). Unistyles is used only by `styles/profileStyles.ts`. Light theme only (no dark mode / `useColorScheme()`). Primary brand color is `#339933`; secondary accent is `#F4A261` (warm sand) used sparingly for secondary actions, selected/active states, and link accents. **Typography:** display headlines use **Fraunces Bold**, UI text uses **Inter**, and the logo wordmark uses **Poppins Bold**. See `DESIGN.md` → *Color Usage Audit* for the live list of tokens in use vs unused in the mobile app. All pill CTAs centralize in `components/Button.tsx` (variants `primary`/`secondary`/`outline`/`neutral`/`ghost`, sizes `sm`/`md`/`lg`, optional leading/trailing icons, `isLoading`, `disabled`, `fullWidth`, `style`), and text-field labels share a single 12px uppercase token across the shared `Input`, `PickerField`, and per-form label styles.
+- **Styling**: Shared design-token system — `styles/theme.ts` (colors, spacing, typography, border radii, shadows), `styles/createStyleSheet.ts` (`WeakMap`-cached `StyleSheet.create`), shared factories (`styles/buttons.ts`, `styles/cards.ts`, `styles/inputs.ts`), and shared components (`Button`, `Input`). Light theme only (no dark mode / `useColorScheme()`). Primary brand color is `#339933`; secondary accent is `#F4A261` (warm sand) used sparingly for secondary actions, selected/active states, and link accents. **Typography:** mobile currently uses **system fonts** (Fraunces Bold / Inter / Poppins Bold are bundled on `web/`, and `DESIGN.md` remains the target typography spec). See `DESIGN.md` → *Color Usage Audit* for the live list of tokens in use vs unused in the mobile app. All pill CTAs centralize in `components/Button.tsx` (variants `primary`/`secondary`/`outline`/`neutral`/`ghost`, sizes `sm`/`md`/`lg`, optional leading/trailing icons, `isLoading`, `disabled`, `fullWidth`, `style`), and text-field labels share a single 12px uppercase token across the shared `Input`, `PickerField`, and per-form label styles.
 - **Local DB**: `expo-sqlite` with a local schema mirroring backend tables (`carts`, `cart_products`, `supermarkets`) plus a `sync_queue` table for tracking pending changes. Three local repositories (`cartRepository`, `cartProductRepository`, `supermarketRepository`) provide offline CRUD operations.
-- **Sync Engine**: `services/syncService.ts` orchestrates offline→online synchronization. On connectivity restored, the sync queue is drained by calling `POST /api/v1/sync` with batched `SyncOperation` items. Conflict resolution uses **last-write-wins** based on timestamps.
+- **Sync Engine**: `services/syncService.ts` orchestrates offline→online synchronization. On connectivity restored, the sync queue is drained by calling `POST /api/v1/sync` with batched `SyncOperation` items. Conflict resolution uses **client-wins** (single-device MVP). Failed operations are retained in a dead-letter queue (`status = 'failed'`), transient batch errors (network failures, 5xx, 401) do not burn retry counts, and `retryFailed()` re-queues failed operations for another attempt.
 - **Network Detection**: `hooks/useNetwork.ts` wraps `expo-network` to detect connectivity state changes; auto-triggers sync on reconnection.
 - **Data Flow**:
   1. All mutations (create/update/delete) write to local SQLite + Zustand first (optimistic).
@@ -571,12 +574,13 @@ Location: `mobile/services/syncService.ts`
 
 - On connectivity restored: fetch pending operations, batch into `SyncRequest`, POST to `/api/v1/sync`
 - After successful sync: replace `local_` UUIDs with server-assigned UUIDs in both SQLite and Zustand
-- Failed operations: retry with exponential backoff (up to 5 attempts)
+- Transient batch errors (network failures, `5xx`, `401`) reset items back to `pending` without burning retry counts
+- Permanent/repeated failures (up to 5 retries) are retained in the dead-letter queue (`status = 'failed'`) and can be re-queued via `syncService.retryFailed()` / `syncQueue.retryFailed()`
 - Reset stuck `syncing` operations to `pending` on app startup
 
 ### 9.5 Conflict Resolution
 
-**Strategy: Last-write-wins** — timestamps from each operation are compared against the server's `updated_at`. The most recent change wins. If a conflict is detected, the server returns the `serverVersion` so the mobile can update its local state.
+**Strategy: Client-wins** (single-device MVP) — `POST /api/v1/sync` applies the client's mutation unconditionally (subject to strict per-user ownership checks and `local_id` idempotency) and returns per-operation results plus `serverVersion` so the mobile client can reconcile IDs and server-computed fields.
 
 ### 9.6 Offline Capabilities by Screen
 
@@ -670,12 +674,12 @@ Returns `SyncResponse` with per-operation results and `serverVersion` for confli
   | `postgres` | PostgreSQL 15 | Internal only (no host port) |
   | `redis` | Redis 7 | Internal only (no host port) |
   | `auth-server` | Hono + better-auth | Internal only |
-  | `web` | Admin dashboard (nginx) | Internal only |
+  | `web` | Landing page & admin dashboard (`caddy:2-alpine`) | Internal only |
 
-- **Caddy reverse proxy** routes:
-  - `api.{DOMAIN}` → `server:8080`
-  - `auth.{DOMAIN}` → `auth-server:3001`
-  - `admin.{DOMAIN}` → `web:80`
+- **Caddy reverse proxy** routes (per `Caddyfile`):
+  - `http://{$DOMAIN}`, `http://www.{$DOMAIN}` → `web:80` (Cloudflare handles HTTPS at edge; serves both landing page and `/admin/*` SPA)
+  - `api.{$DOMAIN}` → `server:8080`
+  - `auth.{$DOMAIN}` → `auth-server:3001`
 - **Caddyfile** uses `{$DOMAIN}` env var for domain substitution. Caddy automatically provisions Let's Encrypt certificates using the **Cloudflare DNS challenge** (DNS-01), configured via `CLOUDFLARE_API_TOKEN` in the environment. This avoids HTTP-01 port conflicts with Cloudflare proxy.
 - **MinIO is excluded** from production — not yet used.
 - **No database/Redis ports are exposed** to the host — all inter‑service communication happens over the internal Docker bridge network.
@@ -694,7 +698,11 @@ Returns `SyncResponse` with per-operation results and `serverVersion` for confli
 4. **Web dashboard**: `cd web && npm run dev` — Vite dev server on `:5173`.
 5. **Mobile**: `cd mobile && npx expo run:ios` (or Android).
 6. **Database migrations**: `make migrate-up` (applies `pkg/database/migrations/001_create_tables.up.sql` and `002_bcv_rate_daily_unique.up.sql`).
-7. **Backend tests & CI**: `make test-race` (unit tests across 20 `*_test.go` files), `make test-integration` (Postgres 15 + Redis 7 `//go:build integration` tests across 6 files), `make vet`, and `make lint` (`golangci-lint` v2).
+7. **Tests & CI**:
+   - **Go backend**: `make test-race` (unit tests across `*_test.go`), `make test-integration` (Postgres 15 + Redis 7 `//go:build integration` tests), `make vet`, and `make lint` (`golangci-lint` v2).
+   - **Auth server**: `cd auth-server && npm test` (Vitest), `npm run typecheck`, `npm run lint`, `npm run test:coverage`.
+   - **Web**: `cd web && npm test` (Vitest + React Testing Library), `npm run lint`, `npm run build`, `npm run test:coverage`.
+   - **Mobile**: `cd mobile && npm test` (Jest + `jest-expo` + React Native Testing Library), `npm run type-check`, `npm run lint`, `npm run test:coverage`.
 8. **Auth roles**: `cd auth-server && npx tsx scripts/set-role.ts <email> <role>` (promote user to staff/admin).
 9. **API changes**: Update handlers manually (OpenAPI spec at `docs/openapi.yaml` is outdated and `make generate` has been removed).
 
@@ -716,9 +724,9 @@ Returns `SyncResponse` with per-operation results and `serverVersion` for confli
 ## 13. Future Considerations
 
 - **Crowdsourced pricing**: A `prices` table with confidence‑scoring algorithm for community‑reported product prices (as originally specified).
-- **Ads (free tier)**: Free users will see ads in‑app; premium removes them. Ad provider/SDK is **Unity Ads** (`mobile/modules/unity-ads`, Game ID + placements) — the client gates ad rendering on the user's premium status. See `docs/ads.md` for the live integration checklist and deployment status.
+- **Ads (free tier)**: ✅ **Implemented** — Free users see ads in‑app; premium removes them. Ad mediation uses **Unity LevelPlay** (`unity-levelplay-mediation`, wrapped in `mobile/lib/levelplay.ts`; the legacy custom `mobile/modules/unity-ads` module was removed). SDK initialization in `mobile/app/_layout.tsx` is gated on `useIsPremium()` (`isResolved && !isPremium`). See `docs/ads.md` for the live integration checklist and deployment status.
 - **Premium feature set**: Planned premium‑only features (beyond ad removal) are not yet defined or built.
-- **Offline sync queue**: Local SQLite + background sync with exponential backoff for write‑operations without network. (Partially started — `POST /api/v1/sync` endpoint + `SyncOperation` types exist, `expo-sqlite` dependency added.)
+- **Offline sync queue**: ✅ **Implemented** — Local SQLite (`mobile/lib/local/`) + `syncQueue.ts` + `syncService.ts` with dead-letter retention, transient-error protection, `retryFailed()`, and `POST /api/v1/sync`.
 - **Push notifications**: Via Expo Push Notifications for premium expiry reminders and cart sharing.
 - **Admin dashboard**: ✅ **Implemented** — The `web/` app provides a marketing landing page and an admin panel at `/admin/payments` for approving/rejecting premium subscription payments. Future iterations may add user management, reported price review, and analytics.
 - **Stripe / USDT payments**: Alternative payment methods for premium subscriptions.

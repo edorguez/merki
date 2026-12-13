@@ -15,10 +15,15 @@ on:
       - "mobile/**"
       - ".github/workflows/mobile-ci.yml"
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   lint-and-typecheck:
     name: Lint and TypeCheck
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout code
@@ -37,7 +42,7 @@ jobs:
 
       - name: TypeScript type check
         working-directory: ./mobile
-        run: npx tsc --noEmit
+        run: npm run type-check
 
       - name: Run ESLint
         working-directory: ./mobile
@@ -50,6 +55,7 @@ jobs:
   build-check:
     name: Build Check
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: lint-and-typecheck
 
     steps:

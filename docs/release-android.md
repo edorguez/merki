@@ -81,10 +81,9 @@ consumer rules each AAR ships (verified in `~/.gradle/caches`):
 
 | Ships its own rules (no action needed) | Ships nothing → we add rules |
 |---|---|
-| react-android 0.83 (`@DoNotStrip`, bridge, turbomodule core, jni, yoga, okio) | `react-native-unistyles` + `react-native-nitro-modules`: their C++ resolves Kotlin classes through hardcoded JNI descriptors (`Lcom/unistyles/UnistylesModule;`, `Lcom/margelo/nitro/…`) → `com.unistyles.**` + `com.margelo.nitro.**` |
-| unity-ads 4.21 (`com.unity3d.**`, protobuf, WorkManager, `JavascriptInterface`, its own `-dontwarn`s) | reflection metadata via `-keepattributes` (annotations, Signature, InnerClasses, EnclosingMethod, Exceptions) |
-| MLKit text-recognition / common / vision (proto reflection, native methods, `@UsedBy*`) | `-dontwarn com.unity3d.**` (references AdMob/billing classes it does not bundle) |
-| expo, expo-modules-core, expo-image (Glide), reanimated, worklets, react-native-svg | |
+| react-android 0.83 (`@DoNotStrip`, bridge, turbomodule core, jni, yoga, okio) | LevelPlay mediation (`unity-levelplay-mediation` + ironSource SDK adapters): reflection-loaded module & adapters → `-keep` for `com.unity3d.reactnative.**`, `com.ironsource.**`, `com.unity3d.mediation.**` + `-dontwarn com.ironsource.**` |
+| MLKit text-recognition / common / vision (proto reflection, native methods, `@UsedBy*`) | reflection metadata via `-keepattributes` (annotations, Signature, InnerClasses, EnclosingMethod, Exceptions) |
+| expo, expo-modules-core, expo-image (Glide), reanimated, worklets, react-native-svg | `-dontwarn com.unity3d.**` and `-dontwarn com.google.android.gms.**` (ad SDKs reference optional AdMob/billing classes they do not bundle) |
 
 **Never disable `enableMinifyInReleaseBuilds` again** — every production bundle
 must run R8, that is what generates the score Play measures.
@@ -101,10 +100,10 @@ adb install -r mobile/android/app/build/outputs/apk/release/app-release.apk
 - Smoke test the reflection/JNI paths — these are where R8 mistakes break
   silently in production:
   - **OCR scan** (MLKit)
-  - **Unity Ads**: banner + interstitial (`adb logcat | grep UnityAds`)
+  - **Unity LevelPlay**: banner + interstitial (`adb logcat -v time | grep -iE "levelplay|ironsource|unityads"`)
   - login (email, Google, guest), offline mutation → sync replay
   - SecureStore session restore after force-quit
-  - deep link `merki://`, date picker, unistyles-styled screens
+  - deep link `merki://`, date picker, shared-token styled screens
 - If R8 refuses to compile, see **Troubleshooting** — do not "fix" it by turning
   minification off.
 
@@ -163,7 +162,7 @@ minified builds in internal testing before promoting them to production.
 
 ## Play Console checklist
 
-- [ ] **Data safety**: declare *App activity / Device or other IDs* and "Advertising or marketing" (Unity Ads). Confirm the advertising ID policy.
+- [ ] **Data safety**: declare *App activity / Device or other IDs* and "Advertising or marketing" (Unity LevelPlay / ironSource / Unity Ads). Confirm the advertising ID policy.
 - [ ] **Content rating** questionnaire: declare that the app **contains ads**.
 - [ ] **Target audience and content**: set the age groups.
 - [ ] **Privacy policy URL**: `https://somosmerki.app/privacy`.
@@ -181,7 +180,7 @@ minified builds in internal testing before promoting them to production.
 | `Target API level` requirement | Update `expo-build-properties` (currently `compileSdkVersion: 36`) and rebuild. |
 | `.aab` not accepted as the first upload | The very first release must be created manually in the Play Console. |
 | `make: You have not agreed to the Xcode license agreements` | Run once: `sudo xcodebuild -license accept`. |
-| Real ads shown while testing | Dev builds run Unity Ads in test mode (`__DEV__`); production builds always serve real ads. |
+| Real ads shown while testing | Dev builds enable the LevelPlay Integration Test Suite (`__DEV__`, see `docs/ads.md`); production builds always serve real ads. |
 | `Missing class detected while running R8` | A library references classes it does not bundle. Open `android/app/build/outputs/mapping/release/missing_rules.txt`, copy the listed `-dontwarn <class>` lines into `mobile/app.json` → `expo-build-properties` → `android.extraProguardRules`, and rebuild. Do **not** disable minification. |
 | Runtime crash only in release builds (`ClassNotFoundException`, `NoClassDefFoundError`, JNI errors) | A reflection/JNI-bound class was renamed or removed. Once `mapping.txt` is uploaded for that release, Android Vitals deobfuscates the stacks in Play Console; if the crash is local, get the class name from an unobfuscated rebuild (remove `"enableMinifyInReleaseBuilds"` temporarily) and add a targeted `-keep class <pkg>.** { *; }` in `extraProguardRules`. Broad `-keep class com.**` is not an option. |
 | "No deobfuscation file associated with this App Bundle" (Play Console) | Expected with R8 builds until you upload `mapping.txt` for that release — see the mapping section above. |

@@ -28,7 +28,7 @@ STACK_CONFIG = {
                 "Correctness, Money & Business Rules",
                 "Inspect handlers, services, DTOs, models, and cron jobs for functional bugs, "
                 "float currency usage (must be BIGINT cents), Spanish validation gaps, sync_service "
-                "idempotency/conflict bugs, and BCV Colly scraper resilience.",
+                "idempotency/conflict bugs, and BCV goquery scraper resilience.",
             ),
             (
                 "Security & Auth Boundaries",
@@ -131,7 +131,7 @@ STACK_CONFIG = {
             ),
             (
                 "UI Performance, Design Tokens & Testability",
-                "Audit screens and components for Reanimated 4 / Unistyles issues, light-only token "
+                "Audit screens and components for Reanimated 4 / StyleSheet issues, light-only token "
                 "compliance, list performance, memory leaks, plus Jest + jest-expo + RNTL mock strategy.",
             ),
         ],
