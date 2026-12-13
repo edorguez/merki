@@ -33,7 +33,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: ./mobile
-        run: npm ci
+        run: npm ci --legacy-peer-deps
 
       - name: TypeScript type check
         working-directory: ./mobile
@@ -65,7 +65,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: ./mobile
-        run: npm ci
+        run: npm ci --legacy-peer-deps
 
       - name: Configure Metro for web export
         working-directory: ./mobile
