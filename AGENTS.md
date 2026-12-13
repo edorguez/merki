@@ -70,7 +70,7 @@ Backend (repo root):
 
 Per-app:
 
-- Mobile: `cd mobile && npm run ios` (or `android`) · `npm run lint` · `npm run type-check`
+- Mobile: `cd mobile && npm run ios` (or `android`) · `npm run lint` · `npm run type-check` · `npm test`
 - Web: `cd web && npm run dev` (`:5173`) · `npm run lint` · `npm test` · `npm run build`
 - Auth server: `cd auth-server && npm run dev` (`:3001`) · `npm run typecheck` · `npm run lint` · `npm test` · `npm run build`
 - Promote a role: `cd auth-server && npx tsx scripts/set-role.ts <email> <role>`

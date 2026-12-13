@@ -1,9 +1,24 @@
-import { safeGetItem, safeSetItem } from './storage';
+import { safeGetItem } from './storage';
+import {
+  convertBsToUsd as convertBsToUsdSync,
+  convertUsdToBs as convertUsdToBsSync,
+  formatAmount,
+  formatCurrencyBs as formatBs,
+  formatCurrencyUsd as formatUsd,
+} from './formatters';
 import { detectCurrencyFromText, extractPriceFromText, guessCurrencyFromPrice } from './priceText';
 
-export { detectCurrencyFromText, extractPriceFromText, guessCurrencyFromPrice };
+export {
+  convertBsToUsdSync,
+  convertUsdToBsSync,
+  detectCurrencyFromText,
+  extractPriceFromText,
+  formatAmount,
+  formatBs,
+  formatUsd,
+  guessCurrencyFromPrice,
+};
 
-const DEFAULT_EXCHANGE_RATE = 55;
 const BCV_RATE_KEY = '@merki_bcv_rate';
 
 interface BCVStorageEntry {
@@ -11,12 +26,15 @@ interface BCVStorageEntry {
   eurRate: number;
 }
 
+/**
+ * Returns the cached BCV USD rate, or 0 when unavailable.
+ */
 export async function getExchangeRate(): Promise<number> {
   try {
     const stored = await safeGetItem(BCV_RATE_KEY);
     if (stored) {
       const parsed: BCVStorageEntry = JSON.parse(stored);
-      if (parsed.usdRate > 0) {
+      if (Number.isFinite(parsed.usdRate) && parsed.usdRate > 0) {
         return parsed.usdRate;
       }
     }
@@ -24,69 +42,21 @@ export async function getExchangeRate(): Promise<number> {
     // fall through
   }
 
-  return DEFAULT_EXCHANGE_RATE;
-}
-
-export async function setExchangeRate(rate: number): Promise<void> {
-  if (rate <= 0) {
-    throw new Error('Exchange rate must be positive');
-  }
-  const entry: BCVStorageEntry = {
-    usdRate: rate,
-    eurRate: 0,
-  };
-  await safeSetItem(BCV_RATE_KEY, JSON.stringify(entry));
+  return 0;
 }
 
 /**
- * Convert BS to USD using current exchange rate
+ * Convert BS to USD using current exchange rate (returns 0 if rate unavailable).
  */
 export async function convertBsToUsd(bsAmount: number): Promise<number> {
   const rate = await getExchangeRate();
-  if (rate <= 0) return bsAmount;
-  return bsAmount / rate;
+  return convertBsToUsdSync(bsAmount, rate);
 }
 
 /**
- * Convert USD to BS using current exchange rate
+ * Convert USD to BS using current exchange rate (returns 0 if rate unavailable).
  */
 export async function convertUsdToBs(usdAmount: number): Promise<number> {
   const rate = await getExchangeRate();
-  if (rate <= 0) return 0;
-  return usdAmount * rate;
-}
-
-/**
- * Synchronous version using a provided exchange rate
- * Useful when you already have the rate cached
- */
-export function convertBsToUsdSync(bsAmount: number, exchangeRate: number): number {
-  return bsAmount / exchangeRate;
-}
-
-/**
- * Synchronous version using a provided exchange rate
- */
-export function convertUsdToBsSync(usdAmount: number, exchangeRate: number): number {
-  return usdAmount * exchangeRate;
-}
-
-/**
- * Format BS amount with Venezuelan formatting
- */
-export function formatBs(amount: number): string {
-  return `Bs ${amount.toLocaleString('es-VE', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
-
-/**
- * Format USD amount with Venezuelan formatting
- */
-export function formatUsd(amount: number): string {
-  return `$ ${amount.toLocaleString('es-VE', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
+  return convertUsdToBsSync(usdAmount, rate);
 }

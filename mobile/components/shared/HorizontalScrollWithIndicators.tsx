@@ -7,11 +7,14 @@ import {
 } from 'react-native';
 import Animated, {
   useSharedValue,
+  useDerivedValue,
+  useAnimatedReaction,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   withTiming,
+  cancelAnimation,
 } from 'react-native-reanimated';
-import { useState, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { MaterialIcons } from '@expo/vector-icons';
 import { StyleSheet } from '../../styles/createStyleSheet';
 import { useAppTheme } from '../../styles/theme';
@@ -75,32 +78,65 @@ export function HorizontalScrollWithIndicators({
   const styles = stylesheet(theme);
 
   const scrollViewRef = useRef<Animated.ScrollView>(null);
-  const [containerWidth, setContainerWidth] = useState(0);
-  const [contentWidth, setContentWidth] = useState(0);
+  const containerWidth = useSharedValue(0);
+  const contentWidth = useSharedValue(0);
   const scrollX = useSharedValue(0);
+  const leftOpacity = useSharedValue(0);
+  const rightOpacity = useSharedValue(0);
 
   const handleContainerLayout = (event: LayoutChangeEvent) => {
-    setContainerWidth(event.nativeEvent.layout.width);
+    containerWidth.set(event.nativeEvent.layout.width);
   };
 
   const handleContentSizeChange = (width: number) => {
-    setContentWidth(width);
+    contentWidth.set(width);
   };
 
   const onScroll = useAnimatedScrollHandler(event => {
     scrollX.set(event.contentOffset.x);
   });
 
-  const canScroll = contentWidth > containerWidth;
+  const showLeft = useDerivedValue(() => {
+    const canScroll = contentWidth.get() > containerWidth.get();
+    return canScroll && scrollX.get() > 0;
+  });
+
+  const showRight = useDerivedValue(() => {
+    const canScroll = contentWidth.get() > containerWidth.get();
+    return canScroll && scrollX.get() < contentWidth.get() - containerWidth.get() - 1;
+  });
+
+  useAnimatedReaction(
+    () => showLeft.get(),
+    (visible, prev) => {
+      if (visible !== prev) {
+        leftOpacity.set(withTiming(visible ? 1 : 0, { duration: 150 }));
+      }
+    }
+  );
+
+  useAnimatedReaction(
+    () => showRight.get(),
+    (visible, prev) => {
+      if (visible !== prev) {
+        rightOpacity.set(withTiming(visible ? 1 : 0, { duration: 150 }));
+      }
+    }
+  );
+
+  useEffect(() => {
+    return () => {
+      cancelAnimation(leftOpacity);
+      cancelAnimation(rightOpacity);
+    };
+  }, [leftOpacity, rightOpacity]);
 
   const leftArrowAnimatedStyle = useAnimatedStyle(() => ({
-    opacity: withTiming(canScroll && scrollX.get() > 0 ? 1 : 0, { duration: 150 }),
+    opacity: leftOpacity.get(),
   }));
 
   const rightArrowAnimatedStyle = useAnimatedStyle(() => ({
-    opacity: withTiming(canScroll && scrollX.get() < contentWidth - containerWidth - 1 ? 1 : 0, {
-      duration: 150,
-    }),
+    opacity: rightOpacity.get(),
   }));
 
   return (

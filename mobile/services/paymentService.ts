@@ -1,5 +1,5 @@
 import { apiGet, apiPost } from './api';
-import { toCents } from '../utils/priceUtils';
+import { fromCents, toCents } from '../utils/priceUtils';
 import type { ApiResponse } from '../types';
 
 export const PENDING_STATUS_ID = 'a1111111-1111-4a11-9a11-111111111111';
@@ -61,6 +61,15 @@ export interface PaymentResponse {
   rejectionReason?: RejectionReason | null;
 }
 
+function transformPaymentResponse(payment: PaymentResponse): PaymentResponse {
+  return {
+    ...payment,
+    amountBs: fromCents(payment.amountBs),
+    amountUsd: fromCents(payment.amountUsd),
+    priceBcv: fromCents(payment.priceBcv),
+  };
+}
+
 export async function createPayment(
   params: CreatePaymentParams,
   userId?: string
@@ -77,13 +86,15 @@ export async function createPayment(
     paidAt: params.paidAt,
   };
 
-  const response = await apiPost<ApiResponse<PaymentResponse>>('/payments', userId, body);
+  const response = await apiPost<ApiResponse<PaymentResponse>>('/payments', userId, body, {
+    retry: false,
+  });
 
   if (!response.success) {
     throw new Error('Error al procesar el pago');
   }
 
-  return response.data;
+  return transformPaymentResponse(response.data);
 }
 
 export async function getPaymentsByUser(
@@ -100,5 +111,5 @@ export async function getPaymentsByUser(
     throw new Error('Error al obtener pagos');
   }
 
-  return response.data;
+  return response.data.map(transformPaymentResponse);
 }

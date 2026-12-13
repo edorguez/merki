@@ -1,5 +1,14 @@
 import { useState, useRef, useMemo } from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet, Modal, Platform } from 'react-native';
+import {
+  View,
+  Text,
+  ScrollView,
+  Pressable,
+  StyleSheet,
+  Modal,
+  Platform,
+  Alert,
+} from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -17,12 +26,9 @@ import { AmountInput } from '../../components/shared/AmountInput';
 import { useAuth } from '../../store/authStore';
 import { useBCV } from '../../store/bcvStore';
 import { createPayment } from '../../services/paymentService';
-
-const MY_PAYMENT_INFO = {
-  phone: '0412-1234567',
-  identification: 'V-12345678',
-  bankName: 'Banco de Venezuela',
-} as const;
+import { PAGO_MOVIL_INFO } from '../../lib/env';
+import { formatAmount, formatUsd } from '../../utils/currency';
+import { roundCurrency } from '../../utils/priceUtils';
 
 const CI_PREFIXES = ['V', 'E', 'P', 'J', 'G', 'R'] as const;
 
@@ -61,11 +67,9 @@ const BANK_OPTIONS: PickerOption[] = BANKS.map(b => ({
   value: `${b.code} - ${b.name}`,
 }));
 
-const formatBs = (amount: number): string => {
-  const [intPart, decPart] = amount.toFixed(2).split('.');
-  const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return `${formattedInt},${decPart}`;
-};
+const IS_PAGO_MOVIL_CONFIGURED = Boolean(
+  PAGO_MOVIL_INFO.phone && PAGO_MOVIL_INFO.identification && PAGO_MOVIL_INFO.bankName
+);
 
 export default function PagoMovilScreen() {
   const theme = useAppTheme();
@@ -81,8 +85,10 @@ export default function PagoMovilScreen() {
     periodLabel: string;
   }>();
 
-  const usdValue = parseFloat(usdPrice || '0');
-  const bsValue = usdValue * (bcvRate?.usdRate ?? 0);
+  const parsedUsd = parseFloat(usdPrice || '0');
+  const usdValue = Number.isFinite(parsedUsd) && parsedUsd > 0 ? roundCurrency(parsedUsd) : 0;
+  const rateUsd = bcvRate?.usdRate ?? 0;
+  const bsValue = rateUsd > 0 && usdValue > 0 ? roundCurrency(usdValue * rateUsd) : 0;
 
   const [userCI, setUserCI] = useState('');
   const [ciPrefix, setCiPrefix] = useState('V');
@@ -94,6 +100,8 @@ export default function PagoMovilScreen() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [toast, setToast] = useState<string | null>(null);
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isSubmittingRef = useRef(false);
 
   const clearFieldError = (field: string) => {
     setFieldErrors(prev => {
@@ -136,18 +144,10 @@ export default function PagoMovilScreen() {
     }
   };
 
-  const handleSubmit = async () => {
-    const errors: Record<string, string> = {};
-    if (!ciPrefix || !userCI.trim()) errors.ci = 'required';
-    if (!userBank) errors.bank = 'required';
-    if (!paymentDate) errors.date = 'required';
-    if (!amountBsRef.current || amountBsRef.current <= 0) errors.amount = 'required';
-    if (!referenceNumber.trim()) errors.reference = 'required';
-    setFieldErrors(errors);
-    if (Object.keys(errors).length > 0) {
-      setToast('Completa todos los campos obligatorios');
-      return;
-    }
+  const submitPayment = async (enteredBs: number) => {
+    if (isSubmittingRef.current || isSubmitting) return;
+    isSubmittingRef.current = true;
+    setIsSubmitting(true);
 
     const monthsMap: Record<string, number> = {
       monthly: 1,
@@ -155,17 +155,21 @@ export default function PagoMovilScreen() {
       annual: 12,
     };
 
-    const [day, month, year] = paymentDate.split('/');
-    const paidAt = new Date(+year, +month - 1, +day).toISOString();
+    const paidAt = new Date(
+      selectedDate.getFullYear(),
+      selectedDate.getMonth(),
+      selectedDate.getDate()
+    ).toISOString();
+
     try {
       await createPayment(
         {
           numberOfMonths: monthsMap[billing] || 1,
           referenceNumber: referenceNumber.trim(),
           bankName: userBank,
-          amountBs: amountBsRef.current ?? 0,
+          amountBs: roundCurrency(enteredBs),
           amountUsd: usdValue,
-          priceBcv: bcvRate?.usdRate ?? 0,
+          priceBcv: rateUsd,
           identification: `${ciPrefix}${userCI.trim()}`,
           isDiscount: false,
           paidAt,
@@ -175,7 +179,58 @@ export default function PagoMovilScreen() {
       router.replace('/(premium)/payment-pending');
     } catch (err) {
       setToast(err instanceof Error ? err.message : 'Error al procesar el pago');
+    } finally {
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
     }
+  };
+
+  const handleSubmit = async () => {
+    if (isSubmittingRef.current || isSubmitting || !IS_PAGO_MOVIL_CONFIGURED) return;
+
+    const errors: Record<string, string> = {};
+    if (!ciPrefix || !userCI.trim()) errors.ci = 'required';
+    if (!userBank) errors.bank = 'required';
+    if (!paymentDate) errors.date = 'required';
+    const enteredBs = amountBsRef.current;
+    if (enteredBs == null || !Number.isFinite(enteredBs) || enteredBs <= 0) {
+      errors.amount = 'required';
+    }
+    if (!referenceNumber.trim()) errors.reference = 'required';
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setToast('Completa todos los campos obligatorios');
+      return;
+    }
+
+    if (!bcvRate || rateUsd <= 0) {
+      setToast('Tasa BCV no disponible. Verifica tu conexión e intenta de nuevo.');
+      return;
+    }
+
+    if (!Number.isFinite(usdValue) || usdValue <= 0) {
+      setToast('Monto del plan inválido. Regresa e intenta de nuevo.');
+      return;
+    }
+
+    if (bsValue > 0 && Math.abs(enteredBs! - bsValue) / bsValue > 0.05) {
+      Alert.alert(
+        'Monto diferente al esperado',
+        `El monto ingresado (Bs. ${formatAmount(enteredBs!)}) difiere en más de un 5% del monto esperado (Bs. ${formatAmount(bsValue)}). ¿Deseas enviarlo de todas formas?`,
+        [
+          { text: 'Cancelar', style: 'cancel' },
+          {
+            text: 'Enviar de todas formas',
+            onPress: () => {
+              void submitPayment(enteredBs!);
+            },
+          },
+        ]
+      );
+      return;
+    }
+
+    await submitPayment(enteredBs!);
   };
 
   const styles = useMemo(() => {
@@ -350,13 +405,11 @@ export default function PagoMovilScreen() {
         <View style={styles.summaryCard}>
           <View style={styles.summaryLeft}>
             <Text style={styles.summaryPlan}>{periodLabel}</Text>
-            <Text style={styles.summaryRate}>
-              Tasa BCV: {formatBs(bcvRate?.usdRate ?? 0)} Bs/USD
-            </Text>
+            <Text style={styles.summaryRate}>Tasa BCV: {formatAmount(rateUsd)} Bs/USD</Text>
           </View>
           <View style={styles.summaryRight}>
-            <Text style={styles.summaryUsd}>${usdPrice}</Text>
-            <Text style={styles.summaryBs}>{formatBs(bsValue)} Bs</Text>
+            <Text style={styles.summaryUsd}>{formatUsd(usdValue)}</Text>
+            <Text style={styles.summaryBs}>{formatAmount(bsValue)} Bs</Text>
           </View>
         </View>
 
@@ -379,23 +432,32 @@ export default function PagoMovilScreen() {
             <Text style={styles.infoTitle}>Pago Móvil</Text>
           </View>
 
-          <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>Teléfono</Text>
-            <Text style={styles.infoValue}>{MY_PAYMENT_INFO.phone}</Text>
-          </View>
-          <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>Cédula</Text>
-            <Text style={styles.infoValue}>{MY_PAYMENT_INFO.identification}</Text>
-          </View>
-          <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>Banco</Text>
-            <Text style={styles.infoValue}>{MY_PAYMENT_INFO.bankName}</Text>
-          </View>
+          {IS_PAGO_MOVIL_CONFIGURED ? (
+            <>
+              <View style={styles.infoRow}>
+                <Text style={styles.infoLabel}>Teléfono</Text>
+                <Text style={styles.infoValue}>{PAGO_MOVIL_INFO.phone}</Text>
+              </View>
+              <View style={styles.infoRow}>
+                <Text style={styles.infoLabel}>Cédula</Text>
+                <Text style={styles.infoValue}>{PAGO_MOVIL_INFO.identification}</Text>
+              </View>
+              <View style={styles.infoRow}>
+                <Text style={styles.infoLabel}>Banco</Text>
+                <Text style={styles.infoValue}>{PAGO_MOVIL_INFO.bankName}</Text>
+              </View>
 
-          <View style={styles.infoAmountRow}>
-            <Text style={styles.infoAmountLabel}>Monto</Text>
-            <Text style={styles.infoAmountValue}>{formatBs(bsValue)} Bs</Text>
-          </View>
+              <View style={styles.infoAmountRow}>
+                <Text style={styles.infoAmountLabel}>Monto</Text>
+                <Text style={styles.infoAmountValue}>{formatAmount(bsValue)} Bs</Text>
+              </View>
+            </>
+          ) : (
+            <Text style={styles.noteText}>
+              Los datos de Pago Móvil no están disponibles en este momento. Intenta más tarde o
+              contacta soporte.
+            </Text>
+          )}
         </View>
 
         <View style={styles.card}>
@@ -498,7 +560,14 @@ export default function PagoMovilScreen() {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom }]}>
-        <Button title="Enviar comprobante" onPress={handleSubmit} size="md" fullWidth />
+        <Button
+          title="Enviar comprobante"
+          onPress={handleSubmit}
+          size="md"
+          fullWidth
+          isLoading={isSubmitting}
+          disabled={isSubmitting || !IS_PAGO_MOVIL_CONFIGURED}
+        />
       </View>
 
       {showDatePicker && Platform.OS === 'ios' && (

@@ -15,6 +15,7 @@ import { Button } from '../Button';
 import { MaterialIcons } from '@expo/vector-icons';
 import { createProductFormStyles } from '../../styles/productFormStyles';
 import { useBCV } from '../../store/bcvStore';
+import { roundCurrency } from '../../utils/priceUtils';
 
 interface ProductFormProps {
   onSubmit: (product: {
@@ -92,7 +93,7 @@ export function ProductForm({ onSubmit, supermarket, initialData }: ProductFormP
   const handleBsPriceChange = useCallback(
     (value: number | null) => {
       setBsPrice(value);
-      setUsdPrice(value != null && EXCHANGE_RATE > 0 ? value / EXCHANGE_RATE : null);
+      setUsdPrice(value != null && EXCHANGE_RATE > 0 ? roundCurrency(value / EXCHANGE_RATE) : null);
       clearFieldError('bsPrice');
     },
     [EXCHANGE_RATE]
@@ -101,7 +102,7 @@ export function ProductForm({ onSubmit, supermarket, initialData }: ProductFormP
   const handleUsdPriceChange = useCallback(
     (value: number | null) => {
       setUsdPrice(value);
-      setBsPrice(value != null && EXCHANGE_RATE > 0 ? value * EXCHANGE_RATE : null);
+      setBsPrice(value != null && EXCHANGE_RATE > 0 ? roundCurrency(value * EXCHANGE_RATE) : null);
       clearFieldError('usdPrice');
     },
     [EXCHANGE_RATE]
@@ -125,7 +126,7 @@ export function ProductForm({ onSubmit, supermarket, initialData }: ProductFormP
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
 
-    if (!exchangeRate) {
+    if (!exchangeRate || EXCHANGE_RATE <= 0) {
       newErrors.price = 'Tasa de cambio no disponible. Verifica tu conexión.';
       setErrors(newErrors);
       return false;
@@ -163,17 +164,17 @@ export function ProductForm({ onSubmit, supermarket, initialData }: ProductFormP
     let finalBs = bsValue;
     let finalUsd = usdValue;
 
-    if (finalBs <= 0 && finalUsd > 0) {
-      finalBs = finalUsd * EXCHANGE_RATE;
-    } else if (finalUsd <= 0 && finalBs > 0) {
-      finalUsd = finalBs / EXCHANGE_RATE;
+    if (finalBs <= 0 && finalUsd > 0 && EXCHANGE_RATE > 0) {
+      finalBs = roundCurrency(finalUsd * EXCHANGE_RATE);
+    } else if (finalUsd <= 0 && finalBs > 0 && EXCHANGE_RATE > 0) {
+      finalUsd = roundCurrency(finalBs / EXCHANGE_RATE);
     }
 
     onSubmit({
       name: name.trim(),
-      priceBs: finalBs,
-      priceUsd: finalUsd,
-      priceBcv: exchangeRate?.usdRate ?? 0,
+      priceBs: roundCurrency(finalBs),
+      priceUsd: roundCurrency(finalUsd),
+      priceBcv: EXCHANGE_RATE,
       quantity,
       supermarket,
     });

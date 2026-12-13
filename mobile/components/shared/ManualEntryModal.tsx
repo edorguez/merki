@@ -15,6 +15,7 @@ import { Input } from './Input';
 import { createManualEntryModalStyles } from '../../styles/manualEntryModalStyles';
 import { AmountInput } from './AmountInput';
 import { useBCV } from '../../store/bcvStore';
+import { roundCurrency } from '../../utils/priceUtils';
 import { MaterialIcons } from '@expo/vector-icons';
 
 interface ManualEntryModalProps {
@@ -33,7 +34,7 @@ export function ManualEntryModal({ isVisible, onClose, onSubmit }: ManualEntryMo
   const theme = useAppTheme();
   const styles = useMemo(() => createManualEntryModalStyles(theme), [theme]);
   const { rate: exchangeRate } = useBCV();
-  const EXCHANGE_RATE = exchangeRate?.usdRate ?? 55;
+  const EXCHANGE_RATE = exchangeRate?.usdRate ?? 0;
 
   const [name, setName] = useState('');
   const [topCurrency, setTopCurrency] = useState<'BS' | 'USD'>('BS');
@@ -52,7 +53,11 @@ export function ManualEntryModal({ isVisible, onClose, onSubmit }: ManualEntryMo
   const handleBsChange = useCallback(
     (value: number | null) => {
       setBsAmount(value);
-      setUsdAmount(value != null && value > 0 ? value / EXCHANGE_RATE : null);
+      setUsdAmount(
+        value != null && value > 0 && EXCHANGE_RATE > 0
+          ? roundCurrency(value / EXCHANGE_RATE)
+          : null
+      );
     },
     [EXCHANGE_RATE]
   );
@@ -60,7 +65,11 @@ export function ManualEntryModal({ isVisible, onClose, onSubmit }: ManualEntryMo
   const handleUsdChange = useCallback(
     (value: number | null) => {
       setUsdAmount(value);
-      setBsAmount(value != null && value > 0 ? value * EXCHANGE_RATE : null);
+      setBsAmount(
+        value != null && value > 0 && EXCHANGE_RATE > 0
+          ? roundCurrency(value * EXCHANGE_RATE)
+          : null
+      );
     },
     [EXCHANGE_RATE]
   );
@@ -73,13 +82,17 @@ export function ManualEntryModal({ isVisible, onClose, onSubmit }: ManualEntryMo
       return;
     }
 
-    if (!exchangeRate) {
+    if (!exchangeRate || EXCHANGE_RATE <= 0) {
       setError('Tasa de cambio no disponible. Verifica tu conexión.');
       return;
     }
 
-    const priceBs = isBsEditable ? (bsAmount ?? 0) : (usdAmount ?? 0) * EXCHANGE_RATE;
-    const priceUsd = isBsEditable ? (bsAmount ?? 0) / EXCHANGE_RATE : (usdAmount ?? 0);
+    const priceBs = isBsEditable
+      ? roundCurrency(bsAmount ?? 0)
+      : roundCurrency((usdAmount ?? 0) * EXCHANGE_RATE);
+    const priceUsd = isBsEditable
+      ? roundCurrency((bsAmount ?? 0) / EXCHANGE_RATE)
+      : roundCurrency(usdAmount ?? 0);
 
     if (priceBs <= 0 && priceUsd <= 0) {
       setError('Ingresa un precio válido');

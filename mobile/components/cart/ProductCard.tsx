@@ -4,6 +4,7 @@ import { StyleSheet } from '../../styles/createStyleSheet';
 import { useAppTheme } from '../../styles/theme';
 import { createCardStyles } from '../../styles/cards';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { formatBs, formatUsd } from '../../utils/currency';
 
 interface ProductCardProps {
   id: string;
@@ -212,12 +213,8 @@ function ProductCardComponent({
               />
             </Pressable>
             <View style={styles.priceColumn as ViewStyle}>
-              <Text style={styles.priceBs as TextStyle}>
-                Bs. {priceBs.toLocaleString('es-VE', { minimumFractionDigits: 2 })}
-              </Text>
-              <Text style={styles.priceUsd as TextStyle}>
-                $ {priceUsd.toLocaleString('es-VE', { minimumFractionDigits: 2 })}
-              </Text>
+              <Text style={styles.priceBs as TextStyle}>{formatBs(priceBs)}</Text>
+              <Text style={styles.priceUsd as TextStyle}>{formatUsd(priceUsd)}</Text>
             </View>
           </View>
         </View>

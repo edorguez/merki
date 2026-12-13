@@ -3,27 +3,42 @@ import { Stack } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppState, Platform, StyleSheet } from 'react-native';
-import { useAppTheme } from '../styles/theme';
+import { theme } from '../styles/theme';
+import { useAuth, useIsPremium } from '../store/authStore';
 import { useBCV } from '../store/bcvStore';
 import { syncService } from '../services/syncService';
 import { useNetwork } from '../hooks/useNetwork';
 import { useGuestDataMigration } from '../hooks/useGuestDataMigration';
 import { LEVELPLAY_APP_KEY } from '../lib/ads';
 import { areAdsReady, ensureAdsInitialized } from '../lib/levelplay';
-import '../styles/unistylesConfigured';
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+  container: {
+    flex: 1,
+    backgroundColor: theme.colors.background,
+  },
+});
 
 export default function RootLayout() {
-  const theme = useAppTheme();
   useBCV();
   useGuestDataMigration();
-  const { subscribeToReconnect } = useNetwork();
+  const { user, refreshProfile } = useAuth();
+  const { isPremium, isResolved } = useIsPremium();
+  const { isConnected, isInternetReachable, subscribeToReconnect } = useNetwork();
+  const isOnline = isConnected && isInternetReachable;
+  const userId = user?.id;
 
   useEffect(() => {
-    syncService.syncAll();
-  }, []);
+    if (!userId || !isOnline) return;
+    void syncService.syncAll(userId);
+  }, [userId, isOnline]);
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
+    if (!isResolved || isPremium) return;
 
     let cancelled = false;
 
@@ -48,24 +63,19 @@ export default function RootLayout() {
       cancelled = true;
       subscription.remove();
     };
-  }, []);
+  }, [isResolved, isPremium]);
 
   useEffect(() => {
     const unsub = subscribeToReconnect(() => {
-      syncService.syncAll();
+      if (!userId) return;
+      void refreshProfile();
+      void syncService.syncAll(userId);
     });
     return unsub;
-  }, [subscribeToReconnect]);
-
-  const styles = StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: theme.colors.background,
-    },
-  });
+  }, [subscribeToReconnect, userId, refreshProfile]);
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={styles.root}>
       <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
         <Stack
           screenOptions={{

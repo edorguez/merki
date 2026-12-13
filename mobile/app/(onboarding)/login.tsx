@@ -5,6 +5,7 @@ import { useAppTheme } from '../../styles/theme';
 import { Input } from '../../components/shared/Input';
 import { Button } from '../../components/Button';
 import { signIn } from '../../lib/auth-client';
+import { clearSessionTokenCache, waitForSessionToken } from '../../services/api';
 import { Toast } from '../../components/shared/Toast';
 import { MaterialIcons } from '@expo/vector-icons';
 import * as Network from 'expo-network';
@@ -42,6 +43,12 @@ export default function LoginScreen() {
       });
       if (result.error) {
         setToast('Correo o contraseña incorrectos');
+        return;
+      }
+      clearSessionTokenCache();
+      const hasToken = await waitForSessionToken();
+      if (!hasToken) {
+        setToast('No se pudo verificar la sesión. Inténtalo de nuevo.');
         return;
       }
       router.replace('/(tabs)');
@@ -167,7 +174,7 @@ export default function LoginScreen() {
               secureTextEntry={!showPassword}
               autoCapitalize="none"
               editable={!isLoading}
-              maxLength={20}
+              maxLength={128}
             />
 
             <Pressable

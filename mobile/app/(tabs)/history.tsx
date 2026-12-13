@@ -1,5 +1,5 @@
-import { useState, useCallback } from 'react';
-import { View, Text, ScrollView, RefreshControl } from 'react-native';
+import { useState, useCallback, useMemo } from 'react';
+import { View, Text, FlatList, RefreshControl, type ListRenderItem } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useFocusEffect } from '@react-navigation/native';
@@ -7,11 +7,12 @@ import { useFocusEffect } from '@react-navigation/native';
 import { createHistoryStyles } from '../../styles/historyStyles';
 import { HeroSection } from '../../components/history/HeroSection';
 import { HistoryCard } from '../../components/history/HistoryCard';
-import { useAppTheme } from '../../styles/theme';
+import { theme } from '../../styles/theme';
 import { useAuth } from '../../store/authStore';
 import { getCarts } from '../../services/historyService';
 import { getCartIcon, getCartColorKey } from '../../utils/iconUtils';
 import { formatDate } from '../../utils/dateUtils';
+import { formatAmount, formatUsd } from '../../utils/currency';
 import type { ApiCartResponse } from '../../types';
 import { EmptyCartsState } from '../../components/shared/EmptyCartsState';
 import { FadeIn } from '../../components/shared/FadeIn';
@@ -19,6 +20,12 @@ import { Skeleton } from '../../components/shared/Skeleton';
 import { MaterialIcons } from '@expo/vector-icons';
 import { MERKI_LOGO } from '../../constants/images';
 import { AdBanner } from '../../components/ads/AdBanner';
+
+const styles = createHistoryStyles(theme);
+const keyExtractor = (item: ApiCartResponse) => item.id;
+const separatorStyle = { height: theme.spacing.md };
+const ItemSeparator = () => <View style={separatorStyle} />;
+const listContentStyle = [styles.scrollContent, { paddingBottom: 140 }];
 
 function calcBudgetUsage(cart: ApiCartResponse): { usage: number; exceeded: boolean } {
   if (!cart.hasBudget) {
@@ -42,8 +49,6 @@ function getStatus(isActive: boolean): string {
 }
 
 export default function HistoryTab() {
-  const theme = useAppTheme();
-  const styles = createHistoryStyles(theme);
   const router = useRouter();
   const { user, isLoading: isAuthLoading } = useAuth();
 
@@ -51,6 +56,7 @@ export default function HistoryTab() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isOfflineData, setIsOfflineData] = useState(false);
+
   const fetchCarts = useCallback(async () => {
     if (!user?.id && !user?.userId) {
       setIsLoading(false);
@@ -58,15 +64,11 @@ export default function HistoryTab() {
     }
     try {
       setError(null);
-      const data = await getCarts(user?.id || user?.userId);
+      const { carts: data, isOffline } = await getCarts(user?.id || user?.userId);
       setCarts(data);
-      setIsOfflineData(false);
+      setIsOfflineData(isOffline);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al cargar el historial');
-      setIsOfflineData(true);
-      const data = await getCarts(user?.id || user?.userId);
-      setCarts(data);
-      setError(null);
     } finally {
       setIsLoading(false);
     }
@@ -84,49 +86,49 @@ export default function HistoryTab() {
     await fetchCarts();
   }, [fetchCarts]);
 
-  const renderCart = (cart: ApiCartResponse, index: number) => {
-    const { usage, exceeded } = calcBudgetUsage(cart);
-    const colorKey = getCartColorKey(cart.id) as keyof typeof theme.colors;
-    const budgetBs = cart.budgetBs ?? 0;
-    const budgetUsd = cart.budgetUsd ?? 0;
-    const totalBs = budgetBs.toLocaleString('es-VE', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-    const totalUsd = `$ ${budgetUsd.toLocaleString('es-VE', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })}`;
+  const handleCartPress = useCallback(
+    (cartId: string) => {
+      router.push({ pathname: '/(cart)/[id]', params: { id: cartId } });
+    },
+    [router]
+  );
 
-    return (
-      <FadeIn key={cart.id} delay={index * 70} distance={12}>
-        <HistoryCard
-          storeName={cart.supermarketName}
-          date={formatDate(cart.createdAt)}
-          icon={getCartIcon(cart.id)}
-          iconColor={theme.colors[colorKey]}
-          status={getStatus(cart.isActive)}
-          totalBs={totalBs}
-          totalUsd={totalUsd}
-          hasBudget={cart.hasBudget}
-          budgetUsage={usage}
-          exceeded={exceeded}
-          onPress={() => router.push({ pathname: '/(cart)/[id]', params: { id: cart.id } })}
-        />
-      </FadeIn>
-    );
-  };
+  const renderCart: ListRenderItem<ApiCartResponse> = useCallback(
+    ({ item: cart, index }) => {
+      const { usage, exceeded } = calcBudgetUsage(cart);
+      const colorKey = getCartColorKey(cart.id) as keyof typeof theme.colors;
+      const spentBs = cart.totalEstimatedBs ?? 0;
+      const spentUsd = cart.totalEstimatedUsd ?? 0;
+      const totalBs = formatAmount(spentBs);
+      const totalUsd = formatUsd(spentUsd);
 
-  return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <Image source={MERKI_LOGO} style={styles.headerLogo} resizeMode="contain" />
-      </View>
-      <ScrollView
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: 140 }]}
-        showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={isLoading} onRefresh={handleRefresh} />}
-      >
+      return (
+        <FadeIn delay={index < 6 ? index * 40 : 0} distance={12}>
+          <HistoryCard
+            cartId={cart.id}
+            storeName={cart.supermarketName}
+            date={formatDate(cart.createdAt)}
+            icon={getCartIcon(cart.id)}
+            iconColor={theme.colors[colorKey]}
+            status={getStatus(cart.isActive)}
+            totalBs={totalBs}
+            totalUsd={totalUsd}
+            hasBudget={cart.hasBudget}
+            budgetUsage={usage}
+            exceeded={exceeded}
+            onPress={handleCartPress}
+          />
+        </FadeIn>
+      );
+    },
+    [handleCartPress]
+  );
+
+  const listData = error || (isLoading && carts.length === 0) ? [] : carts;
+
+  const listHeader = useMemo(
+    () => (
+      <View style={styles.historyList}>
         <FadeIn>
           <HeroSection
             title="Historial de Compras"
@@ -143,39 +145,71 @@ export default function HistoryTab() {
             Datos locales sin conexión
           </Text>
         )}
+      </View>
+    ),
+    [isOfflineData]
+  );
 
-        {error ? (
-          <View style={styles.emptyState}>
-            <MaterialIcons name="error-outline" size={48} color={theme.colors.coralRed} />
-            <Text
-              style={[
-                styles.emptyStateText,
-                { color: theme.colors.coralRed, marginTop: theme.spacing.md },
-              ]}
-            >
-              {error}
-            </Text>
-          </View>
-        ) : isLoading && carts.length === 0 ? (
-          <View style={styles.historyList}>
-            {[0, 1, 2].map(i => (
-              <Skeleton key={i} height={104} radius={10} />
-            ))}
-          </View>
-        ) : (
-          <>
-            {carts.length > 0 ? (
-              <View style={styles.historyList}>{carts.map(renderCart)}</View>
-            ) : null}
+  const listEmpty = useMemo(() => {
+    if (error) {
+      return (
+        <View style={styles.emptyState}>
+          <MaterialIcons name="error-outline" size={48} color={theme.colors.coralRed} />
+          <Text
+            style={[
+              styles.emptyStateText,
+              { color: theme.colors.coralRed, marginTop: theme.spacing.md },
+            ]}
+          >
+            {error}
+          </Text>
+        </View>
+      );
+    }
 
-            <FadeIn delay={300} distance={12}>
-              <EmptyCartsState
-                text={carts.length > 0 ? 'Fin del historial actual' : 'Aún no tienes carritos'}
-              />
-            </FadeIn>
-          </>
-        )}
-      </ScrollView>
+    if (isLoading) {
+      return (
+        <View style={styles.historyList}>
+          {[0, 1, 2].map(i => (
+            <Skeleton key={i} height={104} radius={10} />
+          ))}
+        </View>
+      );
+    }
+
+    return (
+      <FadeIn delay={200} distance={12}>
+        <EmptyCartsState text="Aún no tienes carritos" />
+      </FadeIn>
+    );
+  }, [error, isLoading]);
+
+  const listFooter = useMemo(() => {
+    if (error || listData.length === 0) return null;
+    return (
+      <FadeIn delay={240} distance={12}>
+        <EmptyCartsState text="Fin del historial actual" />
+      </FadeIn>
+    );
+  }, [error, listData.length]);
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <Image source={MERKI_LOGO} style={styles.headerLogo} contentFit="contain" />
+      </View>
+      <FlatList
+        data={listData}
+        renderItem={renderCart}
+        keyExtractor={keyExtractor}
+        ItemSeparatorComponent={ItemSeparator}
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={listEmpty}
+        ListFooterComponent={listFooter}
+        contentContainerStyle={listContentStyle}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={isLoading} onRefresh={handleRefresh} />}
+      />
     </View>
   );
 }

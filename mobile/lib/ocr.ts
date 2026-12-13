@@ -60,10 +60,19 @@ async function mockScanImage(_imageUri: string): Promise<ScanResult> {
   };
 }
 
-export async function preprocessImage(
-  uri: string,
-  crop?: { originX: number; originY: number; width: number; height: number }
-): Promise<string> {
+export interface CropRect {
+  originX: number;
+  originY: number;
+  width: number;
+  height: number;
+}
+
+export interface ScanImageOptions {
+  crop?: CropRect;
+  skipPreprocess?: boolean;
+}
+
+export async function preprocessImage(uri: string, crop?: CropRect): Promise<string> {
   try {
     const actions: Action[] = [];
     if (crop) actions.push({ crop });
@@ -89,13 +98,15 @@ export async function rotateImage(
   return { uri: result.uri, width: result.width, height: result.height };
 }
 
-export async function scanImage(imageUri: string): Promise<ScanResult> {
+export async function scanImage(imageUri: string, options?: ScanImageOptions): Promise<ScanResult> {
   const fileInfo = await FileSystem.getInfoAsync(imageUri);
   if (!fileInfo.exists) {
     return noRecognitionResult('No se pudo encontrar la imagen. Intenta nuevamente.');
   }
 
-  const enhancedUri = await preprocessImage(imageUri);
+  const enhancedUri = options?.skipPreprocess
+    ? imageUri
+    : await preprocessImage(imageUri, options?.crop);
 
   const recognizer = await loadMLKit();
   let text: string;

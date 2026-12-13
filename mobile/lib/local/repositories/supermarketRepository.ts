@@ -15,11 +15,12 @@ export interface LocalSupermarket {
 const SUPERMARKET_COLUMNS = `id, name, is_custom AS isCustom, image_url AS imageUrl, user_id AS userId, created_at AS createdAt, updated_at AS updatedAt, deleted_at AS deletedAt`;
 
 export const supermarketRepository = {
-  async getAll(): Promise<LocalSupermarket[]> {
+  async getAll(userId?: string): Promise<LocalSupermarket[]> {
     const database = await getDb();
-    const rows = await database.getAllAsync<LocalSupermarket>(
-      `SELECT ${SUPERMARKET_COLUMNS} FROM supermarkets WHERE deleted_at IS NULL ORDER BY is_custom ASC, name ASC`
-    );
+    const query = userId
+      ? `SELECT ${SUPERMARKET_COLUMNS} FROM supermarkets WHERE deleted_at IS NULL AND (user_id IS NULL OR user_id = ?) ORDER BY is_custom ASC, name ASC`
+      : `SELECT ${SUPERMARKET_COLUMNS} FROM supermarkets WHERE deleted_at IS NULL AND user_id IS NULL ORDER BY is_custom ASC, name ASC`;
+    const rows = await database.getAllAsync<LocalSupermarket>(query, userId ? [userId] : []);
     return rows.map(r => ({
       ...r,
       isCustom: Boolean(r.isCustom),
@@ -112,11 +113,29 @@ export const supermarketRepository = {
   },
 
   async replaceId(oldId: string, newId: string): Promise<void> {
+    if (oldId === newId) return;
     const database = await getDb();
-    await database.runAsync('UPDATE carts SET supermarket_id = ? WHERE supermarket_id = ?', [
-      newId,
-      oldId,
-    ]);
-    await database.runAsync('DELETE FROM supermarkets WHERE id = ?', [oldId]);
+    const now = new Date().toISOString();
+    await database.withTransactionAsync(async () => {
+      await database.runAsync('UPDATE carts SET supermarket_id = ? WHERE supermarket_id = ?', [
+        newId,
+        oldId,
+      ]);
+
+      const existingNew = await database.getFirstAsync<{ id: string }>(
+        'SELECT id FROM supermarkets WHERE id = ?',
+        [newId]
+      );
+
+      if (existingNew) {
+        await database.runAsync('DELETE FROM supermarkets WHERE id = ?', [oldId]);
+      } else {
+        await database.runAsync('UPDATE supermarkets SET id = ?, updated_at = ? WHERE id = ?', [
+          newId,
+          now,
+          oldId,
+        ]);
+      }
+    });
   },
 };

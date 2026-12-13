@@ -3,7 +3,7 @@ import { View, Text, Pressable, StyleSheet, Platform, type LayoutChangeEvent } f
 import Animated from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { CameraView, Camera } from 'expo-camera';
-import { useAppTheme } from '../../styles/theme';
+import { theme } from '../../styles/theme';
 import { createScanStyles } from '../../styles/scanStyles';
 import { TopAppBar } from '../../components/shared/TopAppBar';
 import { ProductScanResultModal } from '../../components/shared/ProductScanResultModal';
@@ -22,6 +22,7 @@ import { safeGetItem, safeSetItem } from '../../utils/storage';
 import { MaterialIcons } from '@expo/vector-icons';
 
 const SCAN_COUNT_KEY = '@merki/scan_count';
+const styles = createScanStyles(theme);
 
 // Clamps a crop rectangle to the photo bounds.
 function clampCrop(
@@ -41,8 +42,6 @@ function clampCrop(
 
 export default function ScanScreen() {
   const router = useRouter();
-  const theme = useAppTheme();
-  const styles = createScanStyles(theme);
   const { activeCartId, carts, addProductToCart } = useCartStore();
   const { user } = useAuth();
   const { rate: exchangeRate } = useBCV();
@@ -165,19 +164,21 @@ export default function ScanScreen() {
         const width = Math.round(scanW / previewScale);
         const height = Math.round(scanH / previewScale);
 
-        console.log('[SCAN] crop', {
-          photoW,
-          photoH,
-          cam: { camW, camH },
-          scan: { relX, relY, scanW, scanH },
-          previewScale,
-          gapX,
-          gapY,
-          originX,
-          originY,
-          width,
-          height,
-        });
+        if (__DEV__) {
+          console.log('[SCAN] crop', {
+            photoW,
+            photoH,
+            cam: { camW, camH },
+            scan: { relX, relY, scanW, scanH },
+            previewScale,
+            gapX,
+            gapY,
+            originX,
+            originY,
+            width,
+            height,
+          });
+        }
 
         // Clamp to the photo bounds so we never read outside the image.
         const {
@@ -196,11 +197,13 @@ export default function ScanScreen() {
       } else {
         // Never fall back to the full image: that would read text outside the
         // scan rectangle. Use a center crop instead.
-        console.warn('[SCAN] layout not ready (center crop)', {
-          camLayout,
-          middleRowLayout,
-          scanLayout,
-        });
+        if (__DEV__) {
+          console.warn('[SCAN] layout not ready (center crop)', {
+            camLayout,
+            middleRowLayout,
+            scanLayout,
+          });
+        }
         const w = Math.round(photo.width * 0.6);
         const h = Math.round(photo.height * 0.6);
         const ox = Math.max(0, Math.round((photo.width - w) / 2));
@@ -213,7 +216,7 @@ export default function ScanScreen() {
         });
       }
 
-      const result = await scanImage(processedUri);
+      const result = await scanImage(processedUri, { skipPreprocess: true });
 
       if (result.warning || !result.productName || !result.price || result.price === 0) {
         setShowNoRecognition(true);
@@ -228,7 +231,9 @@ export default function ScanScreen() {
         });
       }
     } catch (error) {
-      console.error('OCR scanning failed:', error);
+      if (__DEV__) {
+        console.error('OCR scanning failed:', error);
+      }
       setShowNoRecognition(true);
     } finally {
       setIsScanning(false);
@@ -261,7 +266,7 @@ export default function ScanScreen() {
       setToast({ message: 'Precio inválido', isError: true });
       return;
     }
-    if (!rate && rate !== 0) {
+    if (rate <= 0) {
       setToast({
         message: 'Tasa de cambio no disponible. Se usará 0 como referencia.',
         isError: false,
@@ -377,7 +382,7 @@ export default function ScanScreen() {
   if (hasPermission === null) {
     return (
       <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <Text style={{ color: '#fff' }}>Solicitando permiso de cámara...</Text>
+        <Text style={{ color: theme.colors.white }}>Solicitando permiso de cámara...</Text>
       </View>
     );
   }
@@ -385,7 +390,7 @@ export default function ScanScreen() {
   if (hasPermission === false) {
     return (
       <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <Text style={{ color: '#fff' }}>Sin acceso a la cámara</Text>
+        <Text style={{ color: theme.colors.white }}>Sin acceso a la cámara</Text>
         <Pressable onPress={() => router.back()}>
           <Text style={{ color: theme.colors.emberOrange, marginTop: 16 }}>Volver</Text>
         </Pressable>
@@ -452,7 +457,7 @@ export default function ScanScreen() {
           onPress={startScanning}
           disabled={isScanning}
         >
-          <MaterialIcons name="photo-camera" size={40} color="#fff" />
+          <MaterialIcons name="photo-camera" size={40} color={theme.colors.white} />
         </Pressable>
 
         <Pressable
@@ -464,7 +469,7 @@ export default function ScanScreen() {
           onPress={toggleCameraType}
           disabled={isScanning}
         >
-          <MaterialIcons name="flip-camera-ios" size={28} color="#fff" />
+          <MaterialIcons name="flip-camera-ios" size={28} color={theme.colors.white} />
         </Pressable>
       </View>
 

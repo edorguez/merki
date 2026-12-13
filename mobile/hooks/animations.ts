@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import {
   useSharedValue,
@@ -15,37 +15,72 @@ import {
 
 const EASE_OUT = Easing.out(Easing.cubic);
 
+let reducedMotion = false;
+let reducedMotionInitialized = false;
+const reducedMotionListeners = new Set<() => void>();
+
+function initReducedMotionStore(): void {
+  if (reducedMotionInitialized) return;
+  reducedMotionInitialized = true;
+
+  AccessibilityInfo.isReduceMotionEnabled()
+    .then(enabled => {
+      if (reducedMotion !== enabled) {
+        reducedMotion = enabled;
+        reducedMotionListeners.forEach(listener => listener());
+      }
+    })
+    .catch(() => {});
+
+  AccessibilityInfo.addEventListener('reduceMotionChanged', enabled => {
+    if (reducedMotion !== enabled) {
+      reducedMotion = enabled;
+      reducedMotionListeners.forEach(listener => listener());
+    }
+  });
+}
+
+function subscribeReducedMotion(listener: () => void): () => void {
+  initReducedMotionStore();
+  reducedMotionListeners.add(listener);
+  return () => {
+    reducedMotionListeners.delete(listener);
+  };
+}
+
+const getReducedMotionSnapshot = () => reducedMotion;
+const getReducedMotionServerSnapshot = () => false;
+
 export function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    let mounted = true;
-    AccessibilityInfo.isReduceMotionEnabled().then(enabled => {
-      if (mounted) setReduced(enabled);
-    });
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', enabled => {
-      if (mounted) setReduced(enabled);
-    });
-    return () => {
-      mounted = false;
-      sub.remove();
-    };
-  }, []);
-  return reduced;
+  return useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    getReducedMotionServerSnapshot
+  );
 }
 
 export function useFadeSlideIn(opts?: { delay?: number; distance?: number; duration?: number }) {
   const { delay = 0, distance = 16, duration = 400 } = opts ?? {};
   const reduced = usePrefersReducedMotion();
-  const progress = useSharedValue(0);
+  const progress = useSharedValue(reduced ? 1 : 0);
+  const hasAnimatedRef = useRef(false);
 
   useEffect(() => {
     if (reduced) {
+      hasAnimatedRef.current = true;
+      cancelAnimation(progress);
       progress.set(1);
       return;
     }
+    if (hasAnimatedRef.current) return;
+    hasAnimatedRef.current = true;
     progress.set(0);
     progress.set(withDelay(delay, withTiming(1, { duration, easing: EASE_OUT })));
   }, [delay, duration, reduced, progress]);
+
+  useEffect(() => {
+    return () => cancelAnimation(progress);
+  }, [progress]);
 
   const animatedStyle = useAnimatedStyle(() => {
     const t = progress.get();
@@ -61,16 +96,25 @@ export function useFadeSlideIn(opts?: { delay?: number; distance?: number; durat
 export function useScaleIn(opts?: { delay?: number; from?: number }) {
   const { delay = 0, from = 0.5 } = opts ?? {};
   const reduced = usePrefersReducedMotion();
-  const progress = useSharedValue(0);
+  const progress = useSharedValue(reduced ? 1 : 0);
+  const hasAnimatedRef = useRef(false);
 
   useEffect(() => {
     if (reduced) {
+      hasAnimatedRef.current = true;
+      cancelAnimation(progress);
       progress.set(1);
       return;
     }
+    if (hasAnimatedRef.current) return;
+    hasAnimatedRef.current = true;
     progress.set(0);
     progress.set(withDelay(delay, withSpring(1, { damping: 12, stiffness: 180, mass: 0.9 })));
   }, [delay, reduced, progress]);
+
+  useEffect(() => {
+    return () => cancelAnimation(progress);
+  }, [progress]);
 
   const animatedStyle = useAnimatedStyle(() => {
     const t = progress.get();
@@ -149,11 +193,14 @@ export function useFloat(opts?: { distance?: number; duration?: number }) {
   return animatedStyle;
 }
 
+const COUNT_UP_FRAME_INTERVAL_MS = 34; // ~29fps to avoid excessive re-renders
+
 function formatAmount(value: number, decimals: number): string {
-  const fixed = Math.abs(value).toFixed(decimals);
+  const safeValue = Math.abs(value) < Math.pow(10, -decimals) / 2 ? 0 : value;
+  const fixed = Math.abs(safeValue).toFixed(decimals);
   const [intPart, decPart] = fixed.split('.');
   const withDots = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  const sign = value < 0 ? '-' : '';
+  const sign = safeValue < 0 ? '-' : '';
   return decimals > 0 ? `${sign}${withDots},${decPart}` : `${sign}${withDots}`;
 }
 
@@ -166,21 +213,49 @@ export function useCountUp(opts: {
 }): string {
   const { value, decimals = 2, prefix = '', suffix = '', duration = 750 } = opts;
   const reduced = usePrefersReducedMotion();
-  const [display, setDisplay] = useState(() => formatAmount(value, decimals));
+  const prevValueRef = useRef(value);
+  const lastFormattedRef = useRef(formatAmount(value, decimals));
+  const [display, setDisplay] = useState(() => lastFormattedRef.current);
 
   useEffect(() => {
-    if (reduced) {
-      setDisplay(formatAmount(value, decimals));
+    const targetFormatted = formatAmount(value, decimals);
+    const from = prevValueRef.current;
+
+    if (reduced || duration <= 0 || from === value) {
+      prevValueRef.current = value;
+      if (lastFormattedRef.current !== targetFormatted) {
+        lastFormattedRef.current = targetFormatted;
+        setDisplay(targetFormatted);
+      }
       return;
     }
+
     let raf = 0;
     const start = performance.now();
+    let lastEmit = 0;
+
     const tick = (now: number) => {
       const t = Math.min((now - start) / duration, 1);
       const eased = 1 - Math.pow(1 - t, 3);
-      setDisplay(formatAmount(value * eased, decimals));
-      if (t < 1) raf = requestAnimationFrame(tick);
+      const current = from + (value - from) * eased;
+      prevValueRef.current = current;
+
+      if (t >= 1 || now - lastEmit >= COUNT_UP_FRAME_INTERVAL_MS) {
+        lastEmit = now;
+        const formatted = t >= 1 ? targetFormatted : formatAmount(current, decimals);
+        if (formatted !== lastFormattedRef.current) {
+          lastFormattedRef.current = formatted;
+          setDisplay(formatted);
+        }
+      }
+
+      if (t < 1) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        prevValueRef.current = value;
+      }
     };
+
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [value, decimals, duration, reduced]);

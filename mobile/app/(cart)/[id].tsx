@@ -1,7 +1,7 @@
-import { View, Text, ScrollView, Pressable } from 'react-native';
+import { View, Text, FlatList, Pressable, type ListRenderItem } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCartStore, type Cart, type CartProduct } from '../../store/cartStore';
-import { useAppTheme } from '../../styles/theme';
+import { theme } from '../../styles/theme';
 import { createCartDetailStyles } from '../../styles/cartDetailStyles';
 import { ProductCard } from '../../components/cart/ProductCard';
 import { BudgetSummary } from '../../components/cart/BudgetSummary';
@@ -14,7 +14,7 @@ import { Skeleton } from '../../components/shared/Skeleton';
 import { Toast } from '../../components/shared/Toast';
 import { ProductForm } from '../../components/cart/ProductForm';
 import { Button } from '../../components/Button';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
 import {
   getCartDetail,
@@ -29,12 +29,17 @@ import { useInterstitialAd } from '../../components/ads/useInterstitialAd';
 import { AdBanner } from '../../components/ads/AdBanner';
 import type { ApiCartDetailResponse } from '../../types';
 
+const styles = createCartDetailStyles(theme);
+const productKeyExtractor = (item: CartProduct) => item.localId ?? item.id;
+const productSeparatorStyle = { height: theme.spacing.xxs };
+const ProductSeparator = () => <View style={productSeparatorStyle} />;
+
 export default function CartDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const theme = useAppTheme();
   const {
     carts,
+    resolveCartId,
     addCart,
     addProductToCart,
     setActiveCart,
@@ -55,25 +60,34 @@ export default function CartDetailScreen() {
   const [editingProduct, setEditingProduct] = useState<CartProduct | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
+  const resolvedId = id ? resolveCartId(id) : '';
+  const cart = carts.find((c: Cart) => c.id === resolvedId || c.id === id || c.localId === id);
+
   useEffect(() => {
-    setActiveCart(id);
-  }, [id, setActiveCart]);
+    if (cart?.id) {
+      setActiveCart(cart.id);
+    } else if (resolvedId) {
+      setActiveCart(resolvedId);
+    }
+  }, [cart?.id, resolvedId, setActiveCart]);
 
   useEffect(() => {
     if (!id || !user?.id) return;
 
-    const exists = carts.some(c => c.id === id);
+    const exists = carts.some(c => c.id === resolvedId || c.id === id || c.localId === id);
     if (!exists) {
       setIsLoadingFromApi(true);
-      getCartDetail(id, user.id)
+      getCartDetail(resolvedId || id, user.id)
         .then((apiCart: ApiCartDetailResponse) => {
           addCart({
             id: apiCart.id,
+            localId: apiCart.id.startsWith('local_') ? apiCart.id : undefined,
             name: apiCart.supermarketName,
             supermarket: apiCart.supermarketName,
             supermarketId: apiCart.supermarketId,
             products: apiCart.products.map(product => ({
               id: product.id,
+              localId: product.id.startsWith('local_') ? product.id : undefined,
               productId: product.productId,
               name: product.name,
               priceBs: product.priceBs,
@@ -92,7 +106,7 @@ export default function CartDetailScreen() {
         .catch(() => {})
         .finally(() => setIsLoadingFromApi(false));
     }
-  }, [id, user?.id, addCart, carts]);
+  }, [id, resolvedId, user?.id, addCart, carts]);
 
   const handleScanPress = () => {
     router.push('/(cart)/scan');
@@ -112,9 +126,10 @@ export default function CartDetailScreen() {
 
     setIsSubmitting(true);
     try {
+      const liveCartId = useCartStore.getState().resolveCartId(cart.id);
       const result = await addCartProduct(
         {
-          cartId: cart.id,
+          cartId: liveCartId,
           supermarketId: cart.supermarketId,
           name: product.name,
           priceUsd: product.priceUsd,
@@ -126,8 +141,9 @@ export default function CartDetailScreen() {
         user.id
       );
 
-      addProductToCart(cart.id, {
+      addProductToCart(liveCartId, {
         id: result.id,
+        localId: result.id.startsWith('local_') ? result.id : undefined,
         productId: result.productId,
         name: result.name,
         priceBs: result.priceBs,
@@ -143,6 +159,52 @@ export default function CartDetailScreen() {
     }
   };
 
+  const cartRef = useRef<Cart | null>(null);
+  const userRef = useRef(user);
+
+  const syncDebounceMapRef = useRef<
+    Map<string, { timer: ReturnType<typeof setTimeout>; flush: () => Promise<void> }>
+  >(new Map());
+
+  const cancelPendingQuantitySync = useCallback((productId: string) => {
+    const store = useCartStore.getState();
+    const resolvedProductId = store.resolveProductId(productId);
+    const productObj = cartRef.current?.products.find(
+      p =>
+        p.id === productId ||
+        p.localId === productId ||
+        p.id === resolvedProductId ||
+        p.localId === resolvedProductId
+    );
+
+    const candidateKeys = new Set<string>([productId, resolvedProductId]);
+    if (productObj?.id) candidateKeys.add(productObj.id);
+    if (productObj?.localId) candidateKeys.add(productObj.localId);
+
+    for (const key of candidateKeys) {
+      const pending = syncDebounceMapRef.current.get(key);
+      if (pending) {
+        clearTimeout(pending.timer);
+        syncDebounceMapRef.current.delete(key);
+      }
+    }
+  }, []);
+
+  const flushPendingQuantityUpdates = useCallback(async () => {
+    const entries = Array.from(syncDebounceMapRef.current.values());
+    syncDebounceMapRef.current.clear();
+    for (const entry of entries) {
+      clearTimeout(entry.timer);
+    }
+    await Promise.all(entries.map(entry => entry.flush()));
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      void flushPendingQuantityUpdates();
+    };
+  }, [flushPendingQuantityUpdates]);
+
   const handleEditProduct = async (product: {
     name: string;
     priceBs: number;
@@ -155,10 +217,18 @@ export default function CartDetailScreen() {
 
     setIsSubmitting(true);
     try {
+      const store = useCartStore.getState();
+      const liveCartId = store.resolveCartId(cart.id);
+      const productKey = editingProduct.localId ?? editingProduct.id;
+      const liveProductId = store.resolveProductId(productKey);
+      cancelPendingQuantitySync(productKey);
+      if (editingProduct.id !== productKey) {
+        cancelPendingQuantitySync(editingProduct.id);
+      }
       const result = await updateCartProduct(
-        editingProduct.id,
+        liveProductId,
         {
-          cartId: cart.id,
+          cartId: liveCartId,
           name: product.name,
           priceUsd: product.priceUsd,
           priceBs: product.priceBs,
@@ -168,7 +238,7 @@ export default function CartDetailScreen() {
         user.id
       );
 
-      updateProduct(cart.id, editingProduct.id, {
+      updateProduct(liveCartId, liveProductId, {
         name: result.name,
         priceBs: result.priceBs,
         priceUsd: result.priceUsd,
@@ -185,48 +255,114 @@ export default function CartDetailScreen() {
     }
   };
 
-  const cartRef = useRef<Cart | null>(null);
-  const userRef = useRef(user);
+  const handleQuantityChange = useCallback(
+    (productId: string, newQuantity: number) => {
+      const c = cartRef.current;
+      const u = userRef.current;
+      if (!c || !u) return;
 
-  const syncDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+      updateProductQuantity(c.id, productId, newQuantity);
 
-  const handleQuantityChange = useCallback((productId: string, newQuantity: number) => {
-    const c = cartRef.current;
-    const u = userRef.current;
-    if (!c || !u) return;
+      const productObj = c.products.find(p => p.id === productId || p.localId === productId);
+      const debounceKey = productObj?.localId ?? productId;
+      const initialCartKey = c.localId ?? c.id;
+      const initialProductKey = productObj?.localId ?? productId;
 
-    updateProductQuantity(c.id, productId, newQuantity);
-
-    if (syncDebounceRef.current) clearTimeout(syncDebounceRef.current);
-    syncDebounceRef.current = setTimeout(async () => {
-      try {
-        await updateCartProductQuantity(
-          productId,
-          { cartProductId: productId, cartId: c.id, quantity: newQuantity },
-          u.id
-        );
-      } catch {
-        // silent — already committed locally
+      const existing = syncDebounceMapRef.current.get(debounceKey);
+      if (existing) {
+        clearTimeout(existing.timer);
       }
-    }, 800);
-  }, []);
+
+      const flush = async () => {
+        syncDebounceMapRef.current.delete(debounceKey);
+        const store = useCartStore.getState();
+        const liveCartId = store.resolveCartId(initialCartKey);
+        const liveProductId = store.resolveProductId(initialProductKey);
+        const liveUserId = userRef.current?.id;
+        if (!liveUserId) return;
+
+        try {
+          await updateCartProductQuantity(
+            liveProductId,
+            { cartProductId: liveProductId, cartId: liveCartId, quantity: newQuantity },
+            liveUserId
+          );
+        } catch {
+          // silent — already committed locally
+        }
+      };
+
+      const timer = setTimeout(() => {
+        void flush();
+      }, 800);
+
+      syncDebounceMapRef.current.set(debounceKey, { timer, flush });
+    },
+    [updateProductQuantity]
+  );
 
   const handleMenuPress = useCallback((productId: string) => {
-    const product = cartRef.current?.products.find(p => p.id === productId) ?? null;
+    const product =
+      cartRef.current?.products.find(p => p.id === productId || p.localId === productId) ?? null;
     setSelectedProduct(product);
     setShowActionSheet(true);
   }, []);
 
-  const cart = carts.find((c: Cart) => c.id === id);
   cartRef.current = cart ?? null;
   userRef.current = user;
-  console.log('[cart-detail] render', {
-    id,
-    found: !!cart,
-    totalBs: cart?.totalBs,
-    productCount: cart?.products.length,
-    storeCartCount: carts.length,
-  });
+
+  const cartId = cart?.id ?? '';
+
+  const renderProduct: ListRenderItem<CartProduct> = useCallback(
+    ({ item: product, index }) => (
+      <FadeIn delay={index < 6 ? index * 40 : 0} distance={12}>
+        <ProductCard
+          id={product.id}
+          name={product.name}
+          priceBs={product.priceBs}
+          priceUsd={product.priceUsd}
+          quantity={product.quantity}
+          productImageUrl={product.productImageUrl}
+          cartId={cartId}
+          onMenuPress={handleMenuPress}
+          onQuantityChange={handleQuantityChange}
+        />
+      </FadeIn>
+    ),
+    [cartId, handleMenuPress, handleQuantityChange]
+  );
+
+  const listHeader = useMemo(
+    () => <Text style={styles.sectionHeader}>Productos en Carrito</Text>,
+    []
+  );
+
+  const listEmpty = useMemo(
+    () => (
+      <View style={styles.emptyState}>
+        <View style={{ width: 96, height: 96 }}>
+          <View
+            style={{
+              width: '100%',
+              height: '100%',
+              backgroundColor: theme.colors.outline + '20',
+              borderRadius: theme.borderRadius.md,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <MaterialIcons
+              name="shopping-bag"
+              size={theme.iconSize.xxxl}
+              color={theme.colors.outline}
+            />
+          </View>
+        </View>
+        <Text style={styles.emptyStateText}>Sin productos</Text>
+      </View>
+    ),
+    []
+  );
 
   if (!cart) {
     if (isLoadingFromApi) {
@@ -256,7 +392,7 @@ export default function CartDetailScreen() {
           alignItems: 'center',
         }}
       >
-        <Text>Cart not found</Text>
+        <Text>Carrito no encontrado</Text>
       </View>
     );
   }
@@ -266,8 +402,6 @@ export default function CartDetailScreen() {
   const budgetBs = cart.budgetBs;
   const budgetUsd = cart.budgetUsd;
   const hasBudget = cart.hasBudget;
-
-  const styles = createCartDetailStyles(theme);
 
   return (
     <View style={styles.container}>
@@ -291,54 +425,17 @@ export default function CartDetailScreen() {
 
       <AdBanner screen="cart-detail" />
 
-      <ScrollView
+      <FlatList
+        data={cart.products}
+        renderItem={renderProduct}
+        keyExtractor={productKeyExtractor}
+        ItemSeparatorComponent={ProductSeparator}
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={listEmpty}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
-      >
-        <Text style={styles.sectionHeader}>Productos en Carrito</Text>
-        <View style={styles.productList}>
-          {cart.products.length > 0 ? (
-            cart.products.map((product: CartProduct, index: number) => (
-              <FadeIn key={product.id} delay={index * 50} distance={12}>
-                <ProductCard
-                  id={product.id}
-                  name={product.name}
-                  priceBs={product.priceBs}
-                  priceUsd={product.priceUsd}
-                  quantity={product.quantity}
-                  productImageUrl={product.productImageUrl}
-                  cartId={cart.id}
-                  onMenuPress={handleMenuPress}
-                  onQuantityChange={handleQuantityChange}
-                />
-              </FadeIn>
-            ))
-          ) : (
-            <View style={styles.emptyState}>
-              <View style={{ width: 96, height: 96 }}>
-                <View
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    backgroundColor: theme.colors.outline + '20',
-                    borderRadius: theme.borderRadius.md,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <MaterialIcons
-                    name="shopping-bag"
-                    size={theme.iconSize.xxxl}
-                    color={theme.colors.outline}
-                  />
-                </View>
-              </View>
-              <Text style={styles.emptyStateText}>Sin productos</Text>
-            </View>
-          )}
-        </View>
-      </ScrollView>
+      />
 
       <View style={styles.buttonBarContainer}>
         <View style={styles.buttonBar}>
@@ -437,8 +534,16 @@ export default function CartDetailScreen() {
               if (!selectedProduct || !cart || !user?.id) return;
               setIsSubmitting(true);
               try {
-                await deleteCartProduct(selectedProduct.id, user.id);
-                removeProductFromCart(cart.id, selectedProduct.id);
+                const store = useCartStore.getState();
+                const liveCartId = store.resolveCartId(cart.id);
+                const productKey = selectedProduct.localId ?? selectedProduct.id;
+                const liveProductId = store.resolveProductId(productKey);
+                cancelPendingQuantitySync(productKey);
+                if (selectedProduct.id !== productKey) {
+                  cancelPendingQuantitySync(selectedProduct.id);
+                }
+                await deleteCartProduct(liveProductId, user.id);
+                removeProductFromCart(liveCartId, liveProductId);
                 setShowActionSheet(false);
                 setSelectedProduct(null);
               } catch (err) {
@@ -463,8 +568,10 @@ export default function CartDetailScreen() {
               if (!cart || !user?.id) return;
               setIsSubmitting(true);
               try {
-                await checkoutCart(cart.id, user.id);
-                completeCart(cart.id);
+                await flushPendingQuantityUpdates();
+                const liveCartId = useCartStore.getState().resolveCartId(cart.id);
+                await checkoutCart(liveCartId, user.id);
+                completeCart(liveCartId);
                 setShowCompleteCartSheet(false);
                 await showInterstitialAd();
                 router.push('/(cart)/checkout-success');

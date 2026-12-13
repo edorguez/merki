@@ -57,7 +57,7 @@ const stylesheet = StyleSheet.create(theme => {
       borderWidth: 1,
       borderColor: theme.colors.stoneSurface,
       marginTop: 4,
-      shadowColor: '#000',
+      shadowColor: theme.colors.black,
       shadowOffset: { width: 0, height: 2 },
       shadowOpacity: 0.15,
       shadowRadius: 6,

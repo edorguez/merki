@@ -1,5 +1,8 @@
 name: Mobile CI
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main, develop]
@@ -24,13 +27,13 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "npm"
           cache-dependency-path: mobile/package-lock.json
 
       - name: Install dependencies
         working-directory: ./mobile
-        run: npm ci
+        run: npm ci --legacy-peer-deps
 
       - name: TypeScript type check
         working-directory: ./mobile
@@ -39,6 +42,10 @@ jobs:
       - name: Run ESLint
         working-directory: ./mobile
         run: npx eslint . --ext .js,.jsx,.ts,.tsx
+
+      - name: Run unit tests
+        working-directory: ./mobile
+        run: npm test
 
   build-check:
     name: Build Check
@@ -52,13 +59,13 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "npm"
           cache-dependency-path: mobile/package-lock.json
 
       - name: Install dependencies
         working-directory: ./mobile
-        run: npm ci
+        run: npm ci --legacy-peer-deps
 
       - name: Configure Metro for web export
         working-directory: ./mobile

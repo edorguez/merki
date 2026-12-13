@@ -13,6 +13,7 @@ import { getAllSupermarkets } from '../../services/supermarketService';
 import { createCart } from '../../services/cartService';
 
 import { validateName, sanitizeName } from '../../utils/validation';
+import { roundCurrency } from '../../utils/priceUtils';
 import { useBCV } from '../../store/bcvStore';
 import type { SupermarketOption } from '../../services/supermarketService';
 
@@ -45,6 +46,14 @@ export function CreateCartSection({ userId, onCartCreated }: CreateCartSectionPr
   const trackAnim = useRef(new Animated.Value(1)).current;
 
   const resetOnFocusRef = useRef(false);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const resetForm = useCallback(() => {
     setWithBudget(true);
@@ -157,7 +166,7 @@ export function CreateCartSection({ userId, onCartCreated }: CreateCartSectionPr
   const handleBsBudgetChange = useCallback(
     (value: number | null) => {
       setBudgetBs(value);
-      setBudgetUsd(value != null && exchangeRate > 0 ? value / exchangeRate : null);
+      setBudgetUsd(value != null && exchangeRate > 0 ? roundCurrency(value / exchangeRate) : null);
       setFieldErrors(prev => {
         if (!prev.budgetBs) return prev;
         const next = { ...prev };
@@ -171,7 +180,7 @@ export function CreateCartSection({ userId, onCartCreated }: CreateCartSectionPr
   const handleUsdBudgetChange = useCallback(
     (value: number | null) => {
       setBudgetUsd(value);
-      setBudgetBs(value != null && exchangeRate > 0 ? value * exchangeRate : null);
+      setBudgetBs(value != null && exchangeRate > 0 ? roundCurrency(value * exchangeRate) : null);
       setFieldErrors(prev => {
         if (!prev.budgetUsd) return prev;
         const next = { ...prev };
@@ -241,11 +250,13 @@ export function CreateCartSection({ userId, onCartCreated }: CreateCartSectionPr
     let finalUsd = usdAmount;
 
     if (hasBudget) {
-      if (bsEditable && finalBs > 0 && finalUsd <= 0) {
-        finalUsd = finalBs / exchangeRate;
-      } else if (!bsEditable && finalUsd > 0 && finalBs <= 0) {
-        finalBs = finalUsd * exchangeRate;
+      if (bsEditable && finalBs > 0 && finalUsd <= 0 && exchangeRate > 0) {
+        finalUsd = roundCurrency(finalBs / exchangeRate);
+      } else if (!bsEditable && finalUsd > 0 && finalBs <= 0 && exchangeRate > 0) {
+        finalBs = roundCurrency(finalUsd * exchangeRate);
       }
+      finalBs = roundCurrency(finalBs);
+      finalUsd = roundCurrency(finalUsd);
     }
 
     setIsSubmitting(true);
@@ -266,6 +277,7 @@ export function CreateCartSection({ userId, onCartCreated }: CreateCartSectionPr
 
       addCart({
         id: result.id,
+        localId: result.id.startsWith('local_') ? result.id : undefined,
         name: cartName,
         supermarket: finalName || "Plaza's",
         supermarketId: result.supermarketId,
@@ -280,10 +292,17 @@ export function CreateCartSection({ userId, onCartCreated }: CreateCartSectionPr
       resetOnFocusRef.current = true;
       onCartCreated(result.id);
 
-      const updatedMarkets = await getAllSupermarkets(userId);
-      setSupermarkets(updatedMarkets);
+      void getAllSupermarkets(userId)
+        .then(updatedMarkets => {
+          if (mountedRef.current) {
+            setSupermarkets(updatedMarkets);
+          }
+        })
+        .catch(() => {});
     } catch {
-      console.error('Error al crear el carrito');
+      if (__DEV__) {
+        console.error('Error al crear el carrito');
+      }
     } finally {
       setIsSubmitting(false);
     }

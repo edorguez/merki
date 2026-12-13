@@ -1,13 +1,13 @@
 import { View, Text, StyleSheet, Pressable, Dimensions, ScrollView, Linking } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useAppTheme } from '../../styles/theme';
+import { theme } from '../../styles/theme';
 import { Button } from '../../components/Button';
 import { useFloat, useFadeSlideIn } from '../../hooks/animations';
 import { signIn } from '../../lib/auth-client';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useState } from 'react';
 import * as Network from 'expo-network';
-import { getStoredSessionToken, clearSessionTokenCache } from '../../services/api';
+import { clearSessionTokenCache, waitForSessionToken } from '../../services/api';
 import { getWebBaseUrl } from '../../lib/env';
 import { Toast } from '../../components/shared/Toast';
 import Animated from 'react-native-reanimated';
@@ -15,21 +15,265 @@ import Animated from 'react-native-reanimated';
 const { width, height } = Dimensions.get('window');
 const isLargeScreen = height > 800;
 const isExtraLargeScreen = height > 900;
+const headerHeight = 200;
+const phoneWidth = Math.min(width * 0.5, 280);
+const phoneHeight = phoneWidth * 1.4;
+const phoneScale = isExtraLargeScreen ? 0.9 : isLargeScreen ? 0.8 : 0.7;
+const scaledPhoneWidth = phoneWidth * phoneScale;
+const scaledPhoneHeight = phoneHeight * phoneScale;
+const blobScale = isExtraLargeScreen ? 1 : isLargeScreen ? 0.9 : 0.8;
+const badgeLeft = -Math.min(40, width * 0.08);
+const badgeRight = -Math.min(50, width * 0.1);
+const headlineMarginBottom = isExtraLargeScreen ? theme.spacing.lg : theme.spacing.xl;
+const actionsGap = theme.spacing.md;
+const titleFontSize = isExtraLargeScreen
+  ? theme.typography.fontSize.xl
+  : isLargeScreen
+    ? theme.typography.fontSize.xl
+    : theme.typography.fontSize.lg;
+const titleLineHeight = titleFontSize * 1.2;
 
-async function waitForSessionToken(timeoutMs = 5000): Promise<boolean> {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    if ((await getStoredSessionToken()) !== null) {
-      return true;
-    }
-    await new Promise(resolve => setTimeout(resolve, 100));
-  }
-  return false;
-}
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: theme.colors.background,
+  },
+  backButton: {
+    padding: theme.spacing.md,
+  },
+  header: {
+    width: '100%',
+    height: headerHeight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    position: 'relative',
+    zIndex: 1,
+  },
+  blob1: {
+    position: 'absolute',
+    top: -60 * blobScale,
+    right: -60 * blobScale,
+    width: 280 * blobScale,
+    height: 280 * blobScale,
+    backgroundColor: theme.colors.emberOrange + '10',
+    borderRadius: 9999,
+    opacity: 0.5,
+  },
+  blob2: {
+    position: 'absolute',
+    top: 120 * blobScale,
+    left: -60 * blobScale,
+    width: 220 * blobScale,
+    height: 220 * blobScale,
+    backgroundColor: theme.colors.skyBlue + '10',
+    borderRadius: 9999,
+    opacity: 0.3,
+  },
+  blob3: {
+    position: 'absolute',
+    bottom: -30 * blobScale,
+    right: 30 * blobScale,
+    width: 160 * blobScale,
+    height: 160 * blobScale,
+    backgroundColor: theme.colors.meadowGreen + '10',
+    borderRadius: 9999,
+    opacity: 0.3,
+  },
+  phoneMockup: {
+    width: scaledPhoneWidth,
+    height: scaledPhoneHeight,
+    backgroundColor: theme.colors.obsidian,
+    borderRadius: theme.borderRadius.xl,
+    padding: 12,
+    transform: [{ rotate: '6deg' }],
+  },
+  phoneScreen: {
+    flex: 1,
+    backgroundColor: theme.colors.surfaceContainerLowest,
+    borderRadius: theme.borderRadius.md,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+  },
+  phoneHeader: {
+    height: 56 * phoneScale,
+    backgroundColor: theme.colors.midnight,
+    padding: 16 * phoneScale,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  phoneSignal: {
+    width: 80 * phoneScale,
+    height: 12 * phoneScale,
+    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+    borderRadius: 6 * phoneScale,
+  },
+  phoneDots: {
+    flexDirection: 'row',
+    gap: 4,
+  },
+  phoneDot: {
+    width: 8 * phoneScale,
+    height: 8 * phoneScale,
+    borderRadius: 4 * phoneScale,
+    backgroundColor: theme.colors.emberOrange,
+  },
+  phoneDotSecondary: {
+    backgroundColor: theme.colors.skyBlue,
+  },
+  phoneContent: {
+    padding: 16 * phoneScale,
+    gap: 16 * phoneScale,
+  },
+  phoneLine: {
+    height: 16,
+    backgroundColor: theme.colors.surfaceContainer,
+    borderRadius: theme.borderRadius.sm,
+    width: '75%',
+  },
+  phoneItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12 * phoneScale,
+    padding: 12 * phoneScale,
+    backgroundColor: theme.colors.surfaceContainerLow,
+    borderRadius: theme.borderRadius.sm,
+  },
+  phoneItemIcon: {
+    width: 24 * phoneScale,
+    height: 24 * phoneScale,
+    borderRadius: theme.borderRadius.sm,
+    backgroundColor: theme.colors.emberOrange + '20',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  phoneItemLine: {
+    height: 8 * phoneScale,
+    backgroundColor: theme.colors.ash + '30',
+    borderRadius: theme.borderRadius.sm,
+  },
+  phoneCart: {
+    marginTop: 32 * phoneScale,
+    width: '100%',
+    height: 48 * phoneScale,
+    backgroundColor: theme.colors.emberOrange + '10',
+    borderRadius: theme.borderRadius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  floatingBadge1: {
+    position: 'absolute',
+    left: badgeLeft,
+    top: '25%',
+    backgroundColor: 'rgba(255, 255, 255, 0.7)',
+    padding: 12 * phoneScale,
+    borderRadius: theme.borderRadius.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8 * phoneScale,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.4)',
+  },
+  floatingBadge2: {
+    position: 'absolute',
+    right: badgeRight,
+    bottom: '25%',
+    backgroundColor: 'rgba(255, 255, 255, 0.7)',
+    padding: 12 * phoneScale,
+    borderRadius: theme.borderRadius.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8 * phoneScale,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.4)',
+  },
+  badgeIcon: {
+    backgroundColor: theme.colors.midnight,
+    padding: 4 * phoneScale,
+    borderRadius: theme.borderRadius.sm,
+  },
+  badgeIconSecondary: {
+    backgroundColor: theme.colors.emberOrange,
+  },
+  badgeText: {
+    fontSize: 10 * phoneScale,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.text,
+  },
+  main: {
+    flex: 1,
+    paddingHorizontal: theme.spacing.lg,
+    paddingTop: theme.spacing.xl,
+    backgroundColor: theme.colors.surfaceContainerLowest,
+    borderTopLeftRadius: theme.borderRadius.xl,
+    borderTopRightRadius: theme.borderRadius.xl,
+  },
+  headline: {
+    alignItems: 'center',
+    marginBottom: headlineMarginBottom,
+  },
+  title: {
+    fontSize: titleFontSize,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.text,
+    lineHeight: titleLineHeight,
+    textAlign: 'center',
+    marginBottom: theme.spacing.sm,
+  },
+  titlePrimary: {
+    color: theme.colors.emberOrange,
+  },
+  subtitle: {
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.textSecondary,
+    textAlign: 'center',
+    paddingHorizontal: theme.spacing.md,
+  },
+  actions: {
+    width: '100%',
+    maxWidth: 400,
+    alignSelf: 'center',
+    gap: actionsGap,
+  },
+  divider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+    paddingVertical: theme.spacing.md,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: theme.colors.stoneSurface,
+  },
+  dividerText: {
+    fontSize: theme.typography.fontSize.xs,
+    color: theme.colors.textSecondary,
+    fontWeight: theme.typography.fontWeight.medium,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+  },
+  footer: {
+    marginTop: 'auto',
+    paddingTop: theme.spacing.xl,
+    alignItems: 'center',
+  },
+  footerText: {
+    fontSize: theme.typography.fontSize.xs,
+    color: theme.colors.ash,
+    textAlign: 'center',
+  },
+  link: {
+    textDecorationLine: 'underline',
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.emberOrange,
+  },
+});
 
 export default function LoginChoiceScreen() {
   const router = useRouter();
-  const theme = useAppTheme();
   const [isGuestLoading, setIsGuestLoading] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -45,281 +289,32 @@ export default function LoginChoiceScreen() {
       const networkState = await Network.getNetworkStateAsync();
       if (!networkState.isConnected) {
         setToast('Se necesita conexión a internet para entrar como invitado');
-        setIsGuestLoading(false);
         return;
       }
-      await signIn.anonymous();
+      const result = await signIn.anonymous();
+      if (result?.error) {
+        setToast('Error al iniciar sesión como invitado');
+        return;
+      }
       clearSessionTokenCache();
-      await waitForSessionToken();
+      const hasToken = await waitForSessionToken();
+      if (!hasToken) {
+        setToast('No se pudo verificar la sesión. Inténtalo de nuevo.');
+        return;
+      }
       router.replace('/(tabs)');
     } catch {
       setToast('Error al iniciar sesión como invitado');
+    } finally {
       setIsGuestLoading(false);
     }
   };
-
-  const headerHeight = 200;
-  const phoneWidth = Math.min(width * 0.5, 280);
-  const phoneHeight = phoneWidth * 1.4;
-  const phoneScale = isExtraLargeScreen ? 0.9 : isLargeScreen ? 0.8 : 0.7;
-  const scaledPhoneWidth = phoneWidth * phoneScale;
-  const scaledPhoneHeight = phoneHeight * phoneScale;
-  const blobScale = isExtraLargeScreen ? 1 : isLargeScreen ? 0.9 : 0.8;
-  const badgeLeft = -Math.min(40, width * 0.08);
-  const badgeRight = -Math.min(50, width * 0.1);
-  const headlineMarginBottom = isExtraLargeScreen ? theme.spacing.lg : theme.spacing.xl;
-  const actionsGap = isExtraLargeScreen ? theme.spacing.md : theme.spacing.md;
-  const titleFontSize = isExtraLargeScreen
-    ? theme.typography.fontSize.xl
-    : isLargeScreen
-      ? theme.typography.fontSize.xl
-      : theme.typography.fontSize.lg;
-  const titleLineHeight = titleFontSize * 1.2;
 
   const mockupFloat = useFloat({ distance: 10, duration: 3200 });
   const badge1Float = useFloat({ distance: 6, duration: 3600 });
   const badge2Float = useFloat({ distance: 6, duration: 3000 });
   const headlineEnter = useFadeSlideIn({ delay: 150, distance: 16 });
   const actionsEnter = useFadeSlideIn({ delay: 280, distance: 16 });
-
-  const styles = StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: theme.colors.background,
-    },
-    backButton: {
-      padding: theme.spacing.md,
-    },
-    header: {
-      width: '100%',
-      height: headerHeight,
-      alignItems: 'center',
-      justifyContent: 'center',
-      overflow: 'hidden',
-      position: 'relative',
-      zIndex: 1,
-    },
-    blob1: {
-      position: 'absolute',
-      top: -60 * blobScale,
-      right: -60 * blobScale,
-      width: 280 * blobScale,
-      height: 280 * blobScale,
-      backgroundColor: theme.colors.emberOrange + '10',
-      borderRadius: 9999,
-      opacity: 0.5,
-    },
-    blob2: {
-      position: 'absolute',
-      top: 120 * blobScale,
-      left: -60 * blobScale,
-      width: 220 * blobScale,
-      height: 220 * blobScale,
-      backgroundColor: theme.colors.skyBlue + '10',
-      borderRadius: 9999,
-      opacity: 0.3,
-    },
-    blob3: {
-      position: 'absolute',
-      bottom: -30 * blobScale,
-      right: 30 * blobScale,
-      width: 160 * blobScale,
-      height: 160 * blobScale,
-      backgroundColor: theme.colors.meadowGreen + '10',
-      borderRadius: 9999,
-      opacity: 0.3,
-    },
-    phoneMockup: {
-      width: scaledPhoneWidth,
-      height: scaledPhoneHeight,
-      backgroundColor: theme.colors.obsidian,
-      borderRadius: theme.borderRadius.xl,
-      padding: 12,
-      transform: [{ rotate: '6deg' }],
-    },
-    phoneScreen: {
-      flex: 1,
-      backgroundColor: theme.colors.surfaceContainerLowest,
-      borderRadius: theme.borderRadius.md,
-      overflow: 'hidden',
-      borderWidth: 1,
-      borderColor: 'rgba(255, 255, 255, 0.2)',
-    },
-    phoneHeader: {
-      height: 56 * phoneScale,
-      backgroundColor: theme.colors.midnight,
-      padding: 16 * phoneScale,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    phoneSignal: {
-      width: 80 * phoneScale,
-      height: 12 * phoneScale,
-      backgroundColor: 'rgba(255, 255, 255, 0.3)',
-      borderRadius: 6 * phoneScale,
-    },
-    phoneDots: {
-      flexDirection: 'row',
-      gap: 4,
-    },
-    phoneDot: {
-      width: 8 * phoneScale,
-      height: 8 * phoneScale,
-      borderRadius: 4 * phoneScale,
-      backgroundColor: theme.colors.emberOrange,
-    },
-    phoneDotSecondary: {
-      backgroundColor: theme.colors.skyBlue,
-    },
-    phoneContent: {
-      padding: 16 * phoneScale,
-      gap: 16 * phoneScale,
-    },
-    phoneLine: {
-      height: 16,
-      backgroundColor: theme.colors.surfaceContainer,
-      borderRadius: theme.borderRadius.sm,
-      width: '75%',
-    },
-    phoneItem: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12 * phoneScale,
-      padding: 12 * phoneScale,
-      backgroundColor: theme.colors.surfaceContainerLow,
-      borderRadius: theme.borderRadius.sm,
-    },
-    phoneItemIcon: {
-      width: 24 * phoneScale,
-      height: 24 * phoneScale,
-      borderRadius: theme.borderRadius.sm,
-      backgroundColor: theme.colors.emberOrange + '20',
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    phoneItemLine: {
-      height: 8 * phoneScale,
-      backgroundColor: theme.colors.ash + '30',
-      borderRadius: theme.borderRadius.sm,
-    },
-    phoneCart: {
-      marginTop: 32 * phoneScale,
-      width: '100%',
-      height: 48 * phoneScale,
-      backgroundColor: theme.colors.emberOrange + '10',
-      borderRadius: theme.borderRadius.md,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    floatingBadge1: {
-      position: 'absolute',
-      left: badgeLeft,
-      top: '25%',
-      backgroundColor: 'rgba(255, 255, 255, 0.7)',
-      padding: 12 * phoneScale,
-      borderRadius: theme.borderRadius.sm,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8 * phoneScale,
-      borderWidth: 1,
-      borderColor: 'rgba(255, 255, 255, 0.4)',
-    },
-    floatingBadge2: {
-      position: 'absolute',
-      right: badgeRight,
-      bottom: '25%',
-      backgroundColor: 'rgba(255, 255, 255, 0.7)',
-      padding: 12 * phoneScale,
-      borderRadius: theme.borderRadius.sm,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8 * phoneScale,
-      borderWidth: 1,
-      borderColor: 'rgba(255, 255, 255, 0.4)',
-    },
-    badgeIcon: {
-      backgroundColor: theme.colors.midnight,
-      padding: 4 * phoneScale,
-      borderRadius: theme.borderRadius.sm,
-    },
-    badgeIconSecondary: {
-      backgroundColor: theme.colors.emberOrange,
-    },
-    badgeText: {
-      fontSize: 10 * phoneScale,
-      fontWeight: theme.typography.fontWeight.semibold,
-      color: theme.colors.text,
-    },
-    main: {
-      flex: 1,
-      paddingHorizontal: theme.spacing.lg,
-      paddingTop: theme.spacing.xl,
-      backgroundColor: theme.colors.surfaceContainerLowest,
-      borderTopLeftRadius: theme.borderRadius.xl,
-      borderTopRightRadius: theme.borderRadius.xl,
-    },
-    headline: {
-      alignItems: 'center',
-      marginBottom: headlineMarginBottom,
-    },
-    title: {
-      fontSize: titleFontSize,
-      fontWeight: theme.typography.fontWeight.semibold,
-      color: theme.colors.text,
-      lineHeight: titleLineHeight,
-      textAlign: 'center',
-      marginBottom: theme.spacing.sm,
-    },
-    titlePrimary: {
-      color: theme.colors.emberOrange,
-    },
-    subtitle: {
-      fontSize: theme.typography.fontSize.sm,
-      color: theme.colors.textSecondary,
-      textAlign: 'center',
-      paddingHorizontal: theme.spacing.md,
-    },
-    actions: {
-      width: '100%',
-      maxWidth: 400,
-      alignSelf: 'center',
-      gap: actionsGap,
-    },
-    divider: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: theme.spacing.md,
-      paddingVertical: theme.spacing.md,
-    },
-    dividerLine: {
-      flex: 1,
-      height: 1,
-      backgroundColor: theme.colors.stoneSurface,
-    },
-    dividerText: {
-      fontSize: theme.typography.fontSize.xs,
-      color: theme.colors.textSecondary,
-      fontWeight: theme.typography.fontWeight.medium,
-      letterSpacing: 1,
-      textTransform: 'uppercase',
-    },
-    footer: {
-      marginTop: 'auto',
-      paddingTop: theme.spacing.xl,
-      alignItems: 'center',
-    },
-    footerText: {
-      fontSize: theme.typography.fontSize.xs,
-      color: theme.colors.ash,
-      textAlign: 'center',
-    },
-    link: {
-      textDecorationLine: 'underline',
-      fontWeight: theme.typography.fontWeight.semibold,
-      color: theme.colors.emberOrange,
-    },
-  });
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.background }}>

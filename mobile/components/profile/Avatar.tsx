@@ -1,4 +1,5 @@
-import { View, Image, ViewStyle, ImageStyle } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
+import { Image, type ImageStyle } from 'expo-image';
 import { StyleSheet } from '../../styles/createStyleSheet';
 import { useAppTheme } from '../../styles/theme';
 import defaultAvatar from '../../assets/profile/user.png';
@@ -31,7 +32,7 @@ export function Avatar({ uri, size = 128 }: AvatarProps) {
       <Image
         source={uri ? { uri } : defaultAvatar}
         style={styles.image as ImageStyle}
-        resizeMode="cover"
+        contentFit="cover"
       />
     </View>
   );

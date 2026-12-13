@@ -23,7 +23,7 @@ const stylesheet = StyleSheet.create(theme => ({
     paddingVertical: theme.spacing.md,
     zIndex: 9999,
     elevation: 10,
-    shadowColor: '#000',
+    shadowColor: theme.colors.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
     shadowRadius: 4,
@@ -52,26 +52,39 @@ export function Toast({
   const theme = useAppTheme();
   const styles = stylesheet(theme);
   const opacity = useRef(new Animated.Value(0)).current;
+  const onDismissRef = useRef(onDismiss);
+  onDismissRef.current = onDismiss;
   const positionStyle = position === 'top' ? { bottom: undefined, top: 60 } : undefined;
   const bgColor = isError ? theme.colors.error : theme.colors.success;
 
   useEffect(() => {
-    if (message) {
-      Animated.sequence([
-        Animated.timing(opacity, {
-          toValue: 1,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-        Animated.delay(duration),
-        Animated.timing(opacity, {
-          toValue: 0,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-      ]).start(() => onDismiss());
-    }
-  }, [message, duration, opacity, onDismiss]);
+    if (!message) return;
+
+    opacity.setValue(0);
+    const animation = Animated.sequence([
+      Animated.timing(opacity, {
+        toValue: 1,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+      Animated.delay(duration),
+      Animated.timing(opacity, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+    ]);
+
+    animation.start(({ finished }) => {
+      if (finished) {
+        onDismissRef.current();
+      }
+    });
+
+    return () => {
+      animation.stop();
+    };
+  }, [message, duration, opacity]);
 
   if (!message) return null;
 

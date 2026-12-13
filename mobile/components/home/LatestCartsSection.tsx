@@ -30,8 +30,8 @@ export const LatestCartsSection = forwardRef<LatestCartsSectionRef, LatestCartsS
 
     const fetchCarts = useCallback(async () => {
       if (!userId) return;
-      const data = await getCarts(userId, 5);
-      setRecentCarts(data);
+      const { carts } = await getCarts(userId, 5);
+      setRecentCarts(carts);
     }, [userId]);
 
     useImperativeHandle(
@@ -48,8 +48,8 @@ export const LatestCartsSection = forwardRef<LatestCartsSectionRef, LatestCartsS
         const load = async () => {
           if (!userId) return;
           try {
-            const data = await getCarts(userId, 5);
-            if (mounted) setRecentCarts(data);
+            const { carts } = await getCarts(userId, 5);
+            if (mounted) setRecentCarts(carts);
           } catch {
             // silently fail — section won't render carts
           }

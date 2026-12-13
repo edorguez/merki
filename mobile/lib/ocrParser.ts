@@ -4,10 +4,14 @@
  * file-system concerns live in `lib/ocr.ts`.
  */
 import { convertBsToUsd, convertUsdToBs } from '../utils/formatters';
+import { roundCurrency } from '../utils/priceUtils';
 import {
+  PRICE_DECIMAL_REGEX,
+  PRICE_DECIMAL_REGEX_GLOBAL,
   detectCurrencyFromText,
   extractPriceFromText,
   guessCurrencyFromPrice,
+  parseDecimalString,
 } from '../utils/priceText';
 
 export interface ScanResult {
@@ -88,7 +92,7 @@ function isSmallPrint(block: TextBlock, threshold: number): boolean {
 
 function hasPricePatternOnly(text: string): boolean {
   const cleaned = text.replace(/\s/g, '');
-  return /^\d+[.,]\d{2}$/.test(cleaned) || /^[\d{2,6}$]/.test(cleaned);
+  return /^(?:\d{1,3}(?:[.,]\d{3})+|\d+)[.,]\d{2}$/.test(cleaned) || /^\d{2,6}$/.test(cleaned);
 }
 
 function collectProductNameLines(blocks: TextBlock[], anchorIndex: number): string[] {
@@ -139,14 +143,10 @@ function extractLenientPrice(text: string): number | null {
 // per-kg price + total). The total usually comes last, so prefer the last
 // 2-decimal number in a block over the first one.
 function extractLastPriceFromText(text: string): number | null {
-  const matches = text.match(/\d{1,3}(?:[.,]\d{3})*[.,]\d{2}/g);
+  const matches = text.match(PRICE_DECIMAL_REGEX_GLOBAL);
   if (!matches || matches.length === 0) return null;
   const last = matches[matches.length - 1];
-  const normalized = last
-    .replace(',', '.')
-    .replace(/\.(?=\d{3})/g, '')
-    .replace(/,/g, '');
-  const price = parseFloat(normalized);
+  const price = parseDecimalString(last);
   return isNaN(price) ? null : price;
 }
 
@@ -178,10 +178,10 @@ function extractLenientPriceFromText(text: string): number | null {
   if (!tokens || tokens.length === 0) return null;
   let best: number | null = null;
   for (const raw of tokens) {
-    const cleaned = normalizeOcrDigits(raw).replace(/,/g, '.');
-    const match = cleaned.match(/\d{1,3}(?:\.\d{3})*\.\d{2}(?!\d)/);
+    const cleaned = normalizeOcrDigits(raw);
+    const match = cleaned.match(PRICE_DECIMAL_REGEX);
     if (match) {
-      const price = parseFloat(match[0]);
+      const price = parseDecimalString(match[0]);
       if (!isNaN(price) && price > 0) best = price;
     }
   }
@@ -234,11 +234,7 @@ function hasRealCurrency(text: string, currency: 'BS' | 'USD' | null): boolean {
 }
 
 function parseDecimal(s: string): number {
-  const normalized = s
-    .replace(',', '.')
-    .replace(/\.(?=\d{3})/g, '')
-    .replace(/,/g, '');
-  return parseFloat(normalized);
+  return parseDecimalString(s);
 }
 
 // Labels sometimes print both prices on one line: "BS. 13.221,07/REF:21,41".
@@ -295,7 +291,7 @@ function extractRateConsistentPair(
   exchangeRate: number
 ): { bs: number; usd: number } | null {
   if (!exchangeRate || exchangeRate <= 0) return null;
-  const matches = text.match(/\d{1,3}(?:[.,]\d{3})*[.,]\d{2}(?!\d)/g);
+  const matches = text.match(PRICE_DECIMAL_REGEX_GLOBAL);
   if (!matches || matches.length < 2) return null;
 
   const values = matches.map(parseDecimal).filter(v => !isNaN(v) && v > 0);
@@ -351,7 +347,7 @@ function findProductBlockIndex(sortedBlocks: TextBlock[], globalAvgHeight: numbe
     const fontHeight = avgElementHeight(block);
     if (fontHeight <= 0) continue;
 
-    const ratio = fontHeight / globalAvgHeight;
+    const ratio = globalAvgHeight > 0 ? fontHeight / globalAvgHeight : 1;
     const score = Math.round(ratio * 1000) + Math.min(textLength, 100);
 
     if (score > productBlockScore) {
@@ -438,7 +434,7 @@ function findBestPriceBlock(
     if (fontHeight > 0 && fontHeight < smallPrintThreshold) {
       score -= 3;
     } else if (fontHeight > 0) {
-      const ratio = fontHeight / globalAvgHeight;
+      const ratio = globalAvgHeight > 0 ? fontHeight / globalAvgHeight : 1;
       // Proportional font bonus: bigger font = higher score
       score += Math.round(15 * ratio);
     }
@@ -630,6 +626,7 @@ function findLenientBlockPrice(
   sortedBlocks: TextBlock[],
   smallPrintThreshold: number
 ): PriceCandidate | null {
+  const lenientPriceRegex = /(?<!\d)(?:\d{1,3}(?:[.,]\d{3})+|\d+)[.,]\d{1,2}(?!\d)/g;
   let bestLenientIndex = -1;
   let bestLenientHeight = 0;
   for (let i = 0; i < sortedBlocks.length; i++) {
@@ -638,10 +635,10 @@ function findLenientBlockPrice(
     const t = block.text.trim();
     if (/\b\d+(?:[.,]\d+)?\s*(kg|g|gr|ml|l|lb|oz)\b/i.test(t)) continue;
     if (/\bref\.?\s*(kg|g|lb|kilo)\b/i.test(t)) continue;
-    const matches = t.match(/\d{1,3}(?:[.,]\d{1,2})/g);
+    const matches = t.match(lenientPriceRegex);
     if (!matches || matches.length === 0) continue;
     const m = matches[matches.length - 1];
-    const val = parseFloat(m.replace(',', '.'));
+    const val = parseDecimalString(m);
     if (isNaN(val) || val <= 0) continue;
     const h = avgElementHeight(block);
     if (h > bestLenientHeight) {
@@ -651,11 +648,11 @@ function findLenientBlockPrice(
   }
   if (bestLenientIndex >= 0) {
     const t = sortedBlocks[bestLenientIndex].text.trim();
-    const matches = t.match(/\d{1,3}(?:[.,]\d{1,2})/g);
+    const matches = t.match(lenientPriceRegex);
     if (matches && matches.length > 0) {
       const m = matches[matches.length - 1];
       return {
-        price: parseFloat(m.replace(',', '.')),
+        price: parseDecimalString(m),
         currency: null,
         sourceText: t,
         blockIndex: bestLenientIndex,
@@ -694,7 +691,9 @@ export function parseRecognizedText(
 
   // Compute global average font size for small-print threshold
   const globalAvgHeight =
-    sortedBlocks.reduce((sum, b) => sum + avgElementHeight(b), 0) / sortedBlocks.length;
+    sortedBlocks.length > 0
+      ? sortedBlocks.reduce((sum, b) => sum + avgElementHeight(b), 0) / sortedBlocks.length
+      : 0;
   const SMALL_PRINT_THRESHOLD = globalAvgHeight * 0.6;
 
   // Find the product name block (biggest-font natural text).
@@ -750,20 +749,21 @@ export function parseRecognizedText(
     extractBsRefPair(priceSourceText) ??
     extractRateConsistentPair(priceSourceText, exchangeRate);
   if (dualPrices) {
-    priceBs = dualPrices.bs;
-    priceUsd = dualPrices.usd;
+    priceBs = roundCurrency(dualPrices.bs);
+    priceUsd = roundCurrency(dualPrices.usd);
     // Keep the reported primary price coherent: the Bs amount is the product
     // price and the dollar amount is its reference.
-    detectedPrice = dualPrices.bs;
+    detectedPrice = priceBs;
     detectedCurrency = 'BS';
   } else if (detectedCurrency === 'BS') {
-    priceBs = detectedPrice;
-    priceUsd =
+    priceBs = roundCurrency(detectedPrice);
+    priceUsd = roundCurrency(
       findAdjacentReferencePrice(sortedBlocks, bestBlockIndex, detectedPrice, exchangeRate) ??
-      convertBsToUsd(detectedPrice, exchangeRate);
+        convertBsToUsd(detectedPrice, exchangeRate)
+    );
   } else {
-    priceUsd = detectedPrice;
-    priceBs = convertUsdToBs(detectedPrice, exchangeRate);
+    priceUsd = roundCurrency(detectedPrice);
+    priceBs = roundCurrency(convertUsdToBs(detectedPrice, exchangeRate));
   }
 
   // ── Confidence ────────────────────────────────────────────────────
@@ -787,21 +787,22 @@ export function parseRecognizedText(
 
   confidence = Math.round(Math.min(0.95, Math.max(0.3, confidence)) * 100) / 100;
 
-  // ── Debug (temporary) ─────────────────────────────────────────────
-  console.log('[OCR] blocks:');
-  sortedBlocks.forEach((b, i) => {
-    console.log(
-      `  [${i}] h=${Math.round(avgElementHeight(b) * 10) / 10} name=${i === productBlockIndex} price=${i === bestBlockIndex} text="${b.text}"`
-    );
-  });
-  console.log('[OCR] result:', {
-    productName,
-    price: detectedPrice,
-    currency: detectedCurrency,
-    priceBs,
-    priceUsd,
-    confidence,
-  });
+  if (typeof __DEV__ !== 'undefined' && __DEV__) {
+    console.log('[OCR] blocks:');
+    sortedBlocks.forEach((b, i) => {
+      console.log(
+        `  [${i}] h=${Math.round(avgElementHeight(b) * 10) / 10} name=${i === productBlockIndex} price=${i === bestBlockIndex} text="${b.text}"`
+      );
+    });
+    console.log('[OCR] result:', {
+      productName,
+      price: detectedPrice,
+      currency: detectedCurrency,
+      priceBs,
+      priceUsd,
+      confidence,
+    });
+  }
 
   return {
     productName,

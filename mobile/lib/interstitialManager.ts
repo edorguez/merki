@@ -184,3 +184,8 @@ export async function showInterstitial(): Promise<boolean> {
     return false;
   }
 }
+
+/** @internal Resets module state for deterministic unit tests. */
+export function __resetForTests(): void {
+  disposeInterstitial();
+}

@@ -1,14 +1,3 @@
-export function parseAmount(value: string): number {
-  if (!value || value.trim() === '') return 0;
-  const floatVal = parseFloat(value);
-  if (isNaN(floatVal) || floatVal < 0) return 0;
-  return floatVal;
-}
-
-export function formatInt64Amount(value: number): string {
-  return (value / 100).toFixed(2);
-}
-
 export function sanitizeName(value: string): string {
   return value.trim().replace(/\s+/g, ' ');
 }
@@ -18,15 +7,4 @@ export function validateName(value: string): string | null {
   const sanitized = sanitizeName(value);
   if (sanitized.length > 100) return 'Máximo 100 caracteres';
   return null;
-}
-
-export function validateAmount(value: string): { amount: number; error: string | null } {
-  if (!value || value.trim() === '') {
-    return { amount: 0, error: null };
-  }
-  const floatVal = parseFloat(value);
-  if (isNaN(floatVal) || floatVal < 0) {
-    return { amount: 0, error: 'Ingresa un valor válido' };
-  }
-  return { amount: floatVal, error: null };
 }

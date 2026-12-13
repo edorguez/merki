@@ -51,3 +51,10 @@ export function releaseBannerSlot(ownerId: number): void {
 export function isBannerSlotOwner(ownerId: number): boolean {
   return activeOwnerId === ownerId;
 }
+
+/** @internal Resets module state for deterministic unit tests. */
+export function __resetForTests(): void {
+  nextOwnerId = 1;
+  activeOwnerId = null;
+  lastReleaseTimestamp = 0;
+}

@@ -1,21 +1,20 @@
 import { apiGet } from './api';
-import { cartRepository } from '../lib/local/repositories/cartRepository';
+import {
+  cartRepository,
+  type LocalCartWithProducts,
+} from '../lib/local/repositories/cartRepository';
 import { cartProductRepository } from '../lib/local/repositories/cartProductRepository';
+import { syncQueue } from '../lib/local/syncQueue';
 import { syncService } from './syncService';
 import { generateLocalId } from '../lib/local/database';
+import { useCartStore } from '../store/cartStore';
 import type {
   ApiCartDetailResponse,
   ApiCartResponse,
   ApiCartProductResponse,
   ApiResponse,
 } from '../types';
-import {
-  toCents,
-  fromCents,
-  toCentsNullable,
-  fromCentsNullable,
-  transformPrices,
-} from '../utils/priceUtils';
+import { toCents, toCentsNullable, fromCentsNullable, transformPrices } from '../utils/priceUtils';
 import { SYNC_ACTIONS, SYNC_TABLES } from '../types/sync';
 
 export interface CreateCartParams {
@@ -92,13 +91,41 @@ function transformCartDetail(response: ApiCartDetailResponse): ApiCartDetailResp
     ...response,
     budgetBs: fromCentsNullable(response.budgetBs),
     budgetUsd: fromCentsNullable(response.budgetUsd),
-    totalEstimatedBs:
-      response.totalEstimatedBs !== null ? fromCents(response.totalEstimatedBs) : null,
-    totalEstimatedUsd:
-      response.totalEstimatedUsd !== null ? fromCents(response.totalEstimatedUsd) : null,
+    totalEstimatedBs: fromCentsNullable(response.totalEstimatedBs),
+    totalEstimatedUsd: fromCentsNullable(response.totalEstimatedUsd),
     products: response.products.map(
       (p: ApiCartProductResponse) => transformPrices(p) as ApiCartProductResponse
     ),
+  };
+}
+
+function mapLocalCartToDetail(localCart: LocalCartWithProducts): ApiCartDetailResponse {
+  return {
+    id: localCart.id,
+    supermarketId: localCart.supermarketId,
+    supermarketName: localCart.supermarketName,
+    userId: localCart.userId || '',
+    isActive: localCart.isActive,
+    hasBudget: localCart.hasBudget,
+    budgetBs: localCart.hasBudget ? localCart.budgetBs : null,
+    budgetUsd: localCart.hasBudget ? localCart.budgetUsd : null,
+    totalEstimatedBs: localCart.totalEstimatedBs,
+    totalEstimatedUsd: localCart.totalEstimatedUsd,
+    createdAt: localCart.createdAt,
+    updatedAt: localCart.updatedAt,
+    products: localCart.products.map(p => ({
+      id: p.id,
+      cartId: p.cartId,
+      productId: p.productId || '',
+      name: p.name,
+      priceBs: p.priceBs,
+      priceUsd: p.priceUsd,
+      imageUrl: p.imageUrl,
+      quantity: p.quantity,
+      isManualEntry: p.isManualEntry,
+      createdAt: p.createdAt,
+      updatedAt: p.updatedAt,
+    })),
   };
 }
 
@@ -106,65 +133,105 @@ export async function getCartDetail(
   cartId: string,
   userId?: string
 ): Promise<ApiCartDetailResponse> {
-  try {
-    const response = await apiGet<ApiResponse<ApiCartDetailResponse>>(`/carts/${cartId}`, userId);
-    if (response.success) {
-      await cartRepository.upsert({
-        id: response.data.id,
-        supermarketId: response.data.supermarketId,
-        supermarketName: response.data.supermarketName,
-        userId,
-        isActive: response.data.isActive,
-        hasBudget: response.data.hasBudget,
-        budgetBs: fromCents(response.data.budgetBs ?? 0),
-        budgetUsd: fromCents(response.data.budgetUsd ?? 0),
-      });
+  const resolvedCartId = useCartStore.getState().resolveCartId(cartId);
 
-      for (const product of response.data.products) {
+  if (resolvedCartId.startsWith('local_')) {
+    const localCart = await cartRepository.getById(resolvedCartId);
+    if (localCart) {
+      return mapLocalCartToDetail(localCart);
+    }
+    throw new Error('Error al obtener el carrito');
+  }
+
+  try {
+    const response = await apiGet<ApiResponse<ApiCartDetailResponse>>(
+      `/carts/${resolvedCartId}`,
+      userId
+    );
+    if (response.success) {
+      const serverCart = transformCartDetail(response.data);
+      const hasPendingCartOp = await syncQueue.hasPendingOp(SYNC_TABLES.CARTS, serverCart.id);
+      let hasAnyPendingOp = hasPendingCartOp;
+
+      const serverProductIds = new Set(serverCart.products.map(p => p.id));
+      const localProducts = await cartProductRepository.getByCartId(serverCart.id);
+      for (const localProduct of localProducts) {
+        if (serverProductIds.has(localProduct.id)) continue;
+        if (await syncQueue.hasPendingOp(SYNC_TABLES.CART_PRODUCTS, localProduct.id)) {
+          hasAnyPendingOp = true;
+          break;
+        }
+      }
+
+      const pendingServerProductIds = new Set<string>();
+      for (const product of serverCart.products) {
+        const hasPendingProductOp = await syncQueue.hasPendingOp(
+          SYNC_TABLES.CART_PRODUCTS,
+          product.id
+        );
+        if (hasPendingProductOp) {
+          hasAnyPendingOp = true;
+          pendingServerProductIds.add(product.id);
+        }
+      }
+
+      if (!hasPendingCartOp) {
+        const existingLocalCart = hasAnyPendingOp
+          ? await cartRepository.getById(serverCart.id)
+          : null;
+        await cartRepository.upsert({
+          id: serverCart.id,
+          supermarketId: serverCart.supermarketId,
+          supermarketName: serverCart.supermarketName,
+          userId,
+          isActive: serverCart.isActive,
+          hasBudget: serverCart.hasBudget,
+          budgetBs: serverCart.budgetBs ?? 0,
+          budgetUsd: serverCart.budgetUsd ?? 0,
+          totalEstimatedBs: hasAnyPendingOp
+            ? (existingLocalCart?.totalEstimatedBs ?? serverCart.totalEstimatedBs)
+            : serverCart.totalEstimatedBs,
+          totalEstimatedUsd: hasAnyPendingOp
+            ? (existingLocalCart?.totalEstimatedUsd ?? serverCart.totalEstimatedUsd)
+            : serverCart.totalEstimatedUsd,
+          createdAt: serverCart.createdAt,
+          updatedAt: serverCart.updatedAt,
+        });
+      }
+
+      for (const product of serverCart.products) {
+        if (pendingServerProductIds.has(product.id)) {
+          continue;
+        }
         await cartProductRepository.upsert({
           id: product.id,
           cartId: product.cartId,
           productId: product.productId,
           name: product.name,
-          priceBs: fromCents(product.priceBs),
-          priceUsd: fromCents(product.priceUsd),
+          priceBs: product.priceBs,
+          priceUsd: product.priceUsd,
           quantity: product.quantity,
           isManualEntry: product.isManualEntry,
           imageUrl: product.imageUrl,
         });
       }
+
+      if (hasAnyPendingOp) {
+        const localCart = await cartRepository.getById(serverCart.id);
+        if (localCart) {
+          return mapLocalCartToDetail(localCart);
+        }
+      }
+
+      return serverCart;
     }
     return transformCartDetail(response.data);
   } catch {
-    const localCart = await cartRepository.getById(cartId);
+    const localCart =
+      (await cartRepository.getById(resolvedCartId)) ??
+      (resolvedCartId !== cartId ? await cartRepository.getById(cartId) : null);
     if (localCart) {
-      return {
-        id: localCart.id,
-        supermarketId: localCart.supermarketId,
-        supermarketName: localCart.supermarketName,
-        userId: localCart.userId || '',
-        isActive: localCart.isActive,
-        hasBudget: localCart.hasBudget,
-        budgetBs: localCart.hasBudget ? localCart.budgetBs : null,
-        budgetUsd: localCart.hasBudget ? localCart.budgetUsd : null,
-        totalEstimatedBs: localCart.totalEstimatedBs,
-        totalEstimatedUsd: localCart.totalEstimatedUsd,
-        createdAt: localCart.createdAt,
-        updatedAt: localCart.updatedAt,
-        products: localCart.products.map(p => ({
-          id: p.id,
-          cartId: p.cartId,
-          productId: p.productId || '',
-          name: p.name,
-          priceBs: p.priceBs,
-          priceUsd: p.priceUsd,
-          imageUrl: p.imageUrl,
-          quantity: p.quantity,
-          isManualEntry: p.isManualEntry,
-          createdAt: p.createdAt,
-          updatedAt: p.updatedAt,
-        })),
-      };
+      return mapLocalCartToDetail(localCart);
     }
     throw new Error('Error al obtener el carrito');
   }
@@ -178,14 +245,18 @@ async function recalcCartTotals(cartId: string): Promise<void> {
       totalEstimatedBs: totalBs,
       totalEstimatedUsd: totalUsd,
     });
-    console.log('[cartService] recalcCartTotals', {
-      cartId,
-      totalBs,
-      totalUsd,
-      ms: Date.now() - t0,
-    });
+    if (__DEV__) {
+      console.log('[cartService] recalcCartTotals', {
+        cartId,
+        totalBs,
+        totalUsd,
+        ms: Date.now() - t0,
+      });
+    }
   } catch (err) {
-    console.warn('Error al recalcular los totales del carrito', err);
+    if (__DEV__) {
+      console.warn('Error al recalcular los totales del carrito', err);
+    }
   }
 }
 
@@ -203,39 +274,33 @@ export async function createCart(
     budgetUsd: params.budgetUsd ?? 0,
   });
 
-  const now = new Date().toISOString();
+  const now = localCart.createdAt || new Date().toISOString();
 
   const t1 = Date.now();
-  const serverVersion = await syncService.enqueueAndSync(
-    SYNC_TABLES.CARTS,
-    SYNC_ACTIONS.INSERT,
-    localCart.id,
-    {
-      id: localCart.id,
-      supermarketId: params.supermarketId,
-      newSupermarket: params.newSupermarket,
-      hasBudget: params.hasBudget,
-      budgetBs: toCentsNullable(params.budgetBs),
-      budgetUsd: toCentsNullable(params.budgetUsd),
-      budgetBsRaw: params.budgetBs,
-      budgetUsdRaw: params.budgetUsd,
-      userId,
-    },
-    userId
-  );
-  console.log('[cartService] createCart', {
-    cartId: localCart.id,
-    serverId: serverVersion?.id,
+  await syncService.enqueue(SYNC_TABLES.CARTS, SYNC_ACTIONS.INSERT, localCart.id, {
+    id: localCart.id,
+    supermarketId: params.supermarketId,
+    newSupermarket: params.newSupermarket,
     hasBudget: params.hasBudget,
-    upsertMs: t1 - t0,
-    syncMs: Date.now() - t1,
-    totalMs: Date.now() - t0,
+    budgetBs: toCentsNullable(params.budgetBs),
+    budgetUsd: toCentsNullable(params.budgetUsd),
+    budgetBsRaw: params.budgetBs,
+    budgetUsdRaw: params.budgetUsd,
+    userId,
   });
+  syncService.flushInBackground(userId);
 
-  const cartId = (serverVersion?.id as string) || localCart.id;
+  if (__DEV__) {
+    console.log('[cartService] createCart', {
+      cartId: localCart.id,
+      hasBudget: params.hasBudget,
+      upsertMs: t1 - t0,
+      totalMs: Date.now() - t0,
+    });
+  }
 
   return {
-    id: cartId,
+    id: localCart.id,
     supermarketId: params.supermarketId || localCart.supermarketId,
     userId: userId || '',
     isActive: true,
@@ -245,7 +310,7 @@ export async function createCart(
     totalEstimatedBs: null,
     totalEstimatedUsd: null,
     createdAt: now,
-    updatedAt: now,
+    updatedAt: localCart.updatedAt || now,
   };
 }
 
@@ -285,13 +350,15 @@ export async function addCartProduct(
 
   const t2 = Date.now();
   await recalcCartTotals(params.cartId);
-  console.log('[cartService] addCartProduct', {
-    cartId: params.cartId,
-    productId: localProduct.id,
-    enqueueMs: t1 - t0,
-    recalcMs: Date.now() - t2,
-    totalMs: Date.now() - t0,
-  });
+  if (__DEV__) {
+    console.log('[cartService] addCartProduct', {
+      cartId: params.cartId,
+      productId: localProduct.id,
+      enqueueMs: t1 - t0,
+      recalcMs: Date.now() - t2,
+      totalMs: Date.now() - t0,
+    });
+  }
 
   const now = new Date().toISOString();
   return {
