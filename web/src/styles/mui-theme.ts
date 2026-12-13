@@ -23,7 +23,7 @@ export const theme = createTheme({
     },
     text: {
       primary: '#474645',
-      secondary: '#848281',
+      secondary: '#6f6e6c',
     },
     divider: '#f2f0ed',
   },

@@ -6,8 +6,6 @@ import DocumentScanner from '@mui/icons-material/DocumentScanner'
 import CurrencyExchange from '@mui/icons-material/CurrencyExchange'
 import WifiOff from '@mui/icons-material/WifiOff'
 import ArrowDownward from '@mui/icons-material/ArrowDownward'
-import Notifications from '@mui/icons-material/Notifications'
-import ShoppingCart from '@mui/icons-material/ShoppingCart'
 import ArrowBack from '@mui/icons-material/ArrowBack'
 import ArrowForward from '@mui/icons-material/ArrowForward'
 import Mail from '@mui/icons-material/Mail'
@@ -27,8 +25,6 @@ const ICONS: Record<string, SvgIconComponent> = {
   currency_exchange: CurrencyExchange,
   wifi_off: WifiOff,
   arrow_downward: ArrowDownward,
-  notifications: Notifications,
-  shopping_cart: ShoppingCart,
   arrow_back: ArrowBack,
   arrow_forward: ArrowForward,
   mail: Mail,

@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react'
-import { Navigate, Outlet } from 'react-router-dom'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import { useAuth } from '../../hooks/auth/useAuth'
 import { HeaderBar } from './HeaderBar'
@@ -7,7 +7,8 @@ import { Sidebar } from './Sidebar'
 import styles from './AdminLayout.module.scss'
 
 export function AdminLayout() {
-  const { isAuthenticated, loading, logout } = useAuth()
+  const location = useLocation()
+  const { isAuthenticated, loading, logout, sessionExpired } = useAuth()
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   const handleToggle = useCallback(() => setSidebarOpen((v) => !v), [])
@@ -23,7 +24,13 @@ export function AdminLayout() {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: window.location.pathname }} replace />
+    return (
+      <Navigate
+        to="/login"
+        state={{ from: location.pathname, sessionExpired }}
+        replace
+      />
+    )
   }
 
   return (

@@ -10,8 +10,8 @@ export function useScrollProgress(barRef: React.RefObject<HTMLDivElement | null>
         if (!barRef.current) return
         const scrollTop = window.scrollY
         const docHeight = document.documentElement.scrollHeight - window.innerHeight
-        const progress = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0
-        barRef.current.style.width = `${progress}%`
+        const progress = docHeight > 0 ? Math.min(Math.max(scrollTop / docHeight, 0), 1) : 0
+        barRef.current.style.transform = `scaleX(${progress})`
       })
     }
 

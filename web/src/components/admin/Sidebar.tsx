@@ -6,7 +6,7 @@ import { MaterialIcon } from '../shared/MaterialIcon'
 import styles from './Sidebar.module.scss'
 
 interface SidebarProps {
-  onLogout: () => void
+  onLogout: () => Promise<void>
   isOpen: boolean
   onClose: () => void
 }
@@ -14,8 +14,8 @@ interface SidebarProps {
 export function Sidebar({ onLogout, isOpen, onClose }: SidebarProps) {
   const navigate = useNavigate()
 
-  const handleLogout = useCallback(() => {
-    onLogout()
+  const handleLogout = useCallback(async () => {
+    await onLogout()
     navigate('/login')
   }, [onLogout, navigate])
 
@@ -47,7 +47,7 @@ export function Sidebar({ onLogout, isOpen, onClose }: SidebarProps) {
       </div>
 
       <div className={styles.footer}>
-        <button className={styles.logoutBtn} onClick={handleLogout}>
+        <button type="button" className={styles.logoutBtn} onClick={handleLogout}>
           <MaterialIcon name={sidebarContent.logout.icon} style={{ fontSize: 24 }} />
           <span>{sidebarContent.logout.label}</span>
         </button>

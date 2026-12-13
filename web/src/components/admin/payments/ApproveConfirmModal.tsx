@@ -11,16 +11,27 @@ import { MaterialIcon } from '../../shared/MaterialIcon'
 
 interface ApproveConfirmModalProps {
   open: boolean
+  submitting?: boolean
   onClose: () => void
   onConfirm: () => void
 }
 
-export function ApproveConfirmModal({ open, onClose, onConfirm }: ApproveConfirmModalProps) {
+export function ApproveConfirmModal({
+  open,
+  submitting = false,
+  onClose,
+  onConfirm,
+}: ApproveConfirmModalProps) {
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
+    <Dialog open={open} onClose={submitting ? undefined : onClose} maxWidth="xs" fullWidth>
       <DialogTitle>
         {paymentModalContent.approveConfirmTitle}
-        <IconButton onClick={onClose} sx={{ position: 'absolute', right: 12, top: 12 }}>
+        <IconButton
+          aria-label="Cerrar"
+          disabled={submitting}
+          onClick={onClose}
+          sx={{ position: 'absolute', right: 12, top: 12 }}
+        >
           <MaterialIcon name="close" />
         </IconButton>
       </DialogTitle>
@@ -30,10 +41,10 @@ export function ApproveConfirmModal({ open, onClose, onConfirm }: ApproveConfirm
       </DialogContent>
 
       <DialogActions>
-        <Button variant="contained" fullWidth onClick={onConfirm}>
+        <Button variant="contained" fullWidth disabled={submitting} onClick={onConfirm}>
           {paymentModalContent.approveConfirmYes}
         </Button>
-        <Button variant="outlined" fullWidth onClick={onClose}>
+        <Button variant="outlined" fullWidth disabled={submitting} onClick={onClose}>
           {paymentModalContent.approveConfirmNo}
         </Button>
       </DialogActions>

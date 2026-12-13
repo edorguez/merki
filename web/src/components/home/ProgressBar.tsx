@@ -3,8 +3,8 @@ import { useScrollProgress } from '../../hooks/home/useScrollProgress'
 import styles from './ProgressBar.module.scss'
 
 export function ProgressBar() {
-  const barRef = useRef<HTMLDivElement>(null!)
+  const barRef = useRef<HTMLDivElement>(null)
   useScrollProgress(barRef)
 
-  return <div ref={barRef} className={styles.bar} />
+  return <div ref={barRef} className={styles.bar} aria-hidden="true" />
 }

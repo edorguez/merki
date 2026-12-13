@@ -50,6 +50,7 @@ function App() {
         <Route path="/admin" element={<ErrorBoundary><AdminLayout /></ErrorBoundary>}>
           <Route index element={<Navigate to="/admin/payments" replace />} />
           <Route path="payments" element={<PaymentsPage />} />
+          <Route path="*" element={<Navigate to="/admin/payments" replace />} />
         </Route>
       </Routes>
     </Suspense>

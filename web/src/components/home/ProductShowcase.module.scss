@@ -93,7 +93,10 @@
     0 24px 60px -12px rgba(29, 92, 29, 0.28),
     0 8px 24px rgba(0, 0, 0, 0.06);
   transform-style: preserve-3d;
-  will-change: transform;
+
+  @media (min-width: 1024px) {
+    will-change: transform;
+  }
 }
 
 .screen {

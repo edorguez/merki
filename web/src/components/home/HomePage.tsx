@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useReducedMotion } from '../../hooks/home/useReducedMotion'
+import { usePageMeta } from '../../hooks/usePageMeta'
 import { ProgressBar } from './ProgressBar'
 import { TopNavBar } from './TopNavBar'
 import { HeroSection } from './HeroSection'
@@ -10,9 +11,19 @@ import { CtaSection } from './CtaSection'
 import { Footer } from './Footer'
 import styles from '../../App.module.scss'
 
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value))
+}
+
 export function HomePage() {
   const reduced = useReducedMotion()
-  const tiltRef = useRef<{ raf: number; x: number; y: number; tx: number; ty: number }>({ raf: 0, x: 0, y: 0, tx: 0, ty: 0 })
+  const containerRef = useRef<HTMLDivElement>(null)
+
+  usePageMeta(
+    'Merki - Calcula tu carrito en segundos',
+    'La forma más rápida de gestionar tus compras con doble moneda en Venezuela. Descarga gratis ahora y experimenta conversiones precisas en tiempo real.',
+    '/',
+  )
 
   useEffect(() => {
     if (reduced) return
@@ -28,19 +39,20 @@ export function HomePage() {
       ])
       gsap.registerPlugin(ScrollTrigger)
 
-      if (!alive) return
+      if (!alive || !containerRef.current) return
 
       ctx = gsap.context(() => {
-        const isDesktop = window.matchMedia('(min-width: 1024px)').matches
-
         // Hero entrance — staggered reveal (translate only, so the LCP text
-        // never sits at a reduced opacity that hurts contrast or paint timing)
-        gsap.from('.gsap-hero-text', {
-          y: 32,
-          duration: 0.9,
-          stagger: 0.12,
-          ease: 'power3.out',
-        })
+        // never sits at a reduced opacity that hurts contrast or paint timing).
+        // Skip if user already scrolled past top before idle GSAP init.
+        if (window.scrollY < 40) {
+          gsap.from('.gsap-hero-text', {
+            y: 32,
+            duration: 0.9,
+            stagger: 0.12,
+            ease: 'power3.out',
+          })
+        }
 
         // Scroll indicator fades as you leave hero
         gsap.to('.gsap-scroll-indicator', {
@@ -48,23 +60,30 @@ export function HomePage() {
           scrollTrigger: { trigger: '#hero', start: 'top top', end: '60% top', scrub: 0.5 },
         })
 
-        // Feature cards + social cards — staggered batch reveal per section
-        gsap.set('.gsap-reveal', { y: 40, opacity: 0 })
-        ScrollTrigger.batch('.gsap-reveal', {
-          start: 'top 88%',
-          onEnter: batch =>
-            gsap.to(batch, {
-              y: 0,
-              opacity: 1,
-              duration: 0.7,
-              stagger: 0.12,
-              ease: 'power2.out',
-              overwrite: true,
-            }),
-        })
+        // Feature cards + social cards — only hide/animate elements still below the fold
+        const revealTargets = gsap.utils
+          .toArray<HTMLElement>('.gsap-reveal')
+          .filter(el => el.getBoundingClientRect().top > window.innerHeight * 0.92)
 
-        // Product showcase — phone entrance + bubble pop
-        if (isDesktop) {
+        if (revealTargets.length > 0) {
+          gsap.set(revealTargets, { y: 40, opacity: 0 })
+          ScrollTrigger.batch(revealTargets, {
+            start: 'top 88%',
+            onEnter: batch =>
+              gsap.to(batch, {
+                y: 0,
+                opacity: 1,
+                duration: 0.7,
+                stagger: 0.12,
+                ease: 'power2.out',
+                overwrite: true,
+              }),
+          })
+        }
+
+        // Product showcase — desktop-only phone entrance + bubble pop
+        const mm = gsap.matchMedia()
+        mm.add('(min-width: 1024px)', () => {
           gsap.from('.gsap-showcase-enter', {
             y: 90,
             rotationY: -18,
@@ -83,7 +102,7 @@ export function HomePage() {
             delay: 0.5,
             scrollTrigger: { trigger: '#la-app', start: 'top 70%', toggleActions: 'play none none reverse' },
           })
-        }
+        })
 
         // Parallax drift for elements marked with .gsap-parallax
         gsap.utils.toArray<HTMLElement>('.gsap-parallax').forEach((el) => {
@@ -113,7 +132,7 @@ export function HomePage() {
           ease: 'power2.out',
           scrollTrigger: { trigger: '#cta-section', start: 'top 85%', toggleActions: 'play none none reverse' },
         })
-      })
+      }, containerRef)
 
       ScrollTrigger.refresh()
     }
@@ -136,43 +155,91 @@ export function HomePage() {
     }
   }, [reduced])
 
-  // Mouse tilt for the showcase phone (desktop only, GPU-friendly transform)
+  // Mouse tilt for the showcase phone (desktop only, runs only while visible and active)
   useEffect(() => {
     if (reduced) return
     const isDesktop = window.matchMedia('(min-width: 1024px)').matches
     if (!isDesktop) return
 
-    const phone = document.querySelector('.gsap-showcase-phone') as HTMLElement | null
+    const root = containerRef.current
+    if (!root) return
+
+    const phone = root.querySelector<HTMLElement>('.gsap-showcase-phone')
     if (!phone) return
 
-    const tilt = tiltRef.current
+    const observeTarget = root.querySelector<HTMLElement>('#la-app') ?? phone
+    const tilt = { x: 0, y: 0, tx: 0, ty: 0 }
+    let rafId = 0
+    let visible = false
 
-    const onMove = (e: MouseEvent) => {
-      const rect = phone.getBoundingClientRect()
-      const cx = rect.left + rect.width / 2
-      const cy = rect.top + rect.height / 2
-      tilt.tx = ((e.clientX - cx) / rect.width) * 10
-      tilt.ty = ((e.clientY - cy) / rect.height) * 8
+    const stopLoop = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId)
+        rafId = 0
+      }
     }
 
     const loop = () => {
+      rafId = 0
       tilt.x += (tilt.tx - tilt.x) * 0.08
       tilt.y += (tilt.ty - tilt.y) * 0.08
+
+      if (Math.abs(tilt.tx - tilt.x) < 0.01 && Math.abs(tilt.ty - tilt.y) < 0.01) {
+        tilt.x = tilt.tx
+        tilt.y = tilt.ty
+        phone.style.transform = `rotateY(${tilt.x}deg) rotateX(${-tilt.y}deg)`
+        return
+      }
+
       phone.style.transform = `rotateY(${tilt.x}deg) rotateX(${-tilt.y}deg)`
-      tilt.raf = requestAnimationFrame(loop)
+      if (visible) {
+        rafId = requestAnimationFrame(loop)
+      }
     }
 
-    window.addEventListener('mousemove', onMove, { passive: true })
-    tilt.raf = requestAnimationFrame(loop)
+    const startLoop = () => {
+      if (!rafId) {
+        rafId = requestAnimationFrame(loop)
+      }
+    }
+
+    const onMove = (e: MouseEvent) => {
+      const rect = phone.getBoundingClientRect()
+      if (rect.width === 0 || rect.height === 0) return
+      const cx = rect.left + rect.width / 2
+      const cy = rect.top + rect.height / 2
+      tilt.tx = clamp(((e.clientX - cx) / rect.width) * 10, -10, 10)
+      tilt.ty = clamp(((e.clientY - cy) / rect.height) * 8, -8, 8)
+      startLoop()
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        const nowVisible = entry.isIntersecting
+        if (nowVisible === visible) return
+        visible = nowVisible
+        if (visible) {
+          window.addEventListener('mousemove', onMove, { passive: true })
+        } else {
+          window.removeEventListener('mousemove', onMove)
+          stopLoop()
+        }
+      },
+      { threshold: 0 },
+    )
+
+    observer.observe(observeTarget)
 
     return () => {
+      observer.disconnect()
       window.removeEventListener('mousemove', onMove)
-      cancelAnimationFrame(tilt.raf)
+      stopLoop()
+      phone.style.transform = ''
     }
   }, [reduced])
 
   return (
-    <div className={styles.app}>
+    <div ref={containerRef} className={styles.app}>
       <ProgressBar />
       <TopNavBar />
       <main>

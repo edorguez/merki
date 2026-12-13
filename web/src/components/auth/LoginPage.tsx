@@ -1,31 +1,65 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/auth/useAuth'
 import { loginContent } from '../../constants/auth/content'
 import { brandAssets } from '../../constants/home/content'
 import { MaterialIcon } from '../shared/MaterialIcon'
 import styles from './LoginPage.module.scss'
 
+const SESSION_EXPIRED_MESSAGE = 'Tu sesión expiró o no tienes permisos. Inicia sesión nuevamente.'
+
+function getSafeRedirectPath(from: unknown): string {
+  if (
+    typeof from === 'string' &&
+    from.startsWith('/') &&
+    !from.startsWith('//') &&
+    from !== '/login'
+  ) {
+    return from
+  }
+  return '/admin/payments'
+}
+
 export function LoginPage() {
   const navigate = useNavigate()
-  const { login } = useAuth()
+  const location = useLocation()
+  const {
+    isAuthenticated,
+    loading: authLoading,
+    sessionExpired,
+    clearSessionExpired,
+    login,
+  } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
+  const locationState = location.state as { from?: string; sessionExpired?: boolean } | null
+  const redirectTo = getSafeRedirectPath(locationState?.from)
+  const showSessionExpired = Boolean(sessionExpired || locationState?.sessionExpired)
+
+  if (isAuthenticated && !authLoading) {
+    return <Navigate to={redirectTo} replace />
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
+    clearSessionExpired()
     setLoading(true)
 
-    const result = await login(email, password)
-    setLoading(false)
-
-    if (result.success) {
-      navigate('/admin')
-    } else {
-      setError(result.error ?? 'Login failed')
+    try {
+      const result = await login(email, password)
+      if (result.success) {
+        navigate(redirectTo, { replace: true })
+      } else {
+        setError(result.error ?? 'Error al iniciar sesión')
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al iniciar sesión')
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -50,6 +84,7 @@ export function LoginPage() {
                 <input
                   className={styles.input}
                   type="email"
+                  aria-label="Correo electrónico"
                   placeholder={loginContent.emailLabel}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -61,6 +96,7 @@ export function LoginPage() {
                 <input
                   className={styles.input}
                   type="password"
+                  aria-label="Contraseña"
                   placeholder={loginContent.passwordLabel}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -69,7 +105,11 @@ export function LoginPage() {
               </div>
             </div>
 
-            {error && <p className={styles.error}>{error}</p>}
+            {showSessionExpired && !error && (
+              <p className={styles.error} role="alert">{SESSION_EXPIRED_MESSAGE}</p>
+            )}
+
+            {error && <p className={styles.error} role="alert">{error}</p>}
 
             <div className={styles.actions}>
               <button

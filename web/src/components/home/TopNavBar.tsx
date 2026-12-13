@@ -15,6 +15,15 @@ export function TopNavBar() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [menuOpen])
+
   return (
     <header className={`${styles.nav} ${scrolled ? styles.scrolled : ''}`}>
       <div className={styles.inner}>
@@ -35,13 +44,18 @@ export function TopNavBar() {
           className={styles.toggle}
           aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'}
           aria-expanded={menuOpen}
+          aria-controls="mobile-nav-menu"
           onClick={() => setMenuOpen(open => !open)}
         >
           <MaterialIcon name={menuOpen ? 'close' : 'menu'} />
         </button>
       </div>
 
-      <div className={`${styles.mobileMenu} ${menuOpen ? styles.mobileMenuOpen : ''}`}>
+      <div
+        id="mobile-nav-menu"
+        inert={!menuOpen || undefined}
+        className={`${styles.mobileMenu} ${menuOpen ? styles.mobileMenuOpen : ''}`}
+      >
         {navLinks.map(link => (
           <a
             key={link.label}

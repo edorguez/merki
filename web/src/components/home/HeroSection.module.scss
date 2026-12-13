@@ -25,18 +25,6 @@
   gap: 1.5rem;
 }
 
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: var(--color-parchment-card);
-  border: 1px solid var(--color-stone-surface);
-  padding: 0.5rem 1rem;
-  border-radius: var(--radius-tags);
-  color: var(--color-graphite);
-  font: var(--font-label-md);
-}
-
 .title {
   font-family: var(--font-display);
   font-size: clamp(2.5rem, 7vw, 68px);
