@@ -124,8 +124,6 @@ const sharedSizes = {
   quantityButton: 24,
   optionIconWidth: 24,
   iconButton: 40,
-  handleWidth: 48,
-  handleHeight: 4,
   circleButton: 50,
   productIcon: 60,
   cartProductTile: 44,

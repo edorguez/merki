@@ -7,13 +7,12 @@ import { CartProductCard } from '../../components/cart/CartProductCard';
 import { BudgetSummary } from '../../components/cart/BudgetSummary';
 import { SupermarketHeader } from '../../components/cart/SupermarketHeader';
 import { TopAppBar } from '../../components/shared/TopAppBar';
-import { BottomSheetModal } from '../../components/shared/BottomSheetModal';
 import { CartActionSheet } from '../../components/cart/CartActionSheet';
+import { ProductFormSheet } from '../../components/cart/ProductFormSheet';
 import { Icon } from '../../components/shared/Icon';
 import { FadeIn } from '../../components/shared/FadeIn';
 import { Skeleton } from '../../components/shared/Skeleton';
 import { Toast } from '../../components/shared/Toast';
-import { ProductForm } from '../../components/cart/ProductForm';
 import { CartActionsNav } from '../../components/cart/CartActionsNav';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -53,7 +52,7 @@ export default function CartDetailScreen() {
   const { show: showInterstitialAd } = useInterstitialAd();
   const [showAddProduct, setShowAddProduct] = useState(false);
   const [isLoadingFromApi, setIsLoadingFromApi] = useState(false);
-  const [, setIsSubmitting] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [showActionSheet, setShowActionSheet] = useState(false);
   const [showCompleteCartSheet, setShowCompleteCartSheet] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<CartProduct | null>(null);
@@ -489,32 +488,29 @@ export default function CartDetailScreen() {
         onScan={handleScanPress}
       />
 
-      <BottomSheetModal
-        isVisible={showAddProduct}
+      <ProductFormSheet
+        open={showAddProduct}
         onClose={() => setShowAddProduct(false)}
         title="Agregar Producto"
-        showBackButton={true}
-      >
-        {cart && <ProductForm onSubmit={handleAddProduct} supermarket={cart.supermarket} />}
-      </BottomSheetModal>
+        submitLabel="Agregar Producto"
+        supermarket={cart?.supermarket}
+        isSubmitting={isSubmitting}
+        onSubmit={handleAddProduct}
+      />
 
-      <BottomSheetModal
-        isVisible={showEditModal}
+      <ProductFormSheet
+        open={showEditModal}
         onClose={() => {
           setShowEditModal(false);
           setEditingProduct(null);
         }}
         title="Editar Producto"
-        showBackButton={true}
-      >
-        {cart && editingProduct && (
-          <ProductForm
-            onSubmit={handleEditProduct}
-            supermarket={cart.supermarket}
-            initialData={editingProduct}
-          />
-        )}
-      </BottomSheetModal>
+        submitLabel="Guardar cambios"
+        supermarket={cart?.supermarket}
+        initialData={editingProduct ?? undefined}
+        isSubmitting={isSubmitting}
+        onSubmit={handleEditProduct}
+      />
 
       <CartActionSheet
         open={showActionSheet}

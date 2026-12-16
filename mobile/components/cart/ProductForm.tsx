@@ -1,135 +1,116 @@
-import {
-  View,
-  Text,
-  TextInput,
-  Pressable,
-  type ViewStyle,
-  type TextStyle,
-  LayoutAnimation,
-} from 'react-native';
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { useAppTheme } from '../../styles/theme';
-import { AmountInput } from '../shared/AmountInput';
-import { Input } from '../shared/Input';
-import { Button } from '../Button';
-import { MaterialIcons } from '@expo/vector-icons';
-import { createProductFormStyles } from '../../styles/productFormStyles';
-import { useBCV } from '../../store/bcvStore';
-import { roundCurrency } from '../../utils/priceUtils';
+import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { StyleSheet, Text, type TextInput, View } from 'react-native';
+import { Button } from '@/components/Button';
+import { PriceConversionCard } from '@/components/cart/PriceConversionCard';
+import { FloatingInput } from '@/components/kit/ui/floating-input';
+import { SegmentedControl } from '@/components/kit/ui/segmented-control';
+import { Stepper } from '@/components/kit/ui/stepper';
+import { CurrencyAmountInput } from '@/components/shared/CurrencyAmountInput';
+import { Icon } from '@/components/shared/Icon';
+import { useBCV } from '@/store/bcvStore';
+import { floatingInputProps } from '@/styles/inputs';
+import { useAppTheme } from '@/styles/theme';
+import { roundCurrency } from '@/utils/priceUtils';
 
-interface ProductFormProps {
-  onSubmit: (product: {
-    name: string;
-    priceBs: number;
-    priceUsd: number;
-    priceBcv: number;
-    quantity: number;
-    supermarket: string;
-  }) => void;
+export interface ProductFormValues {
+  name: string;
+  priceBs: number;
+  priceUsd: number;
+  priceBcv: number;
+  quantity: number;
   supermarket: string;
-  initialData?: {
-    name: string;
-    priceBs: number;
-    priceUsd: number;
-    quantity: number;
-    supermarket: string;
-  };
 }
 
-export function ProductForm({ onSubmit, supermarket, initialData }: ProductFormProps) {
+export interface ProductFormInitialData {
+  name: string;
+  priceBs: number;
+  priceUsd: number;
+  quantity: number;
+  supermarket: string;
+}
+
+export interface ProductFormProps {
+  isSubmitting?: boolean;
+  onSubmit: (product: ProductFormValues) => void;
+  supermarket: string;
+  initialData?: ProductFormInitialData;
+  submitRef?: MutableRefObject<(() => void) | null>;
+  hideSubmitButton?: boolean;
+}
+
+const CURRENCY_OPTIONS = [
+  { value: 'BS', label: 'Bolívares (Bs)' },
+  { value: 'USD', label: 'USD ($)' },
+];
+
+export function ProductForm({
+  isSubmitting = false,
+  onSubmit,
+  supermarket,
+  initialData,
+  submitRef,
+  hideSubmitButton = false,
+}: ProductFormProps) {
   const theme = useAppTheme();
   const { rate: exchangeRate } = useBCV();
-  const EXCHANGE_RATE = exchangeRate?.usdRate ?? 0;
-  const styles = useMemo(() => createProductFormStyles(theme), [theme]);
+  const activeRate = exchangeRate?.usdRate ?? 0;
 
-  const [name, setName] = useState('');
-  const [quantity, setQuantity] = useState(1);
-  const [bsPrice, setBsPrice] = useState<number | null>(null);
-  const [usdPrice, setUsdPrice] = useState<number | null>(null);
-  const [topCurrency, setTopCurrency] = useState<'BS' | 'USD'>('BS');
+  const [name, setName] = useState(initialData?.name ?? '');
+  const [quantity, setQuantity] = useState(initialData?.quantity ?? 1);
+  const [bsPrice, setBsPrice] = useState<number | null>(initialData?.priceBs ?? null);
+  const [usdPrice, setUsdPrice] = useState<number | null>(initialData?.priceUsd ?? null);
+  const [currency, setCurrency] = useState<'BS' | 'USD'>('BS');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const bsEditable = topCurrency === 'BS';
+  const amountInputRef = useRef<TextInput>(null);
 
-  const bsInputRef = useRef<TextInput>(null);
-  const usdInputRef = useRef<TextInput>(null);
-  const prevTopCurrency = useRef(topCurrency);
-
-  useEffect(() => {
-    if (prevTopCurrency.current !== topCurrency) {
-      const timer = setTimeout(() => {
-        if (topCurrency === 'BS') {
-          bsInputRef.current?.focus();
-        } else {
-          usdInputRef.current?.focus();
-        }
-      }, 350);
-      return () => clearTimeout(timer);
-    }
-    prevTopCurrency.current = topCurrency;
-  }, [topCurrency]);
-
-  // Initialize form with initialData
   useEffect(() => {
     if (initialData) {
       setName(initialData.name);
       setQuantity(initialData.quantity);
       setBsPrice(initialData.priceBs);
       setUsdPrice(initialData.priceUsd);
-      setTopCurrency('BS');
+      setCurrency('BS');
       setErrors({});
     }
   }, [initialData]);
 
-  const clearFieldError = (field: string) => {
+  const clearFieldError = useCallback((field: string) => {
     setErrors(prev => {
       if (!prev[field]) return prev;
       const next = { ...prev };
       delete next[field];
       return next;
     });
-  };
+  }, []);
 
-  const handleBsPriceChange = useCallback(
+  const handleAmountChange = useCallback(
     (value: number | null) => {
-      setBsPrice(value);
-      setUsdPrice(value != null && EXCHANGE_RATE > 0 ? roundCurrency(value / EXCHANGE_RATE) : null);
-      clearFieldError('bsPrice');
+      if (currency === 'BS') {
+        setBsPrice(value);
+        setUsdPrice(value != null && activeRate > 0 ? roundCurrency(value / activeRate) : null);
+      } else {
+        setUsdPrice(value);
+        setBsPrice(value != null && activeRate > 0 ? roundCurrency(value * activeRate) : null);
+      }
+      clearFieldError('price');
     },
-    [EXCHANGE_RATE]
+    [currency, activeRate, clearFieldError]
   );
 
-  const handleUsdPriceChange = useCallback(
-    (value: number | null) => {
-      setUsdPrice(value);
-      setBsPrice(value != null && EXCHANGE_RATE > 0 ? roundCurrency(value * EXCHANGE_RATE) : null);
-      clearFieldError('usdPrice');
-    },
-    [EXCHANGE_RATE]
-  );
-
-  const toggleEditableCurrency = () => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setTopCurrency(prev => (prev === 'BS' ? 'USD' : 'BS'));
-  };
-
-  const incrementQuantity = () => {
-    setQuantity(prev => prev + 1);
-  };
-
-  const decrementQuantity = () => {
-    if (quantity > 1) {
-      setQuantity(prev => prev - 1);
+  const handleCurrencyChange = useCallback((next: string) => {
+    if (next === 'BS' || next === 'USD') {
+      setCurrency(next);
     }
-  };
+  }, []);
 
-  const validateForm = () => {
+  const handleSubmit = useCallback(() => {
     const newErrors: Record<string, string> = {};
 
-    if (!exchangeRate || EXCHANGE_RATE <= 0) {
+    if (!exchangeRate || activeRate <= 0) {
       newErrors.price = 'Tasa de cambio no disponible. Verifica tu conexión.';
       setErrors(newErrors);
-      return false;
+      return;
     }
 
     if (!name.trim()) {
@@ -138,247 +119,194 @@ export function ProductForm({ onSubmit, supermarket, initialData }: ProductFormP
       newErrors.name = 'El nombre no puede exceder 100 caracteres';
     }
 
-    const bsValue = bsPrice ?? 0;
-    const usdValue = usdPrice ?? 0;
-
-    if (bsValue <= 0 && usdValue <= 0) {
-      newErrors.price = 'Ingresa un precio en Bs. o USD';
-    } else if (bsEditable && bsValue <= 0) {
-      newErrors.bsPrice = 'Ingresa un precio válido mayor a 0';
-    } else if (!bsEditable && usdValue <= 0) {
-      newErrors.usdPrice = 'Ingresa un precio válido mayor a 0';
+    const activeValue = currency === 'BS' ? (bsPrice ?? 0) : (usdPrice ?? 0);
+    if (activeValue <= 0) {
+      newErrors.price = 'Ingresa un precio válido mayor a 0';
     }
 
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleSubmit = () => {
-    if (!validateForm()) {
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
       return;
     }
 
-    const bsValue = bsPrice ?? 0;
-    const usdValue = usdPrice ?? 0;
+    let finalBs = bsPrice ?? 0;
+    let finalUsd = usdPrice ?? 0;
 
-    let finalBs = bsValue;
-    let finalUsd = usdValue;
-
-    if (finalBs <= 0 && finalUsd > 0 && EXCHANGE_RATE > 0) {
-      finalBs = roundCurrency(finalUsd * EXCHANGE_RATE);
-    } else if (finalUsd <= 0 && finalBs > 0 && EXCHANGE_RATE > 0) {
-      finalUsd = roundCurrency(finalBs / EXCHANGE_RATE);
+    if (finalBs <= 0 && finalUsd > 0 && activeRate > 0) {
+      finalBs = roundCurrency(finalUsd * activeRate);
+    } else if (finalUsd <= 0 && finalBs > 0 && activeRate > 0) {
+      finalUsd = roundCurrency(finalBs / activeRate);
     }
 
     onSubmit({
       name: name.trim(),
       priceBs: roundCurrency(finalBs),
       priceUsd: roundCurrency(finalUsd),
-      priceBcv: EXCHANGE_RATE,
+      priceBcv: activeRate,
       quantity,
       supermarket,
     });
 
-    // Reset form
-    setName('');
-    setQuantity(1);
-    setBsPrice(null);
-    setUsdPrice(null);
-    setTopCurrency('BS');
-    setErrors({});
-  };
+    if (!initialData) {
+      setName('');
+      setQuantity(1);
+      setBsPrice(null);
+      setUsdPrice(null);
+      setCurrency('BS');
+      setErrors({});
+    }
+  }, [
+    exchangeRate,
+    activeRate,
+    name,
+    currency,
+    bsPrice,
+    usdPrice,
+    onSubmit,
+    quantity,
+    supermarket,
+    initialData,
+  ]);
 
-  const getSyncIconColor = () => {
-    return bsEditable ? theme.colors.primary : theme.colors.primary;
-  };
+  useEffect(() => {
+    if (!submitRef) return;
+    submitRef.current = handleSubmit;
+    return () => {
+      submitRef.current = null;
+    };
+  }, [submitRef, handleSubmit]);
 
-  const buttonTitle = initialData ? 'Editar Producto' : 'Agregar Producto';
+  const isBs = currency === 'BS';
+  const activeAmount = isBs ? bsPrice : usdPrice;
+  const buttonTitle = initialData ? 'Guardar cambios' : 'Agregar Producto';
 
   return (
-    <View style={styles.container as ViewStyle}>
-      {/* Illustration Row */}
-      <View style={styles.illustrationRow as ViewStyle}>
-        <View style={styles.iconContainer as ViewStyle}>
-          <MaterialIcons
-            name="shopping-bag"
-            size={theme.iconSize.xxl}
-            color={theme.colors.secondary}
-            style={styles.icon as TextStyle}
-          />
-        </View>
-        <View>
-          <Text style={styles.title as TextStyle}>Detalles del Producto</Text>
-          <Text style={styles.subtitle as TextStyle}>Ingresa la información para tu carrito</Text>
-        </View>
-      </View>
+    <View style={styles.container}>
+      <FloatingInput
+        {...floatingInputProps}
+        label="Nombre del producto"
+        placeholder="Ej. Harina Pan"
+        value={name}
+        onChangeText={text => {
+          setName(text);
+          clearFieldError('name');
+        }}
+        maxLength={100}
+        clearable
+        editable={!isSubmitting}
+        error={errors.name}
+        left={<Icon name="shopping-bag" size={18} color={theme.colors.textSecondary} />}
+      />
 
-      {/* Product Name Input */}
-      <View style={styles.inputGroup as ViewStyle}>
-        <Input
-          label="Nombre del Producto"
-          placeholder="Ej. Harina Pan"
-          value={name}
-          onChangeText={text => {
-            setName(text);
-            setErrors(prev => ({ ...prev, name: '' }));
-          }}
-          maxLength={100}
-          error={!!errors.name}
-          errorText={errors.name || undefined}
+      <View
+        style={[
+          styles.stepperRow,
+          {
+            backgroundColor: theme.colors.surfaceContainerLow,
+            borderColor: theme.colors.stoneSurface,
+            borderRadius: theme.borderRadius.md,
+            minHeight: theme.spacing.xxl,
+          },
+        ]}
+      >
+        <View style={styles.stepperLabelRow}>
+          <Icon name="numbers" size={18} color={theme.colors.textSecondary} />
+          <Text style={[styles.stepperLabel, { color: theme.colors.textSecondary }]}>Cantidad</Text>
+        </View>
+        <Stepper
+          variant="filled"
+          size="sm"
+          accessibilityLabel="Cantidad"
+          min={1}
+          max={9999}
+          repeat={false}
+          disabled={isSubmitting}
+          value={quantity}
+          onValueChange={setQuantity}
         />
       </View>
 
-      {/* Quantity Section */}
-      <View style={styles.inputGroup as ViewStyle}>
-        <Text style={styles.label as TextStyle}>Cantidad</Text>
-        <View style={styles.quantitySection as ViewStyle}>
-          <View style={styles.quantityControls as ViewStyle}>
-            <Pressable
-              style={({ pressed }) => [
-                styles.quantityButton as ViewStyle,
-                { backgroundColor: theme.colors.surfaceContainerHigh },
-                pressed && (styles.quantityButtonPressedDecrement as ViewStyle),
-              ]}
-              onPress={decrementQuantity}
-            >
-              <MaterialIcons name="remove" size={theme.iconSize.lg} color={theme.colors.primary} />
-            </Pressable>
-            <Text style={styles.quantityNumber as TextStyle}>{quantity}</Text>
-            <Pressable
-              style={({ pressed }) => [
-                styles.quantityButton as ViewStyle,
-                { backgroundColor: theme.colors.primary },
-                pressed && (styles.quantityButtonPressedIncrement as ViewStyle),
-              ]}
-              onPress={incrementQuantity}
-            >
-              <MaterialIcons name="add" size={theme.iconSize.lg} color={theme.colors.white} />
-            </Pressable>
-          </View>
+      <View style={styles.priceSection}>
+        <SegmentedControl
+          variant="outline"
+          accent={theme.colors.primary}
+          fullWidth
+          accessibilityLabel="Moneda del precio"
+          disabled={isSubmitting}
+          options={CURRENCY_OPTIONS}
+          value={currency}
+          onValueChange={handleCurrencyChange}
+        />
+
+        <CurrencyAmountInput
+          ref={amountInputRef}
+          label="Precio unitario"
+          currencySymbol={isBs ? 'Bs.' : '$'}
+          accessibilityLabel={isBs ? 'Precio en Bolívares (Bs)' : 'Precio en Dólares ($)'}
+          value={activeAmount}
+          onValueChange={handleAmountChange}
+          editable={!isSubmitting}
+          error={errors.price}
+        />
+
+        <PriceConversionCard
+          sourceCurrency={currency}
+          unitBs={bsPrice}
+          unitUsd={usdPrice}
+          quantity={quantity}
+          exchangeRate={activeRate}
+        />
+      </View>
+
+      {!hideSubmitButton ? (
+        <View style={styles.buttonContainer}>
+          <Button
+            isLoading={isSubmitting}
+            disabled={isSubmitting}
+            title={buttonTitle}
+            onPress={handleSubmit}
+            variant="primary"
+            size="lg"
+            fullWidth
+          />
         </View>
-      </View>
-
-      {/* Currency Inputs */}
-      <View>
-        {topCurrency === 'BS' ? (
-          <>
-            {/* BS Input (Top) */}
-            <View style={styles.priceInputContainer as ViewStyle}>
-              <Text style={styles.label as TextStyle}>Precio en Bolívares (Bs)</Text>
-              <View style={styles.priceInputWrapper as ViewStyle}>
-                <AmountInput
-                  ref={bsInputRef}
-                  value={bsPrice}
-                  onValueChange={handleBsPriceChange}
-                  placeholder="0,00"
-                />
-                <Text style={styles.currencySymbol as TextStyle}>Bs.</Text>
-              </View>
-              {errors.bsPrice && (
-                <Text style={styles.errorText as TextStyle}>{errors.bsPrice}</Text>
-              )}
-            </View>
-
-            {/* Sync Icon */}
-            <View style={styles.syncContainer as ViewStyle}>
-              <Pressable
-                style={({ pressed }) => [
-                  styles.syncButton as ViewStyle,
-                  pressed && { opacity: 0.8 },
-                ]}
-                onPress={toggleEditableCurrency}
-              >
-                <MaterialIcons
-                  name="swap-vert"
-                  size={theme.iconSize.md}
-                  color={getSyncIconColor()}
-                  style={{ transform: [{ rotate: '0deg' }] }}
-                />
-              </Pressable>
-            </View>
-
-            {/* USD Input (Bottom) */}
-            <View style={styles.priceInputContainer as ViewStyle}>
-              <Text style={styles.label as TextStyle}>Precio en Dólares ($)</Text>
-              <View style={styles.priceInputWrapper as ViewStyle}>
-                <AmountInput
-                  value={usdPrice}
-                  onValueChange={() => {}}
-                  placeholder="0,00"
-                  editable={false}
-                />
-                <Text style={styles.currencySymbol as TextStyle}>$</Text>
-              </View>
-              {errors.usdPrice && (
-                <Text style={styles.errorText as TextStyle}>{errors.usdPrice}</Text>
-              )}
-            </View>
-          </>
-        ) : (
-          <>
-            {/* USD Input (Top) */}
-            <View style={styles.priceInputContainer as ViewStyle}>
-              <Text style={styles.label as TextStyle}>Precio en Dólares ($)</Text>
-              <View style={styles.priceInputWrapper as ViewStyle}>
-                <AmountInput
-                  ref={usdInputRef}
-                  value={usdPrice}
-                  onValueChange={handleUsdPriceChange}
-                  placeholder="0,00"
-                />
-                <Text style={styles.currencySymbol as TextStyle}>$</Text>
-              </View>
-              {errors.usdPrice && (
-                <Text style={styles.errorText as TextStyle}>{errors.usdPrice}</Text>
-              )}
-            </View>
-
-            {/* Sync Icon */}
-            <View style={styles.syncContainer as ViewStyle}>
-              <Pressable
-                style={({ pressed }) => [
-                  styles.syncButton as ViewStyle,
-                  pressed && { opacity: 0.8 },
-                ]}
-                onPress={toggleEditableCurrency}
-              >
-                <MaterialIcons
-                  name="swap-vert"
-                  size={theme.iconSize.md}
-                  color={getSyncIconColor()}
-                  style={{ transform: [{ rotate: '180deg' }] }}
-                />
-              </Pressable>
-            </View>
-
-            {/* BS Input (Bottom) */}
-            <View style={styles.priceInputContainer as ViewStyle}>
-              <Text style={styles.label as TextStyle}>Precio en Bolívares (Bs)</Text>
-              <View style={styles.priceInputWrapper as ViewStyle}>
-                <AmountInput
-                  value={bsPrice}
-                  onValueChange={() => {}}
-                  placeholder="0,00"
-                  editable={false}
-                />
-                <Text style={styles.currencySymbol as TextStyle}>Bs.</Text>
-              </View>
-              {errors.bsPrice && (
-                <Text style={styles.errorText as TextStyle}>{errors.bsPrice}</Text>
-              )}
-            </View>
-          </>
-        )}
-
-        {errors.price && <Text style={styles.errorText as TextStyle}>{errors.price}</Text>}
-      </View>
-
-      {/* Action Button */}
-      <View style={styles.buttonContainer as ViewStyle}>
-        <Button title={buttonTitle} onPress={handleSubmit} variant="primary" size="lg" fullWidth />
-      </View>
-
-      <View style={{ height: 120 }} />
+      ) : (
+        <View style={styles.footerSpacer} />
+      )}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    gap: 16,
+    paddingTop: 8,
+  },
+  stepperRow: {
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  stepperLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  stepperLabel: {
+    fontSize: 14,
+    fontWeight: '400',
+  },
+  priceSection: {
+    gap: 14,
+  },
+  buttonContainer: {
+    marginTop: 8,
+    paddingBottom: 24,
+  },
+  footerSpacer: {
+    height: 96,
+  },
+});
