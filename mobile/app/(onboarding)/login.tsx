@@ -1,13 +1,17 @@
+import { Card } from '@/components/kit/ui/card';
+import { AuthPassword } from '@/components/onboarding/AuthPassword';
+import { Button as KitButton } from '@/components/kit/ui/button';
 import { useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAppTheme } from '../../styles/theme';
-import { Input } from '../../components/shared/Input';
+import { FloatingInput } from '@/components/kit/ui/floating-input';
+import { floatingInputProps } from '@/styles/inputs';
 import { Button } from '../../components/Button';
 import { signIn } from '../../lib/auth-client';
 import { clearSessionTokenCache, waitForSessionToken } from '../../services/api';
 import { Toast } from '../../components/shared/Toast';
-import { MaterialIcons } from '@expo/vector-icons';
+import { Icon } from '@/components/shared/Icon';
 import * as Network from 'expo-network';
 
 export default function LoginScreen() {
@@ -15,7 +19,6 @@ export default function LoginScreen() {
   const theme = useAppTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -61,9 +64,6 @@ export default function LoginScreen() {
   };
 
   const styles = StyleSheet.create({
-    backButton: {
-      padding: theme.spacing.md,
-    },
     container: {
       flex: 1,
       backgroundColor: theme.colors.background,
@@ -95,17 +95,10 @@ export default function LoginScreen() {
       color: theme.colors.textSecondary,
       textAlign: 'center',
     },
-    form: {
-      gap: theme.spacing.md,
-    },
+
     forgotPassword: {
       alignSelf: 'flex-end',
       paddingVertical: theme.spacing.xs,
-    },
-    forgotPasswordText: {
-      color: theme.colors.secondaryText,
-      fontSize: theme.typography.fontSize.sm,
-      fontWeight: theme.typography.fontWeight.semibold,
     },
     footer: {
       alignItems: 'center',
@@ -122,26 +115,40 @@ export default function LoginScreen() {
   });
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+    <View style={styles.container}>
       <View style={{ position: 'absolute', top: 0, left: 0, zIndex: 10 }}>
-        <Pressable onPress={() => router.back()} style={styles.backButton}>
-          <MaterialIcons name="arrow-back" size={24} color={theme.colors.text} />
-        </Pressable>
+        <KitButton
+          variant="ghost"
+          size="icon"
+          accessibilityLabel="Volver"
+          onPress={() => router.back()}
+        >
+          <Icon name="arrow-back" size={24} color={theme.colors.text} />
+        </KitButton>
       </View>
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="always">
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="always"
+      >
         <View style={styles.content}>
           <View style={styles.header}>
-            <MaterialIcons name="lock" size={48} color={theme.colors.midnight} />
+            <Icon name="lock" size={48} color={theme.colors.midnight} />
             <Text style={styles.title}>Iniciar Sesión</Text>
             <Text style={styles.subtitle}>Ingresa tus credenciales para continuar</Text>
           </View>
 
-          <View style={styles.form}>
-            <Input
-              leadingIcon={
-                <MaterialIcons name="mail-outline" size={20} color={theme.colors.textSecondary} />
+          <Card padding={theme.spacing.md} gap={theme.spacing.md}>
+            <FloatingInput
+              {...floatingInputProps}
+              left={
+                <Icon
+                  name="mail-outline"
+                  size={theme.spacing.md}
+                  color={theme.colors.textSecondary}
+                />
               }
-              placeholder="Correo electrónico"
+              label="Correo electrónico"
               value={email}
               onChangeText={setEmail}
               autoCapitalize="none"
@@ -150,34 +157,16 @@ export default function LoginScreen() {
               editable={!isLoading}
             />
 
-            <Input
-              leadingIcon={
-                <MaterialIcons name="lock-outline" size={20} color={theme.colors.textSecondary} />
-              }
-              trailingAction={
-                <Pressable
-                  onPress={() => setShowPassword(!showPassword)}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                >
-                  <MaterialIcons
-                    name={showPassword ? 'visibility-off' : 'visibility'}
-                    size={20}
-                    color={theme.colors.textSecondary}
-                  />
-                </Pressable>
-              }
-              placeholder="Contraseña"
+            <AuthPassword
+              label="Contraseña"
               value={password}
               onChangeText={setPassword}
-              secureTextEntry={!showPassword}
-              autoCapitalize="none"
               editable={!isLoading}
-              maxLength={128}
             />
 
-            <Pressable
+            <KitButton
+              variant="link"
+              size="sm"
               onPress={() => router.push('/(onboarding)/forgot-password')}
               hitSlop={8}
               disabled={isLoading}
@@ -185,8 +174,8 @@ export default function LoginScreen() {
               accessibilityLabel="Restablecer contraseña"
               style={styles.forgotPassword}
             >
-              <Text style={styles.forgotPasswordText}>¿Olvidaste tu contraseña?</Text>
-            </Pressable>
+              ¿Olvidaste tu contraseña?
+            </KitButton>
 
             <Button
               title="Iniciar Sesión"
@@ -195,9 +184,8 @@ export default function LoginScreen() {
               fullWidth
               isLoading={isLoading}
               disabled={isLoading}
-              leadingIcon={<MaterialIcons name="login" size={20} color={theme.colors.onPrimary} />}
             />
-          </View>
+          </Card>
 
           <View style={styles.footer}>
             <Text style={styles.footerText}>
@@ -209,7 +197,7 @@ export default function LoginScreen() {
           </View>
         </View>
       </ScrollView>
-      <Toast message={toast} onDismiss={() => setToast(null)} position="bottom" />
+      <Toast message={toast} onDismiss={() => setToast(null)} position="top" />
     </View>
   );
 }
