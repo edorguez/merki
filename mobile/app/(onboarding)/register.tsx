@@ -1,13 +1,17 @@
+import { Card } from '@/components/kit/ui/card';
+import { AuthPassword, MIN_PASSWORD_LENGTH } from '@/components/onboarding/AuthPassword';
+import { Button as KitButton } from '@/components/kit/ui/button';
 import { useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAppTheme } from '../../styles/theme';
-import { Input } from '../../components/shared/Input';
+import { FloatingInput } from '@/components/kit/ui/floating-input';
+import { floatingInputProps } from '@/styles/inputs';
 import { Button } from '../../components/Button';
 import { signUp } from '../../lib/auth-client';
 import { clearSessionTokenCache, waitForSessionToken } from '../../services/api';
 import { Toast } from '../../components/shared/Toast';
-import { MaterialIcons } from '@expo/vector-icons';
+import { Icon } from '@/components/shared/Icon';
 import * as Network from 'expo-network';
 
 export default function RegisterScreen() {
@@ -17,8 +21,6 @@ export default function RegisterScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -40,8 +42,8 @@ export default function RegisterScreen() {
       setToast('Ingresa una contraseña');
       return;
     }
-    if (password.length < 8) {
-      setToast('La contraseña debe tener al menos 8 caracteres');
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setToast(`La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres`);
       return;
     }
     if (password !== confirmPassword) {
@@ -81,9 +83,6 @@ export default function RegisterScreen() {
   };
 
   const styles = StyleSheet.create({
-    backButton: {
-      padding: theme.spacing.md,
-    },
     container: {
       flex: 1,
       backgroundColor: theme.colors.background,
@@ -115,9 +114,7 @@ export default function RegisterScreen() {
       color: theme.colors.textSecondary,
       textAlign: 'center',
     },
-    form: {
-      gap: theme.spacing.md,
-    },
+
     footer: {
       alignItems: 'center',
       paddingVertical: theme.spacing.lg,
@@ -133,26 +130,40 @@ export default function RegisterScreen() {
   });
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+    <View style={styles.container}>
       <View style={{ position: 'absolute', top: 0, left: 0, zIndex: 10 }}>
-        <Pressable onPress={() => router.back()} style={styles.backButton}>
-          <MaterialIcons name="arrow-back" size={24} color={theme.colors.text} />
-        </Pressable>
+        <KitButton
+          variant="ghost"
+          size="icon"
+          accessibilityLabel="Volver"
+          onPress={() => router.back()}
+        >
+          <Icon name="arrow-back" size={24} color={theme.colors.text} />
+        </KitButton>
       </View>
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="always">
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="always"
+      >
         <View style={styles.content}>
           <View style={styles.header}>
-            <MaterialIcons name="person-add" size={48} color={theme.colors.midnight} />
+            <Icon name="person-add" size={48} color={theme.colors.midnight} />
             <Text style={styles.title}>Crear Cuenta</Text>
             <Text style={styles.subtitle}>Regístrate para guardar tu historial y más</Text>
           </View>
 
-          <View style={styles.form}>
-            <Input
-              leadingIcon={
-                <MaterialIcons name="person-outline" size={20} color={theme.colors.textSecondary} />
+          <Card padding={theme.spacing.md} gap={theme.spacing.md}>
+            <FloatingInput
+              {...floatingInputProps}
+              left={
+                <Icon
+                  name="person-outline"
+                  size={theme.spacing.md}
+                  color={theme.colors.textSecondary}
+                />
               }
-              placeholder="Nombre (máx. 20 caracteres)"
+              label="Nombre (máx. 20)"
               value={name}
               onChangeText={setName}
               autoCapitalize="words"
@@ -160,11 +171,16 @@ export default function RegisterScreen() {
               maxLength={20}
             />
 
-            <Input
-              leadingIcon={
-                <MaterialIcons name="mail-outline" size={20} color={theme.colors.textSecondary} />
+            <FloatingInput
+              {...floatingInputProps}
+              left={
+                <Icon
+                  name="mail-outline"
+                  size={theme.spacing.md}
+                  color={theme.colors.textSecondary}
+                />
               }
-              placeholder="Correo electrónico"
+              label="Correo electrónico"
               value={email}
               onChangeText={setEmail}
               autoCapitalize="none"
@@ -173,58 +189,20 @@ export default function RegisterScreen() {
               editable={!isLoading}
             />
 
-            <Input
-              leadingIcon={
-                <MaterialIcons name="lock-outline" size={20} color={theme.colors.textSecondary} />
-              }
-              trailingAction={
-                <Pressable
-                  onPress={() => setShowPassword(!showPassword)}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                >
-                  <MaterialIcons
-                    name={showPassword ? 'visibility-off' : 'visibility'}
-                    size={20}
-                    color={theme.colors.textSecondary}
-                  />
-                </Pressable>
-              }
-              placeholder="Contraseña (mín. 8 caracteres)"
+            <AuthPassword
+              label="Contraseña"
+              newPassword
               value={password}
               onChangeText={setPassword}
-              secureTextEntry={!showPassword}
-              autoCapitalize="none"
               editable={!isLoading}
-              maxLength={128}
             />
 
-            <Input
-              leadingIcon={
-                <MaterialIcons name="lock-outline" size={20} color={theme.colors.textSecondary} />
-              }
-              trailingAction={
-                <Pressable
-                  onPress={() => setShowConfirm(!showConfirm)}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel={showConfirm ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                >
-                  <MaterialIcons
-                    name={showConfirm ? 'visibility-off' : 'visibility'}
-                    size={20}
-                    color={theme.colors.textSecondary}
-                  />
-                </Pressable>
-              }
-              placeholder="Confirmar contraseña"
+            <AuthPassword
+              label="Confirmar contraseña"
+              confirmOf={password}
               value={confirmPassword}
               onChangeText={setConfirmPassword}
-              secureTextEntry={!showConfirm}
-              autoCapitalize="none"
               editable={!isLoading}
-              maxLength={128}
             />
 
             <Button
@@ -234,11 +212,8 @@ export default function RegisterScreen() {
               fullWidth
               isLoading={isLoading}
               disabled={isLoading}
-              leadingIcon={
-                <MaterialIcons name="person-add" size={20} color={theme.colors.onPrimary} />
-              }
             />
-          </View>
+          </Card>
 
           <View style={styles.footer}>
             <Text style={styles.footerText}>
@@ -250,7 +225,7 @@ export default function RegisterScreen() {
           </View>
         </View>
       </ScrollView>
-      <Toast message={toast} onDismiss={() => setToast(null)} position="bottom" />
+      <Toast message={toast} onDismiss={() => setToast(null)} position="top" />
     </View>
   );
 }
