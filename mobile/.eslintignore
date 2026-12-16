@@ -8,3 +8,4 @@ gen/
 *.generated.ts
 coverage/
 *.snap
+web-build/

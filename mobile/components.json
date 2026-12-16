@@ -1,0 +1,188 @@
+{
+  "$schema": "https://expokit.in/schema.json",
+  "aliases": {
+    "components": "@/components",
+    "lib": "@/lib",
+    "hooks": "@/hooks"
+  },
+  "paths": {
+    "components": "components",
+    "lib": "lib",
+    "hooks": "hooks",
+    "app": "app"
+  },
+  "installed": {
+    "button": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
+    },
+    "floating-input": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
+    },
+    "password-input": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
+    },
+    "stateful-button": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
+    },
+    "carousel": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
+    },
+    "card": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
+    },
+    "badge": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
+    },
+    "skeleton": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
+    },
+    "bottom-nav": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
+    },
+    "fab": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
+    },
+    "bottom-sheet": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
+    },
+    "switch": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
+    },
+    "select": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
+    },
+    "stepper": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
+    },
+    "number-ticker": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
+    },
+    "progress": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
+    },
+    "list-item": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
+    },
+    "avatar": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
+    },
+    "progress-steps": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
+    },
+    "toast": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
+    },
+    "action-sheet": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
+    },
+    "dialog": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
+    },
+    "text-animation": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
+    },
+    "dot-loader": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
+    },
+    "swipeable-row": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
+    },
+    "confetti": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
+    },
+    "segmented-control": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
+    },
+    "date-picker": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
+    }
+  },
+  "files": {
+    "components/kit/ui/button.tsx": "7a6cdda955906ca8729135d9f1ccacf21b2a213b0299978a078bc54228ba36ff",
+    "lib/kit.tsx": "69eced5b1e622c4ac2e1d59206131a66070bbbc174a498ee515c38a1610489b2",
+    "components/kit/ui/floating-input.tsx": "f16bcba12381dc880140f7c6055455433da37455487c3330aba9cf680fa91edd",
+    "components/kit/ui/password-input.tsx": "aaaaadcaa0b37cde4e046f48a51205b6881c37ca5a86cd9e16950e8886b945ed",
+    "components/kit/ui/stateful-button.tsx": "7e9936940e879ea3906bc4b95c1ccd9935084b457d2f1095b706d1b285ec11c3",
+    "components/kit/ui/carousel.tsx": "d72dd3f7e30ec118c397758fd290571f24e9c52836695f9ca0235a8483a1911f",
+    "components/kit/ui/card.tsx": "4e001d4f869f380c1de6bc43bf4fcef61ffe67d1d513cb0362e82cf94083b875",
+    "components/kit/ui/badge.tsx": "cba528ac34ebb38b266ba2ff35e7814d06bd507469130f3e1e9058ee5f2f9065",
+    "components/kit/ui/skeleton.tsx": "21c44e60bc5d18cf20365bfaa70e3426552cb9969712eac40f435bc2ff2b30df",
+    "components/kit/ui/bottom-nav.tsx": "a41aa1531af754bc6fcb5cd56fd7242d0e15559b8cf298a9db37ac62074c558b",
+    "components/kit/ui/fab.tsx": "6f9820dc6b1964871cfe172bd872e6b430f351c91525af21f7401462eec550a3",
+    "components/kit/ui/bottom-sheet.tsx": "6e9146d3daabf9522a1c5b7c4c609c5a744615ca9831ed487786a187f667b3ca",
+    "components/kit/ui/switch.tsx": "1586e2c62fcacaa7f7c9a316dde039a4df0f02e7e2d70a38f74c330cb1f3ee18",
+    "components/kit/ui/select.tsx": "c091178738eff666cdcefd8934bfa70c865b3c555474664e8f58696cf25a2432",
+    "components/kit/ui/stepper.tsx": "b084c73d859d53332a4a7e904e4ae34b4dcc132f6e67e4f79a821cdb68a15c53",
+    "components/kit/ui/number-ticker.tsx": "77a084ed54a6de3e91066a9e6777c8eb92fdfa5607e3679d228271c972ae9828",
+    "components/kit/ui/progress.tsx": "979508b522dfd6a9d9ac4a3f23f24bb7ade432299e15a63e10882cfc8cc19913",
+    "components/kit/ui/list-item.tsx": "6fc5f50bdce71c820c7f9bae31372a725ede660f87bd3afeec678bf1b1a4afa8",
+    "components/kit/ui/avatar.tsx": "7b8a94cbbf5486c19944c41b6e7480f155a8320fdaf0f3ecd5f596b227096075",
+    "components/kit/ui/progress-steps.tsx": "24135e8f8c9df2191d1b6ba692a2930e9937181b31cbafbf7e51971e18c9bb02",
+    "components/kit/ui/toast.tsx": "6c6ae93732d84730a23aa06bcef948ae65e9236a35f4106ccf0fa93f0ebfb300",
+    "components/kit/ui/action-sheet.tsx": "8596215ac2c2ed49107f323b54f6f9ae0e7e1d0dce32bcfb8d3e72baaf1d7bcc",
+    "components/kit/ui/dialog.tsx": "96fa82a0f0c8321a6e00385148472b6e347286da3111380a9e267d776887dabb",
+    "components/kit/ui/text-animation.tsx": "744a035300942a41e557879e286e2f4efef8b6c39cd9dc0eebaef5dc92e2b162",
+    "components/kit/ui/dot-loader.tsx": "09deeab8161daaf952fc1f223d89f4ddec11e002679a750e304efb7a5d8b8efe",
+    "components/kit/ui/swipeable-row.tsx": "b938d85bd1f536e7a19d9b9289dbc1ecf2613448006fcaa887c7a3c4dbde077e",
+    "components/kit/ui/confetti.tsx": "b1d3392be66bf887183b0ebe590eb3872696aaa47bec60c24504ab6bc1acd702",
+    "components/kit/ui/segmented-control.tsx": "0b9ffb10394765d0ea072e4be4293c736418f64682a816bbea4d7b0815ada0ed",
+    "components/kit/ui/calendar.tsx": "29c8c03844ebb5d0dda1445d0ff348d99f71d4468cdfb9358f18c60828ba1254",
+    "components/kit/ui/date-picker.tsx": "c28c5181dafb964cd41c3811aa38d5f8a157e57b1746858d92c7ab26124983b1"
+  }
+}

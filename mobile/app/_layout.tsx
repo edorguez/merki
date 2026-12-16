@@ -11,6 +11,7 @@ import { useNetwork } from '../hooks/useNetwork';
 import { useGuestDataMigration } from '../hooks/useGuestDataMigration';
 import { LEVELPLAY_APP_KEY } from '../lib/ads';
 import { areAdsReady, ensureAdsInitialized } from '../lib/levelplay';
+import { MerkiKitProvider } from '../components/shared/MerkiKitProvider';
 
 const styles = StyleSheet.create({
   root: {
@@ -76,21 +77,23 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={styles.root}>
-      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            animation: 'slide_from_right',
-            contentStyle: { backgroundColor: 'transparent' },
-          }}
-        >
-          <Stack.Screen name="index" />
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="(cart)" />
-          <Stack.Screen name="(premium)" />
-          <Stack.Screen name="+not-found" />
-        </Stack>
-      </SafeAreaView>
+      <MerkiKitProvider>
+        <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              animation: 'slide_from_right',
+              contentStyle: { backgroundColor: 'transparent' },
+            }}
+          >
+            <Stack.Screen name="index" />
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="(cart)" />
+            <Stack.Screen name="(premium)" />
+            <Stack.Screen name="+not-found" />
+          </Stack>
+        </SafeAreaView>
+      </MerkiKitProvider>
     </GestureHandlerRootView>
   );
 }

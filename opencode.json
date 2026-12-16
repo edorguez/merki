@@ -1,0 +1,10 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "expokit": {
+      "type": "local",
+      "command": ["npx", "-y", "@expokit/cli@latest", "mcp"],
+      "enabled": true
+    }
+  }
+}
