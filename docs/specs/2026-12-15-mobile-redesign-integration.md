@@ -110,7 +110,7 @@ Included behavior/design:
   (6 tests: guest sign-up, offline delete/logout guards, exact phrase, premium
   pending/plans routing, iOS premium hidden).
 
-### 7. Cart product cards and status header (in progress on `feat/cart-product-cards`)
+### 7. Cart product cards and status header (merged on `main`)
 
 - `mobile/components/cart/CartProductCard.tsx` is a separate ExpoKit Card for
   each product. It has a 44pt grocery emoji tile, compact dual-currency prices,
@@ -132,6 +132,39 @@ Included behavior/design:
 - Regression coverage lives in `mobile/components/__tests__/CartProductCard.test.tsx`,
   `CartProductRemoval.test.tsx`, and `SupermarketHeader.test.tsx`.
 
+### 8. Login & sign-up redesign (merged on `main`)
+
+- `mobile/app/(onboarding)/login.tsx` and `register.tsx` redesigned with compact
+  ExpoKit fields, `mobile/components/onboarding/AuthPassword.tsx`, updated
+  `mobile/styles/inputs.ts`, and `mobile/components/__tests__/AuthForms.test.tsx`.
+
+### 9. Shared ExpoKit `BottomSheetModal` & `ProductForm` (in progress on `feat/expokit-bottom-sheet`)
+
+- Replaced the legacy custom Reanimated `mobile/components/shared/BottomSheetModal.tsx`
+  with a reusable wrapper around ExpoKit's `BottomSheet`
+  (`@/components/kit/ui/bottom-sheet`).
+- Defaults to full screen (`snapPoints={['100%']}`) with `useSafeAreaInsets()`,
+  `scrollable`, and `avoidKeyboard`, while allowing callers to pass custom
+  `snapPoints`, `initialSnap`, `footer`, `headerRight`, `dismissible`, and
+  `showClose` when reused.
+- Redesigned `mobile/components/cart/ProductForm.tsx` with ExpoKit
+  `FloatingInput` (`floatingInputProps`), `Stepper` (`variant="filled"`,
+  `size="sm"`, leading `numbers` / `Hash` icon in `Icon.tsx`),
+  `SegmentedControl` (`variant="outline"`, accent `#339933`), a single numeric
+  `mobile/components/shared/CurrencyAmountInput.tsx` (digits-only `0,00`
+  formatting, `48pt` height and `14px` regular typography matching
+  Login/Register), and a live `mobile/components/cart/PriceConversionCard.tsx`
+  (converted `AnimatedAmount`, BCV `Badge`, and multi-unit total preview when
+  `quantity > 1`).
+- Added `mobile/components/cart/ProductFormSheet.tsx` combining
+  `BottomSheetModal` + `ProductForm` + a pinned primary `Button` in the sheet
+  footer for **Agregar Producto** and **Editar Producto** in
+  `mobile/app/(cart)/[id].tsx`.
+- Removed obsolete `mobile/styles/productFormStyles.ts` and unused legacy handle
+  size tokens (`handleWidth`, `handleHeight`) from `mobile/styles/theme.ts`.
+- Regression coverage lives in `mobile/components/__tests__/BottomSheetModal.test.tsx`
+  and `mobile/components/__tests__/ProductForm.test.tsx`.
+
 ## Verification
 
 Run before extending:
@@ -144,7 +177,7 @@ npm test -- --runInBand
 ```
 
 Last verified state: type-check passes, lint reports only the pre-existing
-`expo-env.d.ts` prettier warning, **21 test suites / 113 tests pass**.
+`expo-env.d.ts` prettier warning, **27 test suites / 145 tests pass**.
 
 ## Rules and decisions for future sessions
 
@@ -178,7 +211,7 @@ Still on commit `673bca5` on `feat/mobile-expokit`; evaluate and bring selective
 - **Premium/payment:** `mobile/app/(premium)/*` (plans, pago-movil, payment-pending
   and layout).
 - **Shared components:** branch versions of `Toast`,
-  `BottomSheetModal`, `AmountInput`, `PickerField`, `ManualEntryModal`,
+  `AmountInput`, `PickerField`, `ManualEntryModal`,
   `ProductScanResultModal`, `ProgressBar`, `Skeleton`, `TopAppBar`, `MerkiLoader`,
   `WaveText`, etc.; branch shared `Input.tsx` migration to `FloatingInput`.
 - **Theme/dark mode:** `styles/theme.ts` `useAppearance`/dark palette/`kitOptions`,
