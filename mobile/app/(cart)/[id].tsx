@@ -8,7 +8,8 @@ import { BudgetSummary } from '../../components/cart/BudgetSummary';
 import { SupermarketHeader } from '../../components/cart/SupermarketHeader';
 import { TopAppBar } from '../../components/shared/TopAppBar';
 import { BottomSheetModal } from '../../components/shared/BottomSheetModal';
-import { ActionSheetModal } from '../../components/shared/ActionSheetModal';
+import { CartActionSheet } from '../../components/cart/CartActionSheet';
+import { Icon } from '../../components/shared/Icon';
 import { FadeIn } from '../../components/shared/FadeIn';
 import { Skeleton } from '../../components/shared/Skeleton';
 import { Toast } from '../../components/shared/Toast';
@@ -454,6 +455,7 @@ export default function CartDetailScreen() {
             cartId={cart.id}
             supermarket={cart.supermarket}
             productCount={cart.products.length}
+            completed={cart.completed}
           />
         </View>
         <BudgetSummary
@@ -514,17 +516,17 @@ export default function CartDetailScreen() {
         )}
       </BottomSheetModal>
 
-      <ActionSheetModal
-        isVisible={showActionSheet}
+      <CartActionSheet
+        open={showActionSheet}
+        title={selectedProduct?.name ?? 'Producto'}
         onClose={() => {
           setShowActionSheet(false);
           setSelectedProduct(null);
         }}
-        options={[
+        actions={[
           {
             label: 'Editar',
-            icon: 'edit',
-            color: theme.colors.midnight,
+            icon: <Icon name="edit" size={22} color={theme.colors.onSurfaceVariant} />,
             onPress: () => {
               setEditingProduct(selectedProduct);
               setShowEditModal(true);
@@ -532,8 +534,8 @@ export default function CartDetailScreen() {
           },
           {
             label: 'Eliminar',
-            icon: 'delete',
-            color: theme.colors.error,
+            icon: <Icon name="delete" size={22} color={theme.colors.error} />,
+            destructive: true,
             onPress: () => {
               if (!selectedProduct) return;
               setShowActionSheet(false);
@@ -544,37 +546,33 @@ export default function CartDetailScreen() {
         ]}
       />
 
-      <ActionSheetModal
-        isVisible={showCompleteCartSheet}
+      <CartActionSheet
+        open={showCompleteCartSheet}
+        title="¿Completar carrito?"
         onClose={() => setShowCompleteCartSheet(false)}
-        options={[
+        actions={[
           {
             label: 'Sí, completar carrito',
-            icon: 'check-circle',
-            color: theme.colors.success,
-            onPress: async () => {
-              if (!cart || !user?.id || !canCheckout()) return;
-              setIsSubmitting(true);
-              try {
-                await flushPendingQuantityUpdates();
-                const liveCartId = useCartStore.getState().resolveCartId(cart.id);
-                await checkoutCart(liveCartId, user.id);
-                completeCart(liveCartId);
-                setShowCompleteCartSheet(false);
-                await showInterstitialAd();
-                router.push('/(cart)/checkout-success');
-              } catch (err) {
-                setToast(err instanceof Error ? err.message : 'Error al completar carrito');
-              } finally {
-                setIsSubmitting(false);
-              }
+            icon: <Icon name="check-circle" size={22} color={theme.colors.success} />,
+            onPress: () => {
+              void (async () => {
+                if (!cart || !user?.id || !canCheckout()) return;
+                setIsSubmitting(true);
+                try {
+                  await flushPendingQuantityUpdates();
+                  const liveCartId = useCartStore.getState().resolveCartId(cart.id);
+                  await checkoutCart(liveCartId, user.id);
+                  completeCart(liveCartId);
+                  setShowCompleteCartSheet(false);
+                  await showInterstitialAd();
+                  router.push('/(cart)/checkout-success');
+                } catch (err) {
+                  setToast(err instanceof Error ? err.message : 'Error al completar carrito');
+                } finally {
+                  setIsSubmitting(false);
+                }
+              })();
             },
-          },
-          {
-            label: 'Cancelar',
-            icon: 'cancel',
-            color: theme.colors.outline,
-            onPress: () => setShowCompleteCartSheet(false),
           },
         ]}
       />

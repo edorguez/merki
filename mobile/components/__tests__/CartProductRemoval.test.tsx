@@ -29,16 +29,29 @@ jest.mock('@/components/cart/CartActionsNav', () => {
 jest.mock('@/components/cart/ProductForm', () => ({ ProductForm: () => null }));
 jest.mock('@/components/shared/TopAppBar', () => ({ TopAppBar: () => null }));
 jest.mock('@/components/shared/BottomSheetModal', () => ({ BottomSheetModal: () => null }));
-jest.mock('@/components/shared/ActionSheetModal', () => {
+jest.mock('@/components/cart/CartActionSheet', () => {
   const { Text } = jest.requireActual('react-native');
   return {
-    ActionSheetModal: ({
-      isVisible,
-      options,
+    CartActionSheet: ({
+      open,
+      title,
+      actions,
     }: {
-      isVisible: boolean;
-      options: { label: string }[];
-    }) => (isVisible ? <Text>{options[0].label}</Text> : null),
+      open: boolean;
+      title: string;
+      actions: { label: string; onPress?: () => void }[];
+    }) =>
+      open ? (
+        <>
+          <Text>{title}</Text>
+          {actions.map(action => (
+            <Text key={action.label} onPress={action.onPress}>
+              {action.label}
+            </Text>
+          ))}
+          <Text>Cancelar</Text>
+        </>
+      ) : null,
   };
 });
 

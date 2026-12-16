@@ -1,4 +1,5 @@
 import { View, Text, type ViewStyle, type TextStyle } from 'react-native';
+import { Badge } from '@/components/kit/ui/badge';
 import { StyleSheet } from '../../styles/createStyleSheet';
 import { useAppTheme } from '../../styles/theme';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -8,6 +9,7 @@ interface SupermarketHeaderProps {
   cartId: string;
   supermarket: string;
   productCount: number;
+  completed?: boolean;
 }
 
 const stylesheet = StyleSheet.create(theme => ({
@@ -34,15 +36,25 @@ const stylesheet = StyleSheet.create(theme => ({
     color: theme.colors.onSurface,
     letterSpacing: theme.typography.letterSpacing.lg,
   },
+  statusRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: theme.spacing.xxs,
+  },
   subtitle: {
     fontSize: theme.typography.fontSize.xxs,
     fontWeight: '500',
     color: theme.colors.onSurfaceVariant,
-    marginTop: 2,
   },
 }));
 
-export function SupermarketHeader({ cartId, supermarket, productCount }: SupermarketHeaderProps) {
+export function SupermarketHeader({
+  cartId,
+  supermarket,
+  productCount,
+  completed = false,
+}: SupermarketHeaderProps) {
   const theme = useAppTheme();
   const styles = stylesheet(theme);
 
@@ -61,7 +73,14 @@ export function SupermarketHeader({ cartId, supermarket, productCount }: Superma
       </View>
       <View style={styles.textContainer as ViewStyle}>
         <Text style={styles.title as TextStyle}>{supermarket}</Text>
-        <Text style={styles.subtitle as TextStyle}>Carrito Activo • {productCount} productos</Text>
+        <View style={styles.statusRow as ViewStyle}>
+          <Badge tone={completed ? 'success' : 'accent'} size="sm" variant="soft">
+            {completed ? 'Carrito completado' : 'Carrito activo'}
+          </Badge>
+          <Text style={styles.subtitle as TextStyle}>
+            {productCount === 1 ? '1 producto' : `${productCount} productos`}
+          </Text>
+        </View>
       </View>
     </View>
   );
