@@ -1,0 +1,87 @@
+import type { ReactNode } from 'react';
+import { KitProvider, type ThemeOverrides } from '@/lib/kit';
+import { theme } from '../../styles/theme';
+
+const c = theme.colors;
+
+export const merkiKitOptions: ThemeOverrides = {
+  accent: c.primary,
+  radius: 16,
+  colors: {
+    light: {
+      background: c.background,
+      foreground: c.text,
+      card: c.surfaceContainerLowest,
+      cardForeground: c.text,
+      popover: c.surfaceContainerLowest,
+      muted: c.surfaceContainerLow,
+      mutedForeground: c.onSurfaceVariant,
+      border: c.outlineVariant,
+      input: c.outline,
+      primary: c.primary,
+      primaryForeground: c.onPrimary,
+      accent: c.primary,
+      accentForeground: c.black,
+      secondary: c.surfaceContainer,
+      secondaryForeground: c.text,
+      ring: c.focus,
+    },
+  },
+  labels: {
+    clearSearch: 'Borrar búsqueda',
+    selectPlaceholder: 'Selecciona...',
+    search: 'Buscar',
+    noResults: 'Sin resultados',
+    noOptions: 'No hay opciones',
+    nothingMatches: q => 'Sin resultados para ' + q,
+    done: 'Listo',
+    clear: 'Borrar',
+    chooseMonth: 'Elegir mes',
+    chooseYear: 'Elegir año',
+    backToDays: 'Volver a los días',
+    goToToday: 'Ir a hoy',
+    today: 'Hoy',
+    notSet: 'Sin definir',
+    selectDate: 'Selecciona la fecha...',
+    noneSelected: 'Sin selección',
+    expandNotification: 'Expandir notificación',
+    collapseNotification: 'Contraer notificación',
+    close: 'Cerrar',
+    dismiss: 'Descartar',
+    closeSheet: 'Cerrar panel',
+    sheetGrabber: 'Control de panel',
+    sheetResizeHint: 'Desliza para cambiar el tamaño',
+    sheetResizeOrCloseHint: 'Desliza para cambiar el tamaño o cerrar',
+    action: 'Acción',
+    loading: 'Cargando',
+    clearField: field => 'Borrar ' + field,
+    back: 'Volver',
+    previous: 'Anterior',
+    next: 'Siguiente',
+    goToSlide: n => 'Ir a la tarjeta ' + n,
+    increase: 'Aumentar',
+    decrease: 'Disminuir',
+    increaseItem: item => 'Aumentar ' + item,
+    decreaseItem: item => 'Disminuir ' + item,
+    showPassword: 'Mostrar contraseña',
+    hidePassword: 'Ocultar contraseña',
+    passwordStrength: level => 'Seguridad de la contraseña: ' + level,
+    passwordLevels: ['Muy corta', 'Débil', 'Aceptable', 'Fuerte', 'Muy fuerte'],
+    passwordsMatch: 'Las contraseñas coinciden',
+    passwordsDontMatch: 'Las contraseñas no coinciden',
+    stepOf: (step, total, label) => 'Paso ' + step + ' de ' + total + ', ' + label,
+    stepCurrent: 'actual',
+    stepCompleted: 'completado',
+    stepNeedsAttention: 'requiere atención',
+    stepNotStarted: 'sin iniciar',
+    allStepsComplete: 'Pasos completados',
+  },
+};
+
+export function MerkiKitProvider({ children }: { children: ReactNode }) {
+  return (
+    <KitProvider scheme="light" {...merkiKitOptions}>
+      {children}
+    </KitProvider>
+  );
+}

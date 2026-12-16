@@ -2,16 +2,15 @@ import {
   View,
   Text,
   ScrollView,
-  Pressable,
   Platform,
   type ViewStyle,
   type TextStyle,
   type ImageStyle,
 } from 'react-native';
-import { Image } from 'expo-image';
+import { BrandLogo } from '@/components/shared/BrandLogo';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { MaterialIcons } from '@expo/vector-icons';
+import { SettingItem } from '@/components/profile/SettingItem';
 import { profileStyles } from '../../styles/profileStyles';
 import { Avatar } from '../../components/profile/Avatar';
 import { PremiumCard } from '../../components/profile/PremiumCard';
@@ -20,14 +19,19 @@ import { AnonymousPromptCard } from '../../components/profile/AnonymousPromptCar
 import { DeleteAccountModal } from '../../components/profile/DeleteAccountModal';
 import { Toast } from '../../components/shared/Toast';
 import { FadeIn } from '../../components/shared/FadeIn';
+import { ListItem, ListGroup } from '@/components/kit/ui/list-item';
+import { Switch } from '@/components/kit/ui/switch';
 import { useAppTheme } from '../../styles/theme';
 import { useAuth, useIsPremium } from '../../store/authStore';
 import { getPaymentsByUser, PENDING_STATUS_ID } from '../../services/paymentService';
 import { useState } from 'react';
 import { useNetwork } from '../../hooks/useNetwork';
-import { MERKI_LOGO } from '../../constants/images';
+
 import { AdBanner } from '../../components/ads/AdBanner';
 import { launchTestSuite } from '../../lib/levelplay';
+
+// Kept ready for when dark appearance lands; light-only for now.
+const SHOW_APPEARANCE_SETTING = false;
 
 export default function ProfileTab() {
   const theme = useAppTheme();
@@ -41,7 +45,11 @@ export default function ProfileTab() {
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [checking, setChecking] = useState(false);
   const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
     try {
       await logout();
       router.replace('/(onboarding)/step-1');
@@ -49,6 +57,8 @@ export default function ProfileTab() {
       const message =
         err instanceof Error ? err.message : 'No se pudo cerrar sesión. Inténtalo de nuevo.';
       setToast(message);
+    } finally {
+      setLoggingOut(false);
     }
   };
 
@@ -83,15 +93,17 @@ export default function ProfileTab() {
       setToast('Se necesita conexión a internet para gestionar tu suscripción');
       return;
     }
-    let internalUserId = user?.userId;
-    if (!internalUserId) {
-      internalUserId = (await refreshProfile(true)) ?? undefined;
-    }
-    if (!internalUserId) {
-      setToast('No se pudo verificar tu perfil. Inténtalo de nuevo.');
-      return;
-    }
+    if (checking) return;
+    setChecking(true);
     try {
+      let internalUserId = user?.userId;
+      if (!internalUserId) {
+        internalUserId = (await refreshProfile(true)) ?? undefined;
+      }
+      if (!internalUserId) {
+        setToast('No se pudo verificar tu perfil. Inténtalo de nuevo.');
+        return;
+      }
       const pendingPayments = await getPaymentsByUser(internalUserId, PENDING_STATUS_ID);
       if (pendingPayments.length > 0) {
         router.push('/(premium)/payment-pending');
@@ -100,6 +112,8 @@ export default function ProfileTab() {
       }
     } catch {
       setToast('No se pudo verificar el estado de tus pagos. Inténtalo de nuevo.');
+    } finally {
+      setChecking(false);
     }
   };
 
@@ -110,7 +124,7 @@ export default function ProfileTab() {
   return (
     <View style={styles.container as ViewStyle}>
       <View style={styles.header as ViewStyle}>
-        <Image source={MERKI_LOGO} style={styles.headerLogo as ImageStyle} contentFit="contain" />
+        <BrandLogo style={styles.headerLogo as ImageStyle} />
       </View>
 
       <ScrollView
@@ -120,7 +134,7 @@ export default function ProfileTab() {
         <>
           <FadeIn delay={0}>
             <View style={styles.profileHeader as ViewStyle}>
-              <Avatar uri={user?.image || undefined} />
+              <Avatar name={user?.name ?? undefined} uri={user?.image || undefined} />
 
               {!user?.isAnonymous ? (
                 <Text style={styles.profileName as TextStyle}>{user?.name || 'Usuario'}</Text>
@@ -138,44 +152,45 @@ export default function ProfileTab() {
             {user?.isAnonymous ? (
               <AnonymousPromptCard onLoginPress={handleCreateAccount} />
             ) : Platform.OS === 'ios' || !isPremiumResolved ? null : isPremium ? (
-              <PremiumActiveCard premiumUntil={user?.premiumUntil} onUpgradePress={handleUpgrade} />
+              <PremiumActiveCard
+                premiumUntil={user?.premiumUntil}
+                loading={checking}
+                onUpgradePress={handleUpgrade}
+              />
             ) : (
-              <PremiumCard onUpgradePress={handleUpgrade} />
+              <PremiumCard loading={checking} onUpgradePress={handleUpgrade} />
             )}
           </FadeIn>
 
-          <AdBanner screen="profile" style={{ marginVertical: theme.spacing.md }} />
-
-          {!user?.isAnonymous && (
-            <FadeIn delay={220} distance={12}>
-              <Pressable
-                style={({ pressed }) => [
-                  styles.logoutButton as ViewStyle,
-                  pressed && (styles.logoutButtonPressed as ViewStyle),
-                ]}
+          <ListGroup>
+            {SHOW_APPEARANCE_SETTING ? (
+              <ListItem
+                title="Modo oscuro"
+                trailing={
+                  <Switch value={false} onValueChange={() => {}} accessibilityLabel="Modo oscuro" />
+                }
+              />
+            ) : null}
+            {!user?.isAnonymous ? (
+              <SettingItem
+                title="Cerrar Sesión"
+                icon="logout"
                 onPress={handleLogout}
-              >
-                <Text style={styles.logoutText as TextStyle}>Cerrar Sesión</Text>
-              </Pressable>
-            </FadeIn>
-          )}
-
-          {user && !user.isAnonymous && (
-            <FadeIn delay={300} distance={8}>
-              <Pressable
-                style={({ pressed }) => [
-                  styles.deleteAccountLink as ViewStyle,
-                  pressed && (styles.deleteAccountLinkPressed as ViewStyle),
-                ]}
+                disabled={loggingOut || isDeleting}
+              />
+            ) : null}
+            {user && !user.isAnonymous ? (
+              <SettingItem
+                title="Eliminar cuenta"
+                icon="delete-outline"
                 onPress={openDeleteModal}
-              >
-                <MaterialIcons name="delete-outline" size={14} color={theme.colors.outline} />
-                <Text style={styles.deleteAccountText as TextStyle}>Eliminar cuenta</Text>
-              </Pressable>
-            </FadeIn>
-          )}
+                destructive
+                disabled={loggingOut || isDeleting}
+              />
+            ) : null}
+          </ListGroup>
+          <AdBanner screen="profile" style={{ marginVertical: theme.spacing.md }} />
         </>
-
         <Text
           style={styles.versionText as TextStyle}
           onLongPress={

@@ -168,7 +168,12 @@ jest.mock('react-native-reanimated', () => {
     Text,
     Image,
     ScrollView,
-    useSharedValue: <T>(initial: T) => createSharedValue(initial),
+    useSharedValue: function useSharedValue<T>(initial: T) {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { useState } = require('react');
+      return useState(() => createSharedValue(initial))[0];
+    },
+    useAnimatedProps: (fn: () => Record<string, unknown>) => fn(),
     useAnimatedStyle: (fn: () => Record<string, unknown>) => fn(),
     useDerivedValue: <T>(fn: () => T) => createSharedValue(fn()),
     withTiming: <T>(toValue: T) => toValue,
@@ -177,6 +182,12 @@ jest.mock('react-native-reanimated', () => {
     withRepeat: <T>(value: T) => value,
     withSequence: <T>(...values: T[]) => values[values.length - 1],
     cancelAnimation: jest.fn(),
+    Extrapolation: { CLAMP: 'clamp' },
+    ReduceMotion: { Never: 'never', Always: 'always' },
+    useReducedMotion: () => true,
+    useAnimatedRef: () => ({ current: null }),
+    useAnimatedScrollHandler: () => jest.fn(),
+    scrollTo: jest.fn(),
     interpolate: (value: number, input: number[], output: number[]) => {
       if (input.length < 2 || output.length < 2) return output[0] ?? 0;
       const t = (value - input[0]) / (input[1] - input[0]);
@@ -198,10 +209,29 @@ jest.mock('react-native-reanimated', () => {
 
 // react-native-gesture-handler
 jest.mock('react-native-gesture-handler', () => {
+  function gesture() {
+    const chain: Record<string, jest.Mock> = {};
+    for (const name of [
+      'enabled',
+      'activeOffsetY',
+      'failOffsetX',
+      'minDistance',
+      'onStart',
+      'onEnd',
+      'onFinalize',
+      'onChange',
+      'onBegin',
+      'simultaneousWithExternalGesture',
+    ])
+      chain[name] = jest.fn(() => chain);
+    return chain;
+  }
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { View } = require('react-native');
   return {
     GestureHandlerRootView: View,
+    GestureDetector: View,
+    Gesture: { Pan: () => gesture(), Native: () => gesture() },
     Swipeable: View,
     DrawerLayout: View,
     State: {},
@@ -237,3 +267,7 @@ jest.mock('@expo/vector-icons', () => {
     MaterialCommunityIcons: MockIcon,
   };
 });
+
+jest.mock('react-native-worklets', () => ({
+  scheduleOnRN: (fn: (...args: unknown[]) => void, ...args: unknown[]) => fn(...args),
+}));

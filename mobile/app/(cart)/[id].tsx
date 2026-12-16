@@ -1,4 +1,4 @@
-import { View, Text, FlatList, Pressable, type ListRenderItem } from 'react-native';
+import { View, Text, FlatList, type ListRenderItem } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCartStore, type Cart, type CartProduct } from '../../store/cartStore';
 import { theme } from '../../styles/theme';
@@ -13,9 +13,9 @@ import { FadeIn } from '../../components/shared/FadeIn';
 import { Skeleton } from '../../components/shared/Skeleton';
 import { Toast } from '../../components/shared/Toast';
 import { ProductForm } from '../../components/cart/ProductForm';
-import { Button } from '../../components/Button';
+import { CartActionsNav } from '../../components/cart/CartActionsNav';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
+import { MaterialIcons } from '@expo/vector-icons';
 import {
   getCartDetail,
   addCartProduct,
@@ -437,51 +437,11 @@ export default function CartDetailScreen() {
         showsVerticalScrollIndicator={false}
       />
 
-      <View style={styles.buttonBarContainer}>
-        <View style={styles.buttonBar}>
-          <Button
-            title="Agregar"
-            onPress={() => setShowAddProduct(true)}
-            variant="primary"
-            size="sm"
-            style={{ flex: 1 }}
-            leadingIcon={
-              <MaterialIcons name="add" size={theme.iconSize.xs} color={theme.colors.onPrimary} />
-            }
-          />
-
-          <Pressable
-            style={({ pressed }) => [
-              styles.buttonCircleComplete,
-              pressed && { backgroundColor: theme.colors.secondaryPressed },
-            ]}
-            onPress={() => setShowCompleteCartSheet(true)}
-            accessibilityRole="button"
-            accessibilityLabel="Completar Carrito"
-          >
-            <MaterialCommunityIcons
-              name="cart-check"
-              size={theme.iconSize.lg}
-              color={theme.colors.white}
-            />
-          </Pressable>
-
-          <Button
-            title="Escanear"
-            onPress={handleScanPress}
-            variant="primary"
-            size="sm"
-            style={{ flex: 1 }}
-            leadingIcon={
-              <MaterialIcons
-                name="camera-alt"
-                size={theme.iconSize.xs}
-                color={theme.colors.onPrimary}
-              />
-            }
-          />
-        </View>
-      </View>
+      <CartActionsNav
+        onAdd={() => setShowAddProduct(true)}
+        onComplete={() => setShowCompleteCartSheet(true)}
+        onScan={handleScanPress}
+      />
 
       <BottomSheetModal
         isVisible={showAddProduct}

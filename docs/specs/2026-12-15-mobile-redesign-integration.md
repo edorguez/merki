@@ -1,0 +1,169 @@
+# Mobile redesign · ExpoKit integration progress
+
+Branch: `feat/integration-expokit` (based on `main` at `81f9914`)
+Source reference branch: `feat/mobile-expokit` (single commit `673bca5`)
+
+This branch is an **incremental integration** of the ExpoKit redesign. Changes are
+brought selectively from `feat/mobile-expokit` instead of merging that branch
+wholesale. Remaining screens/components still live on the source branch and are
+listed in the last section so a future session can continue without guessing.
+
+## Current state
+
+All changes below are integrated, tested and intentionally light-only.
+
+### 1. ExpoKit installation and configuration
+
+- Added `mobile/components.json` (registry manifest + file hashes).
+- Added `mobile/lib/kit.tsx` (kit runtime, tokens, `KitProvider`/`useKit`).
+- Added all 28 copied primitives under `mobile/components/kit/ui/`.
+- Added dependencies in `mobile/package.json` / `package-lock.json`: `expo-blur`,
+  `expo-haptics`, `lucide-react-native`, `react-refresh`.
+- Added `@/*` path alias in `mobile/tsconfig.json`.
+- Updated `mobile/jest.config.js` (`lucide-react-native` and `@/*` mappings) and
+  `mobile/jest.setup.ts` (Reanimated, Gesture Handler, worklets mocks) so kit
+  components load in Jest.
+- Added `web-build/` to `mobile/.eslintignore`.
+- Added `opencode.json` registering the ExpoKit MCP server
+  (`npx -y @expokit/cli@latest mcp`).
+- `mobile/app.json` intentionally remains `userInterfaceStyle: "light"`.
+
+### 2. Kit provider / shared controls
+
+- Added `mobile/components/shared/MerkiKitProvider.tsx`: light-only Merki kit
+  palette, accent `#339933`, primary button foreground white, radius 16, and
+  Spanish kit labels. Root `mobile/app/_layout.tsx` wraps the app in it.
+- `mobile/components/Button.tsx` now wraps ExpoKit `Button` / `StatefulButton`
+  while keeping the existing props API used across the app.
+- `mobile/components/shared/Icon.tsx` is the Lucide wrapper copied from the
+  source branch.
+- Shared `mobile/components/shared/Input.tsx` was intentionally left unchanged
+  (avoid a global form migration in this pass); the delete-account dialog passes
+  an explicit accessibility label.
+- `mobile/components/shared/AnimatedAmount.tsx` and `BrandLogo.tsx` were added
+  from the source branch; `BrandLogo` was adapted to be light-only (no
+  `useAppearance`).
+
+### 3. Local `BottomNav` customizations
+
+`mobile/components/kit/ui/bottom-nav.tsx` was copied from the kit and then
+customized locally (its hash in `components.json` is therefore stale — do not
+overwrite it blindly):
+
+- Compact floating dimensions: row height `50`, padding `4`, icon `22`, label
+  `10`, active lift `-6`, outer bottom margin `10` (capsule height 58pt).
+- Floating action button circle: `40pt` with a `20pt` icon.
+- No-active mode: passing `value=""` hides the active indicator, shows idle
+  labels for all non-action items (`forceLabels`), and exposes them with
+  `accessibilityRole="button"` instead of `tab`.
+- Existing tab-bar behavior (active indicator/label, long press emits) is
+  unchanged when a real active route key is passed.
+
+### 4. Floating tab navbar
+
+- Added `mobile/components/shared/TabsNavigation.tsx`: ExpoKit `BottomNav`
+  `variant="floating"` for **Inicio / Historial / Perfil**, transparent absolute
+  overlay (`pointerEvents="box-none"`), side padding 16, max width 432, light-only
+  `KitProvider` colors.
+- Preserves tab behavior: `tabPress` with `canPreventDefault`, navigate only when
+  unfocused and not prevented, `tabLongPress`, accessibility labels/selected
+  state. Session loading/redirect logic in `mobile/app/(tabs)/_layout.tsx` is
+  unchanged.
+- Regression test: `mobile/components/__tests__/TabsNavigation.test.tsx`.
+
+### 5. Cart actions navbar
+
+- Added `mobile/components/cart/CartActionsNav.tsx`: same floating capsule design
+  as the tabs bar with **Agregar**, center **Completar Carrito** action
+  (primary green `#339933` circle, white `shopping-cart` icon), and **Escanear**.
+- Replaced the old opaque `buttonBarContainer` in `mobile/app/(cart)/[id].tsx`;
+  removed obsolete button-bar styles from `mobile/styles/cartDetailStyles.ts`.
+- Add/complete/scan callbacks, sheets, checkout and offline/sync logic untouched.
+- Regression test: `mobile/components/__tests__/CartActionsNav.test.tsx`.
+
+### 6. Profile redesign
+
+Brought from `feat/mobile-expokit` and adapted to this branch:
+
+- `mobile/app/(tabs)/profile.tsx`
+- `mobile/styles/profileStyles.ts`
+- `mobile/components/profile/{AnonymousPromptCard,Avatar,DeleteAccountModal,PremiumActiveCard,PremiumCard,SettingItem}.tsx`
+
+Included behavior/design:
+
+- `BrandLogo` header, kit `Avatar` with name/ring, kit `Card`/`Badge` premium and
+  guest cards, kit `ListGroup`/`ListItem` settings rows (`Cerrar Sesión`,
+  `Eliminar cuenta`), kit `Dialog` delete-account confirmation with exact
+  `"eliminar"` phrase, and animated premium days via `AnimatedAmount`.
+- Double-submit guards `loggingOut` and `checking` from the source branch.
+- **Modo oscuro option is present but hidden** (`SHOW_APPEARANCE_SETTING = false`
+  in `profile.tsx`) with a no-op `Switch`. Dark-mode store/theme/root changes
+  were not brought; app stays light-only. Enable once dark mode is implemented.
+- **AdBanner is preserved and visible**:
+  `<AdBanner screen="profile" style={{ marginVertical: theme.spacing.md }} />`
+  remains rendered after the settings group; its internal premium/readiness
+  gating is unchanged.
+- Scroll content keeps `paddingBottom: 140` so it clears the overlay floating tab
+  bar (the source branch used smaller padding because its nav reserved layout
+  space).
+- Regression test: `mobile/components/__tests__/ProfileSettings.test.tsx`
+  (6 tests: guest sign-up, offline delete/logout guards, exact phrase, premium
+  pending/plans routing, iOS premium hidden).
+
+## Verification
+
+Run before extending:
+
+```bash
+cd mobile
+npm run type-check
+npm run lint
+npm test -- --runInBand
+```
+
+Last verified state: type-check passes, lint reports only the pre-existing
+`expo-env.d.ts` prettier warning, **21 test suites / 113 tests pass**.
+
+## Rules and decisions for future sessions
+
+- Every change must be verified with targeted tests plus `type-check`, `lint`, and
+  the full Jest suite. Do not break existing functionality while restyling.
+- **Light theme only**: `AGENTS.md` forbids `useColorScheme()` / dark mode for now;
+  keep `MerkiKitProvider` and nav providers pinned to `scheme="light"`.
+- Bring changes from `feat/mobile-expokit` selectively by file/hunk. Preserve
+  existing callbacks, navigation, auth/session, offline SQLite/queue, sync,
+  payments, ads and premium rules.
+- Keep the AdBanner mounted on profile; do not hide it behind redesign changes.
+- Don't blindly overwrite locally customized kit files (`bottom-nav.tsx` and any
+  source-branch component adaptions). `components.json` hashes may be stale.
+- For new ExpoKit controls use the ExpoKit MCP registry; imports use `@/`.
+
+## Remaining work from `feat/mobile-expokit` (not yet integrated)
+
+Still on commit `673bca5` on `feat/mobile-expokit`; evaluate and bring selectively:
+
+- **Onboarding/auth screens:** `mobile/app/(onboarding)/*`, onboarding components.
+- **Home:** `mobile/app/(tabs)/index.tsx`, `components/home/*`, `styles/homeStyles.ts`
+  (including branch's centered "Nuevo carrito" FAB/sheet — not brought to tabs or
+  cart navs; current Home still has inline `CreateCartSection`).
+- **Shopping/cart:** `mobile/app/(cart)/{Layout?,[id],checkout-success,scan}.tsx`
+  remaining redesign, `components/cart/{ProductCard,ProductForm,BudgetSummary,SupermarketHeader}.tsx`,
+  scan modals and related styles.
+- **History:** `mobile/app/(tabs)/history.tsx`, `components/history/*`,
+  `EmptyCartsState`, history styles.
+- **Premium/payment:** `mobile/app/(premium)/*` (plans, pago-movil, payment-pending
+  and layout).
+- **Shared components:** branch versions of `Toast`, `ActionSheetModal`,
+  `BottomSheetModal`, `AmountInput`, `PickerField`, `ManualEntryModal`,
+  `ProductScanResultModal`, `ProgressBar`, `Skeleton`, `TopAppBar`, `MerkiLoader`,
+  `WaveText`, etc.; branch shared `Input.tsx` migration to `FloatingInput`.
+- **Theme/dark mode:** `styles/theme.ts` `useAppearance`/dark palette/`kitOptions`,
+  `app/_layout.tsx` appearance + `MerkiLoader`, `app.json` automatic appearance,
+  `KitProvider` labels already partly reproduced in `MerkiKitProvider`.
+- **Other branch tests:** `KitFields`, `KitOverlays`, `KitProvider`,
+  `AuthForms`, `Onboarding`, `PagoMovil`, `ScanAndManualEntry`, `HistoryPrivacy`,
+  `Checkout`, `ProductForm`, `RecentCarts`, etc.
+- **Docs:** branch `AGENTS.md`/`DESIGN.md`/`docs/specs/2026-12-15-mobile-expokit.md`
+  changes (not brought; current `AGENTS.md` light-only rule wins).
+- **Not yet reviewed:** branch `app/(tabs)/profile.tsx` original included dark-mode
+  switch and `profileStyles` etc. — already integrated/adjusted here minus dark mode.

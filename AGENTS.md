@@ -136,6 +136,10 @@ Load these only when the task needs them — they are large.
 - `docs/openapi.yaml` — API contract (**outdated**; prefer handlers).
 - `docs/ads.md` — Unity LevelPlay mediation integration status (free tier).
 - `docs/release-android.md`, `docs/release-ios.md` — release runbooks.
+- `docs/specs/2026-12-15-mobile-redesign-integration.md` — living status of the
+  ExpoKit redesign integration on `feat/integration-expokit`: what was brought
+  from `feat/mobile-expokit`, local kit customizations, the hidden Modo oscuro
+  option, preserved profile AdBanner, and remaining work for future sessions.
 - `docs/sdd-workflow.md` — Spec-Driven Development (SDD) Software Factory guide for Antigravity.
 
 ## SDD Workflow (Default for Features, Bug Fixes & Audits)
