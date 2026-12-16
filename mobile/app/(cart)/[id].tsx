@@ -3,7 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCartStore, type Cart, type CartProduct } from '../../store/cartStore';
 import { theme } from '../../styles/theme';
 import { createCartDetailStyles } from '../../styles/cartDetailStyles';
-import { ProductCard } from '../../components/cart/ProductCard';
+import { CartProductCard } from '../../components/cart/CartProductCard';
 import { BudgetSummary } from '../../components/cart/BudgetSummary';
 import { SupermarketHeader } from '../../components/cart/SupermarketHeader';
 import { TopAppBar } from '../../components/shared/TopAppBar';
@@ -31,7 +31,7 @@ import type { ApiCartDetailResponse } from '../../types';
 
 const styles = createCartDetailStyles(theme);
 const productKeyExtractor = (item: CartProduct) => item.localId ?? item.id;
-const productSeparatorStyle = { height: theme.spacing.xxs };
+const productSeparatorStyle = { height: theme.spacing.xs };
 const ProductSeparator = () => <View style={productSeparatorStyle} />;
 
 export default function CartDetailScreen() {
@@ -255,16 +255,59 @@ export default function CartDetailScreen() {
     }
   };
 
+  const pendingRemovals = useRef(new Set<string>());
+  const [removingKeys, setRemovingKeys] = useState<ReadonlySet<string>>(new Set());
+
+  const canCheckout = () => {
+    if (!pendingRemovals.current.size) return true;
+    setToast('Espera a que termine la eliminación de productos');
+    return false;
+  };
+
+  const handleRemoveProduct = useCallback(
+    async (productId: string) => {
+      const currentCart = cartRef.current;
+      const userId = userRef.current?.id;
+      const product = currentCart?.products.find(
+        p => p.id === productId || p.localId === productId
+      );
+      if (!currentCart || !product || !userId) return;
+
+      const key = productKeyExtractor(product);
+      if (pendingRemovals.current.has(key)) return;
+      pendingRemovals.current.add(key);
+      setRemovingKeys(new Set(pendingRemovals.current));
+
+      const pendingQuantity = syncDebounceMapRef.current.get(key);
+      try {
+        const store = useCartStore.getState();
+        const liveCartId = store.resolveCartId(currentCart.id);
+        const liveProductId = store.resolveProductId(key);
+        cancelPendingQuantitySync(key);
+        await deleteCartProduct(liveProductId, userId);
+        removeProductFromCart(liveCartId, liveProductId);
+      } catch (err) {
+        setToast(err instanceof Error ? err.message : 'Error al eliminar producto');
+        // Keep the last optimistic quantity if removal failed before it could sync.
+        if (userRef.current?.id === userId) await pendingQuantity?.flush();
+      } finally {
+        pendingRemovals.current.delete(key);
+        setRemovingKeys(new Set(pendingRemovals.current));
+      }
+    },
+    [cancelPendingQuantitySync, removeProductFromCart]
+  );
+
   const handleQuantityChange = useCallback(
     (productId: string, newQuantity: number) => {
       const c = cartRef.current;
       const u = userRef.current;
       if (!c || !u) return;
 
-      updateProductQuantity(c.id, productId, newQuantity);
-
       const productObj = c.products.find(p => p.id === productId || p.localId === productId);
       const debounceKey = productObj?.localId ?? productId;
+      if (pendingRemovals.current.has(debounceKey)) return;
+      updateProductQuantity(c.id, productId, newQuantity);
       const initialCartKey = c.localId ?? c.id;
       const initialProductKey = productObj?.localId ?? productId;
 
@@ -311,25 +354,24 @@ export default function CartDetailScreen() {
   cartRef.current = cart ?? null;
   userRef.current = user;
 
-  const cartId = cart?.id ?? '';
-
   const renderProduct: ListRenderItem<CartProduct> = useCallback(
     ({ item: product, index }) => (
       <FadeIn delay={index < 6 ? index * 40 : 0} distance={12}>
-        <ProductCard
+        <CartProductCard
           id={product.id}
           name={product.name}
           priceBs={product.priceBs}
           priceUsd={product.priceUsd}
           quantity={product.quantity}
-          productImageUrl={product.productImageUrl}
-          cartId={cartId}
+          index={index}
+          removing={removingKeys.has(productKeyExtractor(product))}
+          onRemove={handleRemoveProduct}
           onMenuPress={handleMenuPress}
           onQuantityChange={handleQuantityChange}
         />
       </FadeIn>
     ),
-    [cartId, handleMenuPress, handleQuantityChange]
+    [handleMenuPress, handleQuantityChange, handleRemoveProduct, removingKeys]
   );
 
   const listHeader = useMemo(
@@ -439,7 +481,9 @@ export default function CartDetailScreen() {
 
       <CartActionsNav
         onAdd={() => setShowAddProduct(true)}
-        onComplete={() => setShowCompleteCartSheet(true)}
+        onComplete={() => {
+          if (canCheckout()) setShowCompleteCartSheet(true);
+        }}
         onScan={handleScanPress}
       />
 
@@ -490,27 +534,11 @@ export default function CartDetailScreen() {
             label: 'Eliminar',
             icon: 'delete',
             color: theme.colors.error,
-            onPress: async () => {
-              if (!selectedProduct || !cart || !user?.id) return;
-              setIsSubmitting(true);
-              try {
-                const store = useCartStore.getState();
-                const liveCartId = store.resolveCartId(cart.id);
-                const productKey = selectedProduct.localId ?? selectedProduct.id;
-                const liveProductId = store.resolveProductId(productKey);
-                cancelPendingQuantitySync(productKey);
-                if (selectedProduct.id !== productKey) {
-                  cancelPendingQuantitySync(selectedProduct.id);
-                }
-                await deleteCartProduct(liveProductId, user.id);
-                removeProductFromCart(liveCartId, liveProductId);
-                setShowActionSheet(false);
-                setSelectedProduct(null);
-              } catch (err) {
-                setToast(err instanceof Error ? err.message : 'Error al eliminar producto');
-              } finally {
-                setIsSubmitting(false);
-              }
+            onPress: () => {
+              if (!selectedProduct) return;
+              setShowActionSheet(false);
+              setSelectedProduct(null);
+              void handleRemoveProduct(productKeyExtractor(selectedProduct));
             },
           },
         ]}
@@ -525,7 +553,7 @@ export default function CartDetailScreen() {
             icon: 'check-circle',
             color: theme.colors.success,
             onPress: async () => {
-              if (!cart || !user?.id) return;
+              if (!cart || !user?.id || !canCheckout()) return;
               setIsSubmitting(true);
               try {
                 await flushPendingQuantityUpdates();

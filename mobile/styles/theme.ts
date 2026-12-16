@@ -128,6 +128,7 @@ const sharedSizes = {
   handleHeight: 4,
   circleButton: 50,
   productIcon: 60,
+  cartProductTile: 44,
   appBar: 64,
   formIcon: 64,
 } as const;
