@@ -168,7 +168,9 @@ export function Stepper({
     const raw = valueRef.current + dir * step;
     const next = Math.min(max, Math.max(min, Number(raw.toFixed(places))));
     if (next === valueRef.current) return false;
-    valueRef.current = next;
+    // A controlled cart may reject async removal. Keep the last quantity available for retry.
+    const removing = !repeat && variant === 'cart' && value !== undefined && next === 0;
+    if (!removing) valueRef.current = next;
     if (value === undefined) setInner(next);
     onValueChange?.(next);
     return true;
@@ -211,6 +213,7 @@ export function Stepper({
   const collapsed = collapsible && current <= 0;
   const removes = collapsible && current - step <= 0;
 
+  const removeLabel = title ? labels.remove(title) : labels.delete;
   const onCart = isCart ? (accent ? readableOn(tint) : colors.accentForeground) : colors.foreground;
   const fg = iconColor ?? (variant === 'outline' ? colors.foreground : isCart ? onCart : tint);
   const numColor = isCart ? onCart : colors.foreground;
@@ -272,7 +275,8 @@ export function Stepper({
       }
       reduce={reduce}
       style={buttonStyle}
-      onPressIn={() => startRepeat(dir)}
+      repeat={repeat}
+      onStep={() => startRepeat(dir)}
       onPressOut={stopRepeat}
     />
   );
@@ -312,7 +316,7 @@ export function Stepper({
     accessibilityState: { disabled: !!disabled },
     accessibilityActions: [
       { name: 'increment', label: labels.increase },
-      { name: 'decrement', label: labels.decrease },
+      { name: 'decrement', label: removes ? removeLabel : labels.decrease },
     ],
     onAccessibilityAction: (e: AccessibilityActionEvent) => {
       if (disabled) return;
@@ -337,11 +341,7 @@ export function Stepper({
       bump={bump}
       disabled={!!disabled}
       reduce={reduce}
-      dec={button(
-        -1,
-        removes ? ICON.trash : ICON.minus,
-        removes ? `Remove${title ? ` ${title}` : ''}` : undefined
-      )}
+      dec={button(-1, removes ? ICON.trash : ICON.minus, removes ? removeLabel : undefined)}
       inc={button(1)}
       onAdd={() => startRepeat(1)}
       onAddEnd={stopRepeat}
@@ -617,7 +617,8 @@ function StepButton({
   label,
   reduce,
   style,
-  onPressIn,
+  repeat,
+  onStep,
   onPressOut,
 }: {
   width: number;
@@ -633,7 +634,8 @@ function StepButton({
   label: string;
   reduce: boolean;
   style?: StyleProp<ViewStyle>;
-  onPressIn: () => void;
+  repeat: boolean;
+  onStep: () => void;
   onPressOut: () => void;
 }) {
   // Scale and dim share one native-driven view; nothing JS-driven touches it.
@@ -669,14 +671,16 @@ function StepButton({
         accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityState={{ disabled: disabled || limit }}
-        disabled={disabled}
+        // An explicit false would override the limit's disabled accessibility state.
+        disabled={disabled || undefined}
         hitSlop={hit}
-        // RN Web only delivers press-in/out for a quick tap when onPress is present.
-        // The increment belongs to press-in so holding still repeats without an extra step.
-        onPress={() => {}}
+        // Wait for a completed tap in lists so a cancelled scroll never changes the quantity.
+        onPress={() => {
+          if (!repeat) onStep();
+        }}
         onPressIn={() => {
           spring(limit ? 0.94 : 0.86);
-          onPressIn();
+          if (repeat) onStep();
         }}
         onPressOut={() => {
           spring(1);

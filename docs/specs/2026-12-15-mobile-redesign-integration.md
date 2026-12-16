@@ -3,10 +3,10 @@
 Branch: `feat/integration-expokit` (based on `main` at `81f9914`)
 Source reference branch: `feat/mobile-expokit` (single commit `673bca5`)
 
-This branch is an **incremental integration** of the ExpoKit redesign. Changes are
-brought selectively from `feat/mobile-expokit` instead of merging that branch
-wholesale. Remaining screens/components still live on the source branch and are
-listed in the last section so a future session can continue without guessing.
+The mobile redesign is **in progress**. ExpoKit changes are being brought over
+selectively from `feat/mobile-expokit`, screen by screen, with existing cart,
+auth, offline sync, ads, and premium behavior preserved. Do not merge the source
+branch wholesale. Review this document and the current branch before continuing.
 
 ## Current state
 
@@ -110,6 +110,28 @@ Included behavior/design:
   (6 tests: guest sign-up, offline delete/logout guards, exact phrase, premium
   pending/plans routing, iOS premium hidden).
 
+### 7. Cart product cards and status header (in progress on `feat/cart-product-cards`)
+
+- `mobile/components/cart/CartProductCard.tsx` is a separate ExpoKit Card for
+  each product. It has a 44pt grocery emoji tile, compact dual-currency prices,
+  and a small ExpoKit cart Stepper. Emojis follow a fixed 12-item sequence by
+  current list position and repeat from the beginning.
+- The options menu and the Stepper's trailing plus button share a horizontal
+  center. The controls sit 4pt higher in the card. Product edit/remove actions
+  stay available from the menu.
+- At quantity one, the Stepper shows a trash icon. Completing that tap deletes
+  the product through the existing offline-aware cart service. Cancelled scroll
+  gestures do not change quantity. The cart prevents duplicate removal and
+  checkout while removal is pending.
+- `SupermarketHeader` uses the ExpoKit soft Badge. Active carts use the accent
+  tone and “Carrito activo”. Completed carts use success tone and “Carrito
+  completado”. The product count remains beside the badge.
+- `CartActionSheet` is shared by product options and checkout confirmation. Both
+  use the ExpoKit list variant and include a final “Cancelar” row. The former
+  `mobile/components/shared/ActionSheetModal.tsx` wrapper was removed.
+- Regression coverage lives in `mobile/components/__tests__/CartProductCard.test.tsx`,
+  `CartProductRemoval.test.tsx`, and `SupermarketHeader.test.tsx`.
+
 ## Verification
 
 Run before extending:
@@ -146,14 +168,16 @@ Still on commit `673bca5` on `feat/mobile-expokit`; evaluate and bring selective
 - **Home:** `mobile/app/(tabs)/index.tsx`, `components/home/*`, `styles/homeStyles.ts`
   (including branch's centered "Nuevo carrito" FAB/sheet — not brought to tabs or
   cart navs; current Home still has inline `CreateCartSection`).
-- **Shopping/cart:** `mobile/app/(cart)/{Layout?,[id],checkout-success,scan}.tsx`
-  remaining redesign, `components/cart/{ProductCard,ProductForm,BudgetSummary,SupermarketHeader}.tsx`,
-  scan modals and related styles.
+- **Shopping/cart:** Review `mobile/app/(cart)/{Layout?,[id],checkout-success,scan}.tsx`,
+  `components/cart/{ProductCard,ProductForm,BudgetSummary,SupermarketHeader}.tsx`,
+  scan modals and related styles against `feat/mobile-expokit`. Product card,
+  header badge and action sheet integration are already in progress as described
+  above. Verify the current branch and PR before repeating that work.
 - **History:** `mobile/app/(tabs)/history.tsx`, `components/history/*`,
   `EmptyCartsState`, history styles.
 - **Premium/payment:** `mobile/app/(premium)/*` (plans, pago-movil, payment-pending
   and layout).
-- **Shared components:** branch versions of `Toast`, `ActionSheetModal`,
+- **Shared components:** branch versions of `Toast`,
   `BottomSheetModal`, `AmountInput`, `PickerField`, `ManualEntryModal`,
   `ProductScanResultModal`, `ProgressBar`, `Skeleton`, `TopAppBar`, `MerkiLoader`,
   `WaveText`, etc.; branch shared `Input.tsx` migration to `FloatingInput`.

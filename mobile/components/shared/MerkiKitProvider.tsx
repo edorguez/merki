@@ -59,6 +59,8 @@ export const merkiKitOptions: ThemeOverrides = {
     previous: 'Anterior',
     next: 'Siguiente',
     goToSlide: n => 'Ir a la tarjeta ' + n,
+    delete: 'Eliminar',
+    remove: item => 'Eliminar ' + item,
     increase: 'Aumentar',
     decrease: 'Disminuir',
     increaseItem: item => 'Aumentar ' + item,
