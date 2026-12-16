@@ -1,9 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { AppTheme } from './theme';
-import { createCardStyles } from './cards';
 
 export function createHomeStyles(theme: AppTheme) {
-  const cardStyles = createCardStyles(theme);
   return StyleSheet.create({
     container: {
       flex: 1,
@@ -28,101 +26,6 @@ export function createHomeStyles(theme: AppTheme) {
     },
     section: {
       gap: theme.spacing.lg,
-    },
-    card: {
-      ...cardStyles.base,
-      padding: theme.spacing.lg,
-      gap: theme.spacing.md,
-    },
-    supermarketLabel: {
-      fontSize: theme.typography.fontSize.xxs,
-      fontWeight: theme.typography.fontWeight.semibold,
-      textTransform: 'uppercase',
-      letterSpacing: 1,
-      color: theme.colors.textSecondary,
-      marginLeft: theme.spacing.xs,
-    },
-    customMarketContainer: {
-      marginTop: theme.spacing.sm,
-    },
-    errorText: {
-      color: theme.colors.error,
-      fontSize: theme.typography.fontSize.xs,
-    },
-    budgetRow: {
-      flexDirection: 'row',
-      gap: theme.spacing.md,
-    },
-    budgetFields: {
-      flex: 1,
-      gap: theme.spacing.xs,
-    },
-    budgetSwapSide: {
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    budgetLabel: {
-      fontSize: theme.typography.fontSize.xxs,
-      fontWeight: theme.typography.fontWeight.semibold,
-      textTransform: 'uppercase',
-      letterSpacing: 1,
-      color: theme.colors.onSurfaceVariant,
-      marginLeft: theme.spacing.xs,
-    },
-    budgetInputWrapper: {
-      position: 'relative',
-    },
-    budgetSymbol: {
-      position: 'absolute',
-      left: theme.spacing.md,
-      top: '50%',
-      transform: [{ translateY: -8 }],
-      fontSize: theme.typography.fontSize.xs,
-      fontWeight: theme.typography.fontWeight.semibold,
-      color: theme.colors.onSurfaceVariant,
-    },
-    budgetSwapButton: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      backgroundColor: theme.colors.surfaceContainer,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    budgetToggleRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: theme.spacing.xs,
-    },
-    budgetToggleLabel: {
-      fontSize: theme.typography.fontSize.xxs,
-      fontWeight: theme.typography.fontWeight.semibold,
-      textTransform: 'uppercase',
-      letterSpacing: 1,
-      color: theme.colors.onSurfaceVariant,
-    },
-    toggleTrack: {
-      width: 50,
-      height: 30,
-      borderRadius: theme.borderRadius.full,
-      borderWidth: 1,
-      justifyContent: 'center',
-    },
-    toggleThumb: {
-      position: 'absolute',
-      top: 2,
-      left: 0,
-      width: 24,
-      height: 24,
-      borderRadius: theme.borderRadius.full,
-      backgroundColor: theme.colors.white,
-      borderWidth: 1,
-      borderColor: theme.colors.outlineVariant,
-    },
-    cartCardsContainer: {
-      flexDirection: 'row',
-      gap: theme.spacing.md,
     },
   });
 }

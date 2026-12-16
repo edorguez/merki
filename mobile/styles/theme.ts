@@ -13,6 +13,7 @@ const lightColors = {
   emberOrange: '#ff3e00',
   meadowGreen: '#00ca48',
   skyBlue: '#0090ff',
+  completedBlue: '#1559A3',
   sunburstYellow: '#ffbb26',
   deepAmber: '#d48f00',
   oceanBlue: '#0086fc',
@@ -58,6 +59,7 @@ const lightColors = {
 };
 
 const sharedSpacing = {
+  fieldGap: 14,
   xxs: 4,
   xs: 8,
   sm: 12,
