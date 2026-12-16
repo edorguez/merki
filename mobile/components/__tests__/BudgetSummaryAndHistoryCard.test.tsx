@@ -1,8 +1,11 @@
+import { historyCart } from './historyFixture';
+import { MerkiKitProvider } from '@/components/shared/MerkiKitProvider';
+import { theme } from '@/styles/theme';
+import { formatAmount, formatBs, formatUsd } from '@/utils/currency';
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 import { BudgetSummary } from '../cart/BudgetSummary';
 import { HistoryCard } from '../history/HistoryCard';
-import { formatBs, formatUsd } from '../../utils/currency';
 
 const mockUseBCV = jest.fn();
 
@@ -55,37 +58,61 @@ describe('BudgetSummary', () => {
 });
 
 describe('HistoryCard', () => {
-  const baseProps = {
-    storeName: 'Excelsior Gama',
-    date: '13 Dic 2026',
-    icon: 'shopping-cart',
-    iconColor: '#339933',
-    status: 'Completado',
-    totalBs: 'Bs. 1.250,00',
-    totalUsd: '$ 25,00',
-    budgetUsage: 0,
-    exceeded: false,
-  };
+  function renderCard(variant: 'history' | 'recent', overrides: Partial<typeof historyCart> = {}) {
+    const onPress = jest.fn();
+    const ui = render(
+      <HistoryCard cart={{ ...historyCart, ...overrides }} variant={variant} onPress={onPress} />,
+      { wrapper: MerkiKitProvider }
+    );
+    return { ...ui, onPress };
+  }
 
-  it('displays spent totals when hasBudget is false', () => {
-    const { getByText } = render(<HistoryCard {...baseProps} hasBudget={false} />);
-
-    expect(getByText('Total Bs')).toBeTruthy();
-    expect(getByText('Bs. 1.250,00')).toBeTruthy();
-    expect(getByText('Total USD')).toBeTruthy();
-    expect(getByText('$ 25,00')).toBeTruthy();
-    expect(getByText('Sin presupuesto')).toBeTruthy();
+  it.each([
+    ['recent', true, 'Activo', theme.colors.primaryPressed],
+    ['recent', false, 'Completado', theme.colors.completedBlue],
+    ['history', true, 'Activo', theme.colors.primaryPressed],
+    ['history', false, 'Completado', theme.colors.completedBlue],
+  ] as const)('uses the status color on %s when isActive=%s', (variant, isActive, label, color) => {
+    const ui = renderCard(variant, { isActive });
+    expect(ui.getByText(label)).toHaveStyle({ color });
+    expect(ui.getByLabelText(label)).toBeTruthy();
   });
 
-  it('hides spent totals when hideAmounts is true', () => {
-    const { queryByText, getByText } = render(
-      <HistoryCard {...baseProps} hasBudget={false} hideAmounts={true} />
-    );
+  it.each([true, false])('displays actual spent totals in history with hasBudget=%s', hasBudget => {
+    const ui = renderCard('history', { hasBudget });
+    expect(ui.getByText('Total Bs.')).toBeTruthy();
+    expect(ui.getByText(formatAmount(1250))).toBeTruthy();
+    expect(ui.getByText('Total USD')).toBeTruthy();
+    expect(ui.getByText(formatUsd(25))).toBeTruthy();
+    expect(ui.getByText(hasBudget ? '63%' : 'Sin presupuesto')).toBeTruthy();
+    fireEvent.press(ui.getByText(historyCart.supermarketName));
+    expect(ui.onPress).toHaveBeenCalledWith(historyCart.id);
+  });
 
-    expect(queryByText('Total Bs')).toBeNull();
-    expect(queryByText('Bs. 1.250,00')).toBeNull();
-    expect(queryByText('Total USD')).toBeNull();
-    expect(queryByText('$ 25,00')).toBeNull();
-    expect(getByText('Sin presupuesto')).toBeTruthy();
+  it.each([true, false])('keeps amounts private on Home with hasBudget=%s', hasBudget => {
+    const ui = renderCard('recent', { hasBudget });
+    expect(ui.queryByText(/Total Bs|Total USD|1\.250,00|25,00/)).toBeNull();
+    expect(ui.queryByLabelText(/1\.250,00|25,00/)).toBeNull();
+    expect(ui.getByText(hasBudget ? '63%' : 'Sin presupuesto')).toBeTruthy();
+    expect(ui.getByText('Ver detalles')).toBeTruthy();
+  });
+
+  it.each([
+    [2000, '100%', false],
+    [2000.01, '>100%', true],
+    [3000, '150%', true],
+    [null, '125%', true],
+  ] as const)(
+    'checks actual cents before rounding and falls back to USD for a missing total (%s)',
+    (totalEstimatedBs, percent, exceeded) => {
+      const ui = renderCard('history', { totalEstimatedBs, totalEstimatedUsd: 50 });
+      expect(ui.getByText(percent)).toBeTruthy();
+      expect(ui.getByText(exceeded ? 'Presupuesto excedido' : 'Presupuesto usado')).toBeTruthy();
+    }
+  );
+
+  it('uses USD if there is no usable bolívar budget', () => {
+    const ui = renderCard('recent', { budgetBs: 0, totalEstimatedUsd: 10 });
+    expect(ui.getByText('25%')).toBeTruthy();
   });
 });

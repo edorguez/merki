@@ -1,51 +1,56 @@
-import { View, Text } from 'react-native';
-import Animated from 'react-native-reanimated';
-import { MaterialIcons } from '@expo/vector-icons';
-import { useFloat } from '../../hooks/animations';
-import { useAppTheme } from '../../styles/theme';
+import { StyleSheet, Text } from 'react-native';
+import { Button } from '@/components/Button';
+import { Card } from '@/components/kit/ui/card';
+import { Icon } from '@/components/shared/Icon';
+import { Skeleton } from '@/components/shared/Skeleton';
+import { createCardStyles } from '@/styles/cards';
+import { theme } from '@/styles/theme';
 
 interface EmptyCartsStateProps {
-  text: string;
-  compact?: boolean;
+  loading: boolean;
+  isOffline: boolean;
+  failed: boolean;
+  onRetry: () => void;
+  onGoHome?: () => void;
 }
 
-export function EmptyCartsState({ text, compact }: EmptyCartsStateProps) {
-  const theme = useAppTheme();
-  const float = useFloat({ distance: 6, duration: 2800 });
-
+export function EmptyCartsState({
+  loading,
+  isOffline,
+  failed,
+  onRetry,
+  onGoHome,
+}: EmptyCartsStateProps) {
+  if (loading) return <Skeleton height={theme.spacing.xxl * 3} radius={theme.borderRadius.xl} />;
+  const title = failed
+    ? 'No pudimos cargar los carritos'
+    : isOffline
+      ? 'No hay carritos guardados en este dispositivo'
+      : 'Aún no tienes carritos';
   return (
-    <View
-      style={{
-        paddingVertical: compact ? theme.spacing.md : theme.spacing.xxl,
-        alignItems: 'center',
-        justifyContent: 'center',
-        opacity: 0.4,
-      }}
-    >
-      <Animated.View style={[{ width: 96, height: 96, marginBottom: theme.spacing.md }, float]}>
-        <View
-          style={{
-            width: '100%',
-            height: '100%',
-            backgroundColor: theme.colors.outline + '20',
-            borderRadius: theme.borderRadius.md,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <MaterialIcons name="folder" size={48} color={theme.colors.outline} />
-        </View>
-      </Animated.View>
-      <Text
-        style={{
-          fontSize: theme.typography.fontSize.sm,
-          fontWeight: theme.typography.fontWeight.medium,
-          color: theme.colors.onSurface,
-          marginTop: theme.spacing.md,
-        }}
-      >
-        {text}
-      </Text>
-    </View>
+    <Card style={styles.card} gap={theme.spacing.sm}>
+      <Icon
+        name={failed ? 'warning' : 'shopping-cart'}
+        size={theme.iconSize.xl}
+        color={failed ? theme.colors.secondaryText : theme.colors.primaryPressed}
+      />
+      <Text style={styles.title}>{title}</Text>
+      {failed ? (
+        <Button title="Reintentar" onPress={onRetry} variant="outline" />
+      ) : onGoHome ? (
+        <Button title="Ir a Inicio" onPress={onGoHome} />
+      ) : (
+        <Text style={styles.hint}>Crea un carrito con el formulario de arriba.</Text>
+      )}
+    </Card>
   );
 }
+const styles = StyleSheet.create({
+  card: createCardStyles(theme).base,
+  title: {
+    fontSize: theme.typography.fontSize.md,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.pepper,
+  },
+  hint: { fontSize: theme.typography.fontSize.sm, color: theme.colors.graphite },
+});

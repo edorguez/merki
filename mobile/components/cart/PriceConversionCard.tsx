@@ -83,7 +83,7 @@ export function PriceConversionCard({
         </View>
 
         {hasRate ? (
-          <Badge variant="soft" tone="neutral" size="sm">
+          <Badge style={styles.rateBadge} variant="soft" tone="neutral" size="sm">
             {`BCV ${formatAmount(exchangeRate)}`}
           </Badge>
         ) : null}
@@ -111,6 +111,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     gap: 10,
   },
+  rateBadge: { alignSelf: 'center' },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',

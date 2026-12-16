@@ -44,6 +44,8 @@ export interface SelectOption<T extends string | number = string> {
   icon?: React.ReactNode;
   /** Options sharing a group are listed together under a small heading. */
   group?: string;
+  /** Hide non-data options (e.g. actions) during a search. */
+  hideOnSearch?: boolean;
   disabled?: boolean;
 }
 
@@ -81,6 +83,8 @@ export interface SelectProps<T extends string | number = string> {
   searchPlaceholder?: string;
   /** Hint under "No results" when the search matches nothing. */
   emptyText?: string;
+  /** Action below search results when no label exactly matches the query. */
+  renderSearchAction?: (query: string, close: () => void) => React.ReactNode;
   /** Sheet heading (default: label). */
   title?: string;
   error?: string;
@@ -193,6 +197,7 @@ export function Select<T extends string | number = string>({
   searchable,
   searchPlaceholder: searchPlaceholderProp,
   emptyText,
+  renderSearchAction,
   title,
   error,
   helper,
@@ -399,7 +404,11 @@ export function Select<T extends string | number = string>({
   const q = query.trim().toLowerCase();
   const filtered = useMemo(
     () =>
-      q ? items.filter(o => `${o.label} ${o.description ?? ''}`.toLowerCase().includes(q)) : items,
+      q
+        ? items.filter(
+            o => !o.hideOnSearch && `${o.label} ${o.description ?? ''}`.toLowerCase().includes(q)
+          )
+        : items,
     [items, q]
   );
   const sections = useMemo(() => sectionsOf(filtered), [filtered]);
@@ -487,7 +496,9 @@ export function Select<T extends string | number = string>({
     if (!isWeb) return;
     const t = text.trim().toLowerCase();
     const next = t
-      ? items.filter(o => `${o.label} ${o.description ?? ''}`.toLowerCase().includes(t))
+      ? items.filter(
+          o => !o.hideOnSearch && `${o.label} ${o.description ?? ''}`.toLowerCase().includes(t)
+        )
       : items;
     setHi(t ? firstEnabled(sectionsOf(next).flatMap(x => x.rows)) : -1);
   };
@@ -716,6 +727,9 @@ export function Select<T extends string | number = string>({
             ) : null}
           </View>
         )}
+        {q && renderSearchAction && !flat.some(o => o.label.trim().toLowerCase() === q)
+          ? renderSearchAction(query.trim(), close)
+          : null}
       </ScrollView>
       {multiple ? (
         dense ? (

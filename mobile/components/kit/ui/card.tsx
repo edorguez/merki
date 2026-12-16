@@ -37,6 +37,8 @@ export interface CardProps {
   padding?: number;
   /** Space between Header, Content and Footer (default 14). */
   gap?: number;
+  /** Stretch the entire press target and content to fill a variable-height row. */
+  fillHeight?: boolean;
   /** Makes the whole card a button with spring press feedback. */
   onPress?: (e: GestureResponderEvent) => void;
   onLongPress?: (e: GestureResponderEvent) => void;
@@ -64,6 +66,7 @@ export function Card({
   variant = 'default',
   padding = 18,
   gap = 14,
+  fillHeight = false,
   onPress,
   onLongPress,
   pressable,
@@ -77,6 +80,7 @@ export function Card({
   const { colors, radius, dark } = useKit();
   const tint = accent ?? colors.accent;
   const interactive = !!(onPress || onLongPress || pressable);
+  const grow = fillHeight ? styles.grow : undefined;
   const corner = radius.scale(18);
   const gid = 'card' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const reduce = useReduceMotion();
@@ -140,7 +144,7 @@ export function Card({
     placeSpot(e.nativeEvent.pageX, e.nativeEvent.pageY);
 
   const content = (
-    <View ref={clipRef} style={[styles.clip, { borderRadius: Math.max(0, corner - border) }]}>
+    <View ref={clipRef} style={[styles.clip, grow, { borderRadius: Math.max(0, corner - border) }]}>
       {highlight === 'spotlight' && spotD > 0 ? (
         <Animated.View
           pointerEvents="none"
@@ -175,7 +179,7 @@ export function Card({
           </Svg>
         </Animated.View>
       ) : null}
-      <View style={{ padding, gap }}>{children}</View>
+      <View style={[{ padding, gap }, grow]}>{children}</View>
       {highlight !== 'none' ? (
         <Animated.View
           pointerEvents="none"
@@ -205,6 +209,7 @@ export function Card({
         style={[
           { borderRadius: corner, opacity: disabled ? 0.55 : 1 },
           surfaces[variant],
+          grow,
           interactive && { transform: [{ scale }] },
           style,
         ]}
@@ -220,11 +225,12 @@ export function Card({
             onPressIn={pressIn}
             onPressOut={pressOut}
             onTouchMove={highlight === 'spotlight' ? followSpot : undefined}
-            style={
+            style={[
+              grow,
               Platform.OS === 'web'
                 ? ({ cursor: onPress ? 'pointer' : 'auto' } as ViewStyle)
-                : undefined
-            }
+                : undefined,
+            ]}
           >
             {content}
           </Pressable>
@@ -371,6 +377,7 @@ function useReduceMotion() {
 }
 
 const styles = StyleSheet.create({
+  grow: { flexGrow: 1 },
   clip: { overflow: 'hidden' },
   spot: { position: 'absolute', top: 0, left: 0 },
   ring: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderWidth: 1.5 },

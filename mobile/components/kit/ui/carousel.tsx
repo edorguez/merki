@@ -40,8 +40,8 @@ export interface CarouselProps<T> {
   keyExtractor?: (item: T, index: number) => string;
   /** Slide width: a fraction of the carousel (≤ 1) or points (default 0.82, capped at 460pt). */
   itemWidth?: number;
-  /** Slide height (default 200). */
-  height?: number;
+  /** Slide height (default 200), or 'auto' to fit the tallest slide. */
+  height?: number | 'auto';
   /** Space between slides (default 12). */
   gap?: number;
   /** How neighbouring slides look. */
@@ -227,6 +227,7 @@ export function Carousel<T>({
             ref={ref}
             keyboardShouldPersistTaps="handled"
             horizontal
+            style={height === 'auto' ? styles.autoHeight : undefined}
             showsHorizontalScrollIndicator={false}
             decelerationRate="fast"
             snapToInterval={step}
@@ -263,8 +264,8 @@ export function Carousel<T>({
                       width: itemW,
                       height,
                       marginRight: i === n - 1 ? 0 : gap,
-                      borderRadius: radius.xl,
-                      backgroundColor: colors.muted,
+                      borderRadius: height === 'auto' ? 0 : radius.xl,
+                      backgroundColor: height === 'auto' ? 'transparent' : colors.muted,
                     },
                     effectStyle(progress),
                   ]}
@@ -403,6 +404,7 @@ function BarPager({
 }
 
 const styles = StyleSheet.create({
+  autoHeight: { flexGrow: 0, flexShrink: 0 },
   slide: { overflow: 'hidden' },
   pager: {
     flexDirection: 'row',

@@ -1,10 +1,14 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { View, Text, Pressable, Animated, LayoutAnimation, type TextStyle } from 'react-native';
+import { View, Text } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { MaterialIcons } from '@expo/vector-icons';
-import { BudgetFields } from './BudgetFields';
-import { SupermarketSelector } from './SupermarketSelector';
-import { createHomeStyles } from '../../styles/homeStyles';
+import { Card } from '@/components/kit/ui/card';
+import { Select } from '@/components/kit/ui/select';
+import { FloatingInput } from '@/components/kit/ui/floating-input';
+import { Switch } from '@/components/kit/ui/switch';
+import { CurrencyFields } from '@/components/shared/CurrencyFields';
+import { Icon } from '@/components/shared/Icon';
+import { createCardStyles } from '@/styles/cards';
+import { floatingInputProps } from '@/styles/inputs';
 import { useAppTheme } from '../../styles/theme';
 import { Button } from '../Button';
 import { Skeleton } from '../shared/Skeleton';
@@ -17,6 +21,10 @@ import { roundCurrency } from '../../utils/priceUtils';
 import { useBCV } from '../../store/bcvStore';
 import type { SupermarketOption } from '../../services/supermarketService';
 
+const CUSTOM_ONLY: SupermarketOption[] = [
+  { id: 'other', name: 'Otro', icon: 'add-circle', selected: true },
+];
+
 interface CreateCartSectionProps {
   userId?: string;
   onCartCreated: (cartId: string) => void;
@@ -24,7 +32,7 @@ interface CreateCartSectionProps {
 
 export function CreateCartSection({ userId, onCartCreated }: CreateCartSectionProps) {
   const theme = useAppTheme();
-  const styles = useMemo(() => createHomeStyles(theme), [theme]);
+  const cardStyles = useMemo(() => createCardStyles(theme), [theme]);
 
   const [supermarkets, setSupermarkets] = useState<SupermarketOption[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -34,17 +42,30 @@ export function CreateCartSection({ userId, onCartCreated }: CreateCartSectionPr
   const { rate } = useBCV();
   const exchangeRate = rate?.usdRate ?? 0;
   const [customMarketName, setCustomMarketName] = useState('');
-  const [showCustomMarket, setShowCustomMarket] = useState(false);
-  const [renderCustomMarket, setRenderCustomMarket] = useState(false);
+  const [marketId, setMarketId] = useState<string>();
+  const selectedSupermarket = supermarkets.find(s => s.id === marketId) ?? supermarkets[0];
+  const isCustom = selectedSupermarket?.id === 'other';
+  const marketOptions = useMemo(
+    () =>
+      supermarkets.map(market => ({
+        label: market.id === 'other' ? 'Agregar supermercado' : market.name,
+        value: market.id,
+        hideOnSearch: market.id === 'other',
+        icon: (
+          <Icon
+            name={market.id === 'other' ? 'add-circle' : 'store'}
+            size={18}
+            color={theme.colors.textSecondary}
+          />
+        ),
+      })),
+    [supermarkets, theme]
+  );
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [withBudget, setWithBudget] = useState(true);
 
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(-20)).current;
-  const toggleAnim = useRef(new Animated.Value(1)).current;
-  const trackAnim = useRef(new Animated.Value(1)).current;
-
+  const submitting = useRef(false);
   const resetOnFocusRef = useRef(false);
   const mountedRef = useRef(true);
 
@@ -60,7 +81,8 @@ export function CreateCartSection({ userId, onCartCreated }: CreateCartSectionPr
     setBudgetBs(null);
     setBudgetUsd(null);
     setCustomMarketName('');
-    setShowCustomMarket(false);
+    setMarketId(undefined);
+    setTopCurrency('BS');
     setFieldErrors({});
   }, []);
 
@@ -74,48 +96,18 @@ export function CreateCartSection({ userId, onCartCreated }: CreateCartSectionPr
   );
 
   useEffect(() => {
-    Animated.parallel([
-      Animated.timing(toggleAnim, {
-        toValue: withBudget ? 1 : 0,
-        duration: 180,
-        useNativeDriver: true,
-      }),
-      Animated.timing(trackAnim, {
-        toValue: withBudget ? 1 : 0,
-        duration: 180,
-        useNativeDriver: false,
-      }),
-    ]).start();
-  }, [withBudget, toggleAnim, trackAnim]);
-
-  const handleToggleBudget = () => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setWithBudget(prev => !prev);
-  };
-
-  useEffect(() => {
     let mounted = true;
-    const load = async () => {
-      try {
-        setIsLoading(true);
-        const data = await getAllSupermarkets(userId);
-        if (!mounted) return;
-        if (data.length > 0) {
-          data[0].selected = true;
-        }
-        setSupermarkets(data);
-      } catch {
-        const localData = await getAllSupermarkets(userId);
-        if (!mounted) return;
-        if (localData.length > 0) {
-          localData[0].selected = true;
-        }
-        setSupermarkets(localData);
-      } finally {
+    setIsLoading(true);
+    void getAllSupermarkets(userId)
+      .then(data => {
+        if (mounted) setSupermarkets(data.length ? data : CUSTOM_ONLY);
+      })
+      .catch(() => {
+        if (mounted) setSupermarkets(CUSTOM_ONLY);
+      })
+      .finally(() => {
         if (mounted) setIsLoading(false);
-      }
-    };
-    load();
+      });
     return () => {
       mounted = false;
     };
@@ -123,88 +115,27 @@ export function CreateCartSection({ userId, onCartCreated }: CreateCartSectionPr
 
   const bsEditable = topCurrency === 'BS';
 
-  useEffect(() => {
-    if (showCustomMarket) {
-      setRenderCustomMarket(true);
-      Animated.parallel([
-        Animated.timing(fadeAnim, {
-          toValue: 1,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-        Animated.timing(slideAnim, {
-          toValue: 0,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-      ]).start();
-    } else {
-      setRenderCustomMarket(false);
-    }
-  }, [showCustomMarket, fadeAnim, slideAnim]);
-
   const { addCart, setActiveCart } = useCartStore();
 
-  const handleSupermarketSelect = (id: string) => {
-    setSupermarkets(prev =>
-      prev.map(s => ({
-        ...s,
-        selected: s.id === id,
-      }))
-    );
-    if (id === 'other') {
-      setShowCustomMarket(true);
-    } else {
-      setShowCustomMarket(false);
-    }
-  };
-
-  const handleToggleCurrency = () => {
-    setTopCurrency(prev => (prev === 'BS' ? 'USD' : 'BS'));
-  };
-
-  const handleBsBudgetChange = useCallback(
-    (value: number | null) => {
-      setBudgetBs(value);
-      setBudgetUsd(value != null && exchangeRate > 0 ? roundCurrency(value / exchangeRate) : null);
-      setFieldErrors(prev => {
-        if (!prev.budgetBs) return prev;
-        const next = { ...prev };
-        delete next.budgetBs;
-        return next;
-      });
-    },
-    [exchangeRate]
-  );
-
-  const handleUsdBudgetChange = useCallback(
-    (value: number | null) => {
-      setBudgetUsd(value);
-      setBudgetBs(value != null && exchangeRate > 0 ? roundCurrency(value * exchangeRate) : null);
-      setFieldErrors(prev => {
-        if (!prev.budgetUsd) return prev;
-        const next = { ...prev };
-        delete next.budgetUsd;
-        return next;
-      });
-    },
-    [exchangeRate]
-  );
-
-  const handleCustomMarketChange = (text: string) => {
-    setCustomMarketName(text);
+  const clearError = (key: string) => {
     setFieldErrors(prev => {
-      if (!prev.customMarketName) return prev;
+      if (!prev[key]) return prev;
       const next = { ...prev };
-      delete next.customMarketName;
+      delete next[key];
       return next;
     });
   };
 
+  const selectMarket = (id: string) => {
+    setMarketId(id);
+    clearError('supermarket');
+    clearError('customMarketName');
+  };
+
   const handleStartList = async () => {
+    if (submitting.current) return;
     const errors: Record<string, string> = {};
 
-    const selectedSupermarket = supermarkets.find(s => s.selected);
     if (!selectedSupermarket) {
       errors.supermarket = 'Selecciona un supermercado';
     }
@@ -230,16 +161,16 @@ export function CreateCartSection({ userId, onCartCreated }: CreateCartSectionPr
     if (hasBudget) {
       if (bsEditable) {
         if (bsAmount <= 0) {
-          errors.budgetBs = 'Ingresa un presupuesto en Bolívares';
+          errors.budget = 'Ingresa un presupuesto en Bolívares';
         }
       } else {
         if (usdAmount <= 0) {
-          errors.budgetUsd = 'Ingresa un presupuesto en USD';
+          errors.budget = 'Ingresa un presupuesto en USD';
         }
       }
 
       if (exchangeRate <= 0) {
-        errors.budgetBs = 'Tasa BCV no disponible, intenta de nuevo';
+        errors.budget = 'Tasa BCV no disponible, intenta de nuevo';
       }
     }
 
@@ -259,6 +190,7 @@ export function CreateCartSection({ userId, onCartCreated }: CreateCartSectionPr
       finalUsd = roundCurrency(finalUsd);
     }
 
+    submitting.current = true;
     setIsSubmitting(true);
     try {
       const result = await createCart(
@@ -295,7 +227,7 @@ export function CreateCartSection({ userId, onCartCreated }: CreateCartSectionPr
       void getAllSupermarkets(userId)
         .then(updatedMarkets => {
           if (mountedRef.current) {
-            setSupermarkets(updatedMarkets);
+            setSupermarkets(updatedMarkets.length ? updatedMarkets : CUSTOM_ONLY);
           }
         })
         .catch(() => {});
@@ -304,106 +236,129 @@ export function CreateCartSection({ userId, onCartCreated }: CreateCartSectionPr
         console.error('Error al crear el carrito');
       }
     } finally {
-      setIsSubmitting(false);
+      submitting.current = false;
+      if (mountedRef.current) setIsSubmitting(false);
     }
   };
 
-  if (isLoading) {
-    return (
-      <View style={styles.section}>
-        <View style={[styles.card, { gap: theme.spacing.md }]}>
-          <Skeleton height={96} radius={10} />
-          <Skeleton height={48} radius={10} />
-          <Skeleton height={48} radius={10} />
-        </View>
-      </View>
-    );
-  }
-
-  const trackColor = trackAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [theme.colors.surfaceContainer, theme.colors.primary],
-  });
-  const thumbTranslate = toggleAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [2, 24],
-  });
-
+  const { colors, spacing, typography } = theme;
   return (
-    <View style={styles.section}>
-      <View style={styles.card}>
-        <SupermarketSelector
-          supermarkets={supermarkets}
-          customMarketName={customMarketName}
-          fieldErrors={fieldErrors}
-          renderCustomMarket={renderCustomMarket}
-          fadeAnim={fadeAnim}
-          slideAnim={slideAnim}
-          onSupermarketSelect={handleSupermarketSelect}
-          onCustomMarketChange={handleCustomMarketChange}
-        />
-
-        <View style={styles.budgetToggleRow}>
-          <Text style={styles.budgetToggleLabel}>Crear con presupuesto</Text>
-          <Pressable
-            onPress={handleToggleBudget}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: withBudget }}
-            accessibilityLabel="Crear con presupuesto"
-            hitSlop={8}
-          >
-            <Animated.View
-              style={[
-                styles.toggleTrack,
-                {
-                  backgroundColor: trackColor,
-                  borderColor: trackColor,
-                },
-              ]}
-            >
-              <Animated.View
-                style={[styles.toggleThumb, { transform: [{ translateX: thumbTranslate }] }]}
-              />
-            </Animated.View>
-          </Pressable>
+    <Card style={cardStyles.base} padding={spacing.md} gap={spacing.md}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+        <View
+          style={{
+            backgroundColor: colors.primaryContainer,
+            borderRadius: theme.borderRadius.md,
+            padding: spacing.xs,
+          }}
+        >
+          <Icon name="add-shopping-cart" size={theme.iconSize.md} color={colors.primaryPressed} />
         </View>
-
-        {withBudget ? (
-          <>
-            <BudgetFields
-              topCurrency={topCurrency}
-              budgetBs={budgetBs}
-              budgetUsd={budgetUsd}
-              fieldErrors={fieldErrors}
-              onBsChange={handleBsBudgetChange}
-              onUsdChange={handleUsdBudgetChange}
-              onToggleCurrency={handleToggleCurrency}
-            />
-
-            {fieldErrors.budgetBs || fieldErrors.budgetUsd ? (
-              <Text style={styles.errorText as TextStyle}>
-                {fieldErrors.budgetBs || fieldErrors.budgetUsd}
-              </Text>
-            ) : null}
-          </>
-        ) : null}
-
-        {fieldErrors.supermarket ? (
-          <Text style={styles.errorText as TextStyle}>{fieldErrors.supermarket}</Text>
-        ) : null}
-
-        <Button
-          title="Comenzar Lista"
-          onPress={handleStartList}
-          size="md"
-          fullWidth
-          isLoading={isSubmitting}
-          disabled={isSubmitting}
-          leadingIcon={
-            <MaterialIcons name="play-circle-outline" size={24} color={theme.colors.onPrimary} />
-          }
-        />
+        <Text
+          accessibilityRole="header"
+          style={{
+            color: colors.onSurface,
+            fontSize: typography.fontSize.lg,
+            fontWeight: typography.fontWeight.bold,
+          }}
+        >
+          Nuevo carrito
+        </Text>
       </View>
-    </View>
+      {isLoading ? (
+        <>
+          <Skeleton height={spacing.xxl} radius={theme.borderRadius.md} />
+          <Skeleton height={spacing.xxl} radius={theme.borderRadius.md} />
+          <Skeleton height={spacing.xxl} radius={theme.borderRadius.md} />
+        </>
+      ) : (
+        <>
+          <Select
+            {...floatingInputProps}
+            label="Supermercado"
+            presentation="sheet"
+            searchable
+            searchPlaceholder="Buscar supermercado"
+            emptyText="Puedes agregarlo a tu carrito."
+            renderSearchAction={(query, close) => (
+              <Button
+                title="Agregar supermercado"
+                size="sm"
+                style={{ marginTop: spacing.sm }}
+                onPress={() => {
+                  selectMarket('other');
+                  setCustomMarketName(query);
+                  close();
+                }}
+              />
+            )}
+            options={marketOptions}
+            value={selectedSupermarket?.id}
+            onValueChange={selectMarket}
+            disabled={isSubmitting}
+            error={fieldErrors.supermarket}
+          />
+          {isCustom ? (
+            <FloatingInput
+              {...floatingInputProps}
+              label="Nombre del supermercado"
+              placeholder="Ej. Plan Suárez"
+              clearable
+              editable={!isSubmitting}
+              value={customMarketName}
+              onChangeText={text => {
+                setCustomMarketName(text);
+                clearError('customMarketName');
+              }}
+              error={fieldErrors.customMarketName}
+              left={<Icon name="store" size={18} color={colors.textSecondary} />}
+            />
+          ) : null}
+          <Switch
+            label="Usar presupuesto"
+            value={withBudget}
+            onValueChange={setWithBudget}
+            disabled={isSubmitting}
+            accent={colors.primary}
+            style={{
+              borderTopWidth: 1,
+              borderTopColor: colors.stoneSurface,
+              paddingTop: spacing.sm,
+            }}
+          />
+          {withBudget ? (
+            <CurrencyFields
+              kind="budget"
+              currency={topCurrency}
+              onCurrencyChange={next => {
+                setTopCurrency(next);
+                clearError('budget');
+              }}
+              bs={budgetBs}
+              usd={budgetUsd}
+              onAmountsChange={(bs, usd) => {
+                setBudgetBs(bs);
+                setBudgetUsd(usd);
+                clearError('budget');
+              }}
+              exchangeRate={exchangeRate}
+              disabled={isSubmitting}
+              error={fieldErrors.budget}
+            />
+          ) : null}
+          <Button
+            title="Crear carrito"
+            onPress={handleStartList}
+            size="lg"
+            fullWidth
+            isLoading={isSubmitting}
+            disabled={isSubmitting}
+            trailingIcon={
+              <Icon name="arrow-forward" size={theme.iconSize.md} color={colors.onPrimary} />
+            }
+          />
+        </>
+      )}
+    </Card>
   );
 }

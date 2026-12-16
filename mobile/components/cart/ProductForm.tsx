@@ -1,11 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
-import { StyleSheet, Text, type TextInput, View } from 'react-native';
+import { useCallback, useEffect, useState, type MutableRefObject } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
-import { PriceConversionCard } from '@/components/cart/PriceConversionCard';
 import { FloatingInput } from '@/components/kit/ui/floating-input';
-import { SegmentedControl } from '@/components/kit/ui/segmented-control';
 import { Stepper } from '@/components/kit/ui/stepper';
-import { CurrencyAmountInput } from '@/components/shared/CurrencyAmountInput';
+import { CurrencyFields } from '@/components/shared/CurrencyFields';
 import { Icon } from '@/components/shared/Icon';
 import { useBCV } from '@/store/bcvStore';
 import { floatingInputProps } from '@/styles/inputs';
@@ -38,11 +36,6 @@ export interface ProductFormProps {
   hideSubmitButton?: boolean;
 }
 
-const CURRENCY_OPTIONS = [
-  { value: 'BS', label: 'Bolívares (Bs)' },
-  { value: 'USD', label: 'USD ($)' },
-];
-
 export function ProductForm({
   isSubmitting = false,
   onSubmit,
@@ -62,8 +55,6 @@ export function ProductForm({
   const [currency, setCurrency] = useState<'BS' | 'USD'>('BS');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const amountInputRef = useRef<TextInput>(null);
-
   useEffect(() => {
     if (initialData) {
       setName(initialData.name);
@@ -82,26 +73,6 @@ export function ProductForm({
       delete next[field];
       return next;
     });
-  }, []);
-
-  const handleAmountChange = useCallback(
-    (value: number | null) => {
-      if (currency === 'BS') {
-        setBsPrice(value);
-        setUsdPrice(value != null && activeRate > 0 ? roundCurrency(value / activeRate) : null);
-      } else {
-        setUsdPrice(value);
-        setBsPrice(value != null && activeRate > 0 ? roundCurrency(value * activeRate) : null);
-      }
-      clearFieldError('price');
-    },
-    [currency, activeRate, clearFieldError]
-  );
-
-  const handleCurrencyChange = useCallback((next: string) => {
-    if (next === 'BS' || next === 'USD') {
-      setCurrency(next);
-    }
   }, []);
 
   const handleSubmit = useCallback(() => {
@@ -176,8 +147,6 @@ export function ProductForm({
     };
   }, [submitRef, handleSubmit]);
 
-  const isBs = currency === 'BS';
-  const activeAmount = isBs ? bsPrice : usdPrice;
   const buttonTitle = initialData ? 'Guardar cambios' : 'Agregar Producto';
 
   return (
@@ -226,37 +195,22 @@ export function ProductForm({
         />
       </View>
 
-      <View style={styles.priceSection}>
-        <SegmentedControl
-          variant="outline"
-          accent={theme.colors.primary}
-          fullWidth
-          accessibilityLabel="Moneda del precio"
-          disabled={isSubmitting}
-          options={CURRENCY_OPTIONS}
-          value={currency}
-          onValueChange={handleCurrencyChange}
-        />
-
-        <CurrencyAmountInput
-          ref={amountInputRef}
-          label="Precio unitario"
-          currencySymbol={isBs ? 'Bs.' : '$'}
-          accessibilityLabel={isBs ? 'Precio en Bolívares (Bs)' : 'Precio en Dólares ($)'}
-          value={activeAmount}
-          onValueChange={handleAmountChange}
-          editable={!isSubmitting}
-          error={errors.price}
-        />
-
-        <PriceConversionCard
-          sourceCurrency={currency}
-          unitBs={bsPrice}
-          unitUsd={usdPrice}
-          quantity={quantity}
-          exchangeRate={activeRate}
-        />
-      </View>
+      <CurrencyFields
+        kind="price"
+        currency={currency}
+        onCurrencyChange={setCurrency}
+        bs={bsPrice}
+        usd={usdPrice}
+        onAmountsChange={(bs, usd) => {
+          setBsPrice(bs);
+          setUsdPrice(usd);
+          clearFieldError('price');
+        }}
+        quantity={quantity}
+        exchangeRate={activeRate}
+        disabled={isSubmitting}
+        error={errors.price}
+      />
 
       {!hideSubmitButton ? (
         <View style={styles.buttonContainer}>
@@ -298,9 +252,6 @@ const styles = StyleSheet.create({
   stepperLabel: {
     fontSize: 14,
     fontWeight: '400',
-  },
-  priceSection: {
-    gap: 14,
   },
   buttonContainer: {
     marginTop: 8,

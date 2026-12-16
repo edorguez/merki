@@ -138,7 +138,7 @@ Included behavior/design:
   ExpoKit fields, `mobile/components/onboarding/AuthPassword.tsx`, updated
   `mobile/styles/inputs.ts`, and `mobile/components/__tests__/AuthForms.test.tsx`.
 
-### 9. Shared ExpoKit `BottomSheetModal` & `ProductForm` (in progress on `feat/expokit-bottom-sheet`)
+### 9. Shared ExpoKit `BottomSheetModal` & `ProductForm` (merged on `main`)
 
 - Replaced the legacy custom Reanimated `mobile/components/shared/BottomSheetModal.tsx`
   with a reusable wrapper around ExpoKit's `BottomSheet`
@@ -165,6 +165,41 @@ Included behavior/design:
 - Regression coverage lives in `mobile/components/__tests__/BottomSheetModal.test.tsx`
   and `mobile/components/__tests__/ProductForm.test.tsx`.
 
+### 10. Home Create Cart, Latest Carts & History Cart Cards (in progress on `feat/expokit-create-cart`)
+
+- Extracted `mobile/components/shared/CurrencyFields.tsx` combining ExpoKit
+  `SegmentedControl`, `CurrencyAmountInput`, and `PriceConversionCard` (`rateBadge`
+  centered) and shared it between `ProductForm` (`kind="price"`) and
+  `CreateCartSection` (`kind="budget"`).
+- Migrated `mobile/components/home/CreateCartSection.tsx` to ExpoKit `Card`,
+  searchable sheet `Select` (with `hideOnSearch` + `renderSearchAction` to add a
+  custom supermarket directly from search), `FloatingInput`, `Switch`, and
+  `CurrencyFields`. Removed legacy `BudgetFields.tsx`, `SupermarketCarousel.tsx`,
+  and `SupermarketSelector.tsx`.
+- Migrated `mobile/components/home/LatestCartsSection.tsx` to ExpoKit `Carousel`
+  (`height="auto"`, `pagination="expanding"`, `effect="flat"`), `Button`, and
+  `HistoryCard` (`variant="recent"`). Removed legacy `CartCard.tsx`,
+  `HorizontalScrollWithIndicators.tsx`, and `SectionHeader.tsx`.
+- Unified `mobile/components/history/HistoryCard.tsx` (`variant="recent" | "history"`)
+  using ExpoKit `Card` (`fillHeight`), `Badge` (active `#339933` / completed
+  `completedBlue`), and `Progress` (budget usage & exceeded states). Removed
+  `AmountCard.tsx` and `StatusBadge.tsx`.
+- Added `mobile/hooks/useCartHistory.ts` for shared, account-safe focus-triggered
+  cart loading across Home and History; updated `mobile/app/(tabs)/history.tsx`,
+  `mobile/components/history/HeroSection.tsx`, and
+  `mobile/components/shared/EmptyCartsState.tsx` (loading skeleton, offline/error
+  retry, and empty CTA states; `AdBanner` preserved).
+- Local ExpoKit primitive customizations (do not overwrite blindly):
+  - `mobile/components/kit/ui/card.tsx`: added `fillHeight` prop.
+  - `mobile/components/kit/ui/carousel.tsx`: added `height="auto"` support.
+  - `mobile/components/kit/ui/select.tsx`: added `hideOnSearch` option flag and
+    `renderSearchAction` callback.
+- Regression coverage lives in
+  `mobile/components/__tests__/BudgetSummaryAndHistoryCard.test.tsx`,
+  `mobile/components/__tests__/CartHistoryScreens.test.tsx`,
+  `mobile/components/__tests__/CreateCartSection.test.tsx`, and
+  `mobile/components/__tests__/historyFixture.ts`.
+
 ## Verification
 
 Run before extending:
@@ -177,7 +212,7 @@ npm test -- --runInBand
 ```
 
 Last verified state: type-check passes, lint reports only the pre-existing
-`expo-env.d.ts` prettier warning, **27 test suites / 145 tests pass**.
+`expo-env.d.ts` prettier warning, **29 test suites / 167 tests pass**.
 
 ## Rules and decisions for future sessions
 
@@ -189,8 +224,9 @@ Last verified state: type-check passes, lint reports only the pre-existing
   existing callbacks, navigation, auth/session, offline SQLite/queue, sync,
   payments, ads and premium rules.
 - Keep the AdBanner mounted on profile; do not hide it behind redesign changes.
-- Don't blindly overwrite locally customized kit files (`bottom-nav.tsx` and any
-  source-branch component adaptions). `components.json` hashes may be stale.
+- Don't blindly overwrite locally customized kit files (`bottom-nav.tsx`,
+  `card.tsx`, `carousel.tsx`, `select.tsx`, and any source-branch component
+  adaptions). `components.json` hashes may be stale.
 - For new ExpoKit controls use the ExpoKit MCP registry; imports use `@/`.
 
 ## Remaining work from `feat/mobile-expokit` (not yet integrated)
@@ -198,16 +234,15 @@ Last verified state: type-check passes, lint reports only the pre-existing
 Still on commit `673bca5` on `feat/mobile-expokit`; evaluate and bring selectively:
 
 - **Onboarding/auth screens:** `mobile/app/(onboarding)/*`, onboarding components.
-- **Home:** `mobile/app/(tabs)/index.tsx`, `components/home/*`, `styles/homeStyles.ts`
-  (including branch's centered "Nuevo carrito" FAB/sheet — not brought to tabs or
-  cart navs; current Home still has inline `CreateCartSection`).
+- **Home:** `mobile/app/(tabs)/index.tsx` (Create Cart and Latest Carts sections
+  are migrated on `feat/expokit-create-cart`; evaluate remaining home header /
+  BCV card / layout polish).
 - **Shopping/cart:** Review `mobile/app/(cart)/{Layout?,[id],checkout-success,scan}.tsx`,
-  `components/cart/{ProductCard,ProductForm,BudgetSummary,SupermarketHeader}.tsx`,
-  scan modals and related styles against `feat/mobile-expokit`. Product card,
-  header badge and action sheet integration are already in progress as described
-  above. Verify the current branch and PR before repeating that work.
-- **History:** `mobile/app/(tabs)/history.tsx`, `components/history/*`,
-  `EmptyCartsState`, history styles.
+  `components/cart/{BudgetSummary}.tsx`, scan modals and related styles against
+  `feat/mobile-expokit`. Product card, header badge, action sheet, and
+  `ProductForm`/`BottomSheetModal` are already merged on `main`.
+- **History:** Migrated on `feat/expokit-create-cart` (`history.tsx`,
+  `HeroSection`, `HistoryCard`, `EmptyCartsState`, `useCartHistory`).
 - **Premium/payment:** `mobile/app/(premium)/*` (plans, pago-movil, payment-pending
   and layout).
 - **Shared components:** branch versions of `Toast`,
