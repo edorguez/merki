@@ -15,7 +15,7 @@ import { useCartStore } from '../../store/cartStore';
 import { useAuth } from '../../store/authStore';
 import { useBCV } from '../../store/bcvStore';
 import { addCartProduct } from '../../services/cartService';
-import { Toast } from '../../components/shared/Toast';
+import { showToast } from '../../lib/toast';
 import { scanImage, preprocessImage } from '../../lib/ocr';
 import { useInterstitialAd } from '../../components/ads/useInterstitialAd';
 import { safeGetItem, safeSetItem } from '../../utils/storage';
@@ -64,7 +64,6 @@ export default function ScanScreen() {
   const cameraRef = useRef<CameraView>(null);
   const [showNoRecognition, setShowNoRecognition] = useState(false);
   const [showManualEntry, setShowManualEntry] = useState(false);
-  const [toast, setToast] = useState<{ message: string; isError: boolean } | null>(null);
 
   const cameraLayoutRef = useRef<{ width: number; height: number } | null>(null);
   const middleRowLayoutRef = useRef<{ x: number; y: number } | null>(null);
@@ -255,22 +254,19 @@ export default function ScanScreen() {
     const rate = exchangeRate?.usdRate ?? 0;
 
     if (!name) {
-      setToast({ message: 'Nombre de producto inválido', isError: true });
+      showToast.error('Nombre de producto inválido');
       return;
     }
     if (priceBs <= 0 && priceUsd <= 0) {
-      setToast({ message: 'Precio inválido', isError: true });
+      showToast.error('Precio inválido');
       return;
     }
     if (priceBs < 0 || priceUsd < 0) {
-      setToast({ message: 'Precio inválido', isError: true });
+      showToast.error('Precio inválido');
       return;
     }
     if (rate <= 0) {
-      setToast({
-        message: 'Tasa de cambio no disponible. Se usará 0 como referencia.',
-        isError: false,
-      });
+      showToast.warning('Tasa de cambio no disponible. Se usará 0 como referencia.');
     }
 
     try {
@@ -300,12 +296,9 @@ export default function ScanScreen() {
       });
 
       setScanResult(null);
-      setToast({ message: 'Producto agregado exitosamente', isError: false });
+      showToast.success('Producto agregado exitosamente');
     } catch (err) {
-      setToast({
-        message: err instanceof Error ? err.message : 'Error al agregar producto',
-        isError: true,
-      });
+      showToast.fromError(err, 'Error al agregar producto');
     }
   };
 
@@ -321,22 +314,19 @@ export default function ScanScreen() {
     const trimmed = name.trim().slice(0, 100);
 
     if (!trimmed) {
-      setToast({ message: 'Nombre de producto requerido', isError: true });
+      showToast.error('Nombre de producto requerido');
       return;
     }
     if (priceBs <= 0 && priceUsd <= 0) {
-      setToast({ message: 'Ingresa un precio válido', isError: true });
+      showToast.error('Ingresa un precio válido');
       return;
     }
     if (priceBs < 0 || priceUsd < 0) {
-      setToast({ message: 'Precio inválido', isError: true });
+      showToast.error('Precio inválido');
       return;
     }
     if (priceBcv <= 0) {
-      setToast({
-        message: 'Tasa de cambio no disponible. Se usará 0 como referencia.',
-        isError: false,
-      });
+      showToast.warning('Tasa de cambio no disponible. Se usará 0 como referencia.');
     }
 
     try {
@@ -366,12 +356,9 @@ export default function ScanScreen() {
       });
 
       setShowManualEntry(false);
-      setToast({ message: 'Producto agregado exitosamente', isError: false });
+      showToast.success('Producto agregado exitosamente');
     } catch (err) {
-      setToast({
-        message: err instanceof Error ? err.message : 'Error al agregar producto',
-        isError: true,
-      });
+      showToast.fromError(err, 'Error al agregar producto');
     }
   };
 
@@ -497,12 +484,6 @@ export default function ScanScreen() {
         isVisible={showManualEntry}
         onClose={() => setShowManualEntry(false)}
         onSubmit={handleManualSubmit}
-      />
-
-      <Toast
-        message={toast?.message ?? null}
-        isError={toast?.isError ?? true}
-        onDismiss={() => setToast(null)}
       />
     </View>
   );

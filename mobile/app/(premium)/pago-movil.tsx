@@ -19,7 +19,7 @@ import { createInputStyles } from '../../styles/inputs';
 import { Input } from '../../components/shared/Input';
 import { Button } from '../../components/Button';
 import { TopAppBar } from '../../components/shared/TopAppBar';
-import { Toast } from '../../components/shared/Toast';
+import { showToast } from '../../lib/toast';
 import { PickerField } from '../../components/shared/PickerField';
 import type { PickerOption } from '../../components/shared/PickerField';
 import { AmountInput } from '../../components/shared/AmountInput';
@@ -97,7 +97,6 @@ export default function PagoMovilScreen() {
   const amountBsRef = useRef<number | null>(null);
   const [referenceNumber, setReferenceNumber] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [toast, setToast] = useState<string | null>(null);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isSubmittingRef = useRef(false);
@@ -177,7 +176,7 @@ export default function PagoMovilScreen() {
       );
       router.replace('/(premium)/payment-pending');
     } catch (err) {
-      setToast(err instanceof Error ? err.message : 'Error al procesar el pago');
+      showToast.fromError(err, 'Error al procesar el pago');
     } finally {
       isSubmittingRef.current = false;
       setIsSubmitting(false);
@@ -198,17 +197,17 @@ export default function PagoMovilScreen() {
     if (!referenceNumber.trim()) errors.reference = 'required';
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
-      setToast('Completa todos los campos obligatorios');
+      showToast.error('Completa todos los campos obligatorios');
       return;
     }
 
     if (!bcvRate || rateUsd <= 0) {
-      setToast('Tasa BCV no disponible. Verifica tu conexión e intenta de nuevo.');
+      showToast.error('Tasa BCV no disponible. Verifica tu conexión e intenta de nuevo.');
       return;
     }
 
     if (!Number.isFinite(usdValue) || usdValue <= 0) {
-      setToast('Monto del plan inválido. Regresa e intenta de nuevo.');
+      showToast.error('Monto del plan inválido. Regresa e intenta de nuevo.');
       return;
     }
 
@@ -620,8 +619,6 @@ export default function PagoMovilScreen() {
           onChange={handleDateChange}
         />
       )}
-
-      <Toast message={toast} onDismiss={() => setToast(null)} />
     </View>
   );
 }

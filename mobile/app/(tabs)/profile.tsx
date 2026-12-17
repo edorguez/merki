@@ -17,7 +17,7 @@ import { PremiumCard } from '../../components/profile/PremiumCard';
 import { PremiumActiveCard } from '../../components/profile/PremiumActiveCard';
 import { AnonymousPromptCard } from '../../components/profile/AnonymousPromptCard';
 import { DeleteAccountModal } from '../../components/profile/DeleteAccountModal';
-import { Toast } from '../../components/shared/Toast';
+import { showToast } from '../../lib/toast';
 import { FadeIn } from '../../components/shared/FadeIn';
 import { ListItem, ListGroup } from '@/components/kit/ui/list-item';
 import { Switch } from '@/components/kit/ui/switch';
@@ -41,7 +41,6 @@ export default function ProfileTab() {
   const { isConnected, isInternetReachable } = useNetwork();
   const isOnline = isConnected && isInternetReachable;
   const styles = profileStyles(theme);
-  const [toast, setToast] = useState<string | null>(null);
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -54,9 +53,7 @@ export default function ProfileTab() {
       await logout();
       router.replace('/(onboarding)/step-1');
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'No se pudo cerrar sesión. Inténtalo de nuevo.';
-      setToast(message);
+      showToast.fromError(err, 'No se pudo cerrar sesión. Inténtalo de nuevo.');
     } finally {
       setLoggingOut(false);
     }
@@ -64,7 +61,7 @@ export default function ProfileTab() {
 
   const openDeleteModal = () => {
     if (!isOnline) {
-      setToast('Se necesita conexión a internet para eliminar tu cuenta');
+      showToast.error('Se necesita conexión a internet para eliminar tu cuenta');
       return;
     }
     setIsDeleteModalVisible(true);
@@ -78,7 +75,7 @@ export default function ProfileTab() {
       router.replace('/(onboarding)/step-1');
     } catch {
       setIsDeleteModalVisible(false);
-      setToast('No se pudo eliminar tu cuenta. Inténtalo de nuevo.');
+      showToast.error('No se pudo eliminar tu cuenta. Inténtalo de nuevo.');
     } finally {
       setIsDeleting(false);
     }
@@ -90,7 +87,7 @@ export default function ProfileTab() {
       return;
     }
     if (!isOnline) {
-      setToast('Se necesita conexión a internet para gestionar tu suscripción');
+      showToast.error('Se necesita conexión a internet para gestionar tu suscripción');
       return;
     }
     if (checking) return;
@@ -101,7 +98,7 @@ export default function ProfileTab() {
         internalUserId = (await refreshProfile(true)) ?? undefined;
       }
       if (!internalUserId) {
-        setToast('No se pudo verificar tu perfil. Inténtalo de nuevo.');
+        showToast.error('No se pudo verificar tu perfil. Inténtalo de nuevo.');
         return;
       }
       const pendingPayments = await getPaymentsByUser(internalUserId, PENDING_STATUS_ID);
@@ -111,7 +108,7 @@ export default function ProfileTab() {
         router.push('/(premium)/plans');
       }
     } catch {
-      setToast('No se pudo verificar el estado de tus pagos. Inténtalo de nuevo.');
+      showToast.error('No se pudo verificar el estado de tus pagos. Inténtalo de nuevo.');
     } finally {
       setChecking(false);
     }
@@ -216,7 +213,6 @@ export default function ProfileTab() {
         }}
         onConfirm={handleConfirmDelete}
       />
-      <Toast message={toast} onDismiss={() => setToast(null)} />
     </View>
   );
 }

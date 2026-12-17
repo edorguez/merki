@@ -5,7 +5,7 @@ import { useAppTheme } from '../../styles/theme';
 import { Input } from '../../components/shared/Input';
 import { Button } from '../../components/Button';
 import { resetPassword } from '../../lib/auth-client';
-import { Toast } from '../../components/shared/Toast';
+import { showToast } from '../../lib/toast';
 import { MaterialIcons } from '@expo/vector-icons';
 import * as Network from 'expo-network';
 
@@ -19,7 +19,6 @@ export default function ResetPasswordScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [toast, setToast] = useState<{ message: string; isError: boolean } | null>(null);
   const redirectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -32,21 +31,20 @@ export default function ResetPasswordScreen() {
   }, []);
 
   const handleReset = async () => {
-    setToast(null);
     if (!token) {
-      setToast({ message: 'El enlace no es válido o ha expirado', isError: true });
+      showToast.error('El enlace no es válido o ha expirado');
       return;
     }
     if (!password) {
-      setToast({ message: 'Ingresa una nueva contraseña', isError: true });
+      showToast.error('Ingresa una nueva contraseña');
       return;
     }
     if (password.length < 8) {
-      setToast({ message: 'La contraseña debe tener al menos 8 caracteres', isError: true });
+      showToast.error('La contraseña debe tener al menos 8 caracteres');
       return;
     }
     if (password !== confirmPassword) {
-      setToast({ message: 'Las contraseñas no coinciden', isError: true });
+      showToast.error('Las contraseñas no coinciden');
       return;
     }
 
@@ -54,24 +52,15 @@ export default function ResetPasswordScreen() {
     try {
       const networkState = await Network.getNetworkStateAsync();
       if (!networkState.isConnected) {
-        setToast({
-          message: 'Se necesita conexión a internet para restablecer tu contraseña',
-          isError: true,
-        });
+        showToast.error('Se necesita conexión a internet para restablecer tu contraseña');
         return;
       }
       const result = await resetPassword({ newPassword: password, token });
       if (result.error) {
-        setToast({
-          message: 'El enlace no es válido o ha expirado. Solicita uno nuevo.',
-          isError: true,
-        });
+        showToast.error('El enlace no es válido o ha expirado. Solicita uno nuevo.');
         return;
       }
-      setToast({
-        message: 'Contraseña actualizada. Inicia sesión con tu nueva contraseña.',
-        isError: false,
-      });
+      showToast.success('Contraseña actualizada. Inicia sesión con tu nueva contraseña.');
       if (redirectTimeoutRef.current) {
         clearTimeout(redirectTimeoutRef.current);
       }
@@ -80,10 +69,7 @@ export default function ResetPasswordScreen() {
         router.replace('/(onboarding)/login');
       }, 1200);
     } catch {
-      setToast({
-        message: 'Error al restablecer la contraseña. Inténtalo de nuevo.',
-        isError: true,
-      });
+      showToast.error('Error al restablecer la contraseña. Inténtalo de nuevo.');
     } finally {
       setIsLoading(false);
     }
@@ -254,12 +240,6 @@ export default function ResetPasswordScreen() {
           </View>
         </View>
       </ScrollView>
-      <Toast
-        message={toast?.message ?? null}
-        isError={toast?.isError ?? true}
-        onDismiss={() => setToast(null)}
-        position="bottom"
-      />
     </View>
   );
 }

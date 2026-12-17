@@ -5,7 +5,7 @@ import { useAppTheme } from '../../styles/theme';
 import { Input } from '../../components/shared/Input';
 import { Button } from '../../components/Button';
 import { requestPasswordReset } from '../../lib/auth-client';
-import { Toast } from '../../components/shared/Toast';
+import { showToast } from '../../lib/toast';
 import { MaterialIcons } from '@expo/vector-icons';
 import * as Network from 'expo-network';
 
@@ -14,13 +14,11 @@ export default function ForgotPasswordScreen() {
   const theme = useAppTheme();
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
 
   const handleSend = async () => {
-    setToast(null);
     if (!email.trim()) {
-      setToast('Ingresa tu correo electrónico');
+      showToast.error('Ingresa tu correo electrónico');
       return;
     }
 
@@ -28,7 +26,7 @@ export default function ForgotPasswordScreen() {
     try {
       const networkState = await Network.getNetworkStateAsync();
       if (!networkState.isConnected) {
-        setToast('Se necesita conexión a internet para enviar el enlace');
+        showToast.error('Se necesita conexión a internet para enviar el enlace');
         return;
       }
       const result = await requestPasswordReset({
@@ -36,13 +34,12 @@ export default function ForgotPasswordScreen() {
         redirectTo: 'merki://reset-password',
       });
       if (result.error) {
-        setToast('No pudimos enviar el enlace. Inténtalo de nuevo.');
+        showToast.error('No pudimos enviar el enlace. Inténtalo de nuevo.');
         return;
       }
       setSent(true);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Error al enviar el enlace';
-      setToast(message);
+      showToast.fromError(err, 'Error al enviar el enlace');
     } finally {
       setIsLoading(false);
     }
@@ -175,7 +172,6 @@ export default function ForgotPasswordScreen() {
           </View>
         </View>
       </ScrollView>
-      <Toast message={toast} onDismiss={() => setToast(null)} position="bottom" />
     </View>
   );
 }

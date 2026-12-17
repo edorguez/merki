@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
 import { Platform } from 'react-native';
+import { ToastTestProvider } from '@/components/__tests__/toastTestUtils';
 import Profile from '@/app/(tabs)/profile';
 const mockDelete = jest.fn(),
   mockLogout = jest.fn(),
@@ -49,7 +50,7 @@ afterEach(() => {
 });
 it('offers sign-up to guests without account removal', () => {
   mockGuest = true;
-  const ui = render(<Profile />);
+  const ui = render(<Profile />, { wrapper: ToastTestProvider });
   fireEvent.press(ui.getByLabelText('Registrarse'));
   expect(mockPush).toHaveBeenCalledWith('/(onboarding)/login-choice');
   expect(ui.queryByText('Eliminar cuenta')).toBeNull();
@@ -57,7 +58,7 @@ it('offers sign-up to guests without account removal', () => {
 it('guards deletion offline and relays an offline logout failure without navigating', async () => {
   mockOnline = false;
   mockLogout.mockRejectedValueOnce(new Error('Sin conexión'));
-  const ui = render(<Profile />);
+  const ui = render(<Profile />, { wrapper: ToastTestProvider });
   fireEvent.press(ui.getByText('Eliminar cuenta'));
   expect(ui.getByText('Se necesita conexión a internet para eliminar tu cuenta')).toBeTruthy();
   fireEvent.press(ui.getByText('Cerrar Sesión'));
@@ -66,7 +67,7 @@ it('guards deletion offline and relays an offline logout failure without navigat
   expect(mockReplace).not.toHaveBeenCalled();
 });
 it('requires the exact deletion phrase', async () => {
-  const ui = render(<Profile />);
+  const ui = render(<Profile />, { wrapper: ToastTestProvider });
   fireEvent.press(ui.getByText('Eliminar cuenta'));
   const field = ui.getByLabelText('Escribe "eliminar" para confirmar');
   fireEvent.changeText(field, 'Eliminar');
@@ -80,7 +81,7 @@ it('requires the exact deletion phrase', async () => {
 it.each([true, false])('routes premium through the existing pending check (%s)', async pending => {
   mockPremium = pending;
   mockPayments.mockResolvedValueOnce(pending ? [{}] : []);
-  const ui = render(<Profile />);
+  const ui = render(<Profile />, { wrapper: ToastTestProvider });
   fireEvent.press(ui.getByLabelText(pending ? 'Extender premium' : 'Hazte Premium'));
   await waitFor(() =>
     expect(mockPush).toHaveBeenCalledWith(
@@ -91,6 +92,6 @@ it.each([true, false])('routes premium through the existing pending check (%s)',
 });
 it('keeps premium purchases hidden on iOS', () => {
   Platform.OS = 'ios';
-  const ui = render(<Profile />);
+  const ui = render(<Profile />, { wrapper: ToastTestProvider });
   expect(ui.queryByText('Hazte Premium')).toBeNull();
 });

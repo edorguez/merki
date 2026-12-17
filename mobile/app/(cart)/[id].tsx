@@ -13,7 +13,7 @@ import { ProductFormSheet } from '../../components/cart/ProductFormSheet';
 import { Icon } from '../../components/shared/Icon';
 import { FadeIn } from '../../components/shared/FadeIn';
 import { Skeleton } from '../../components/shared/Skeleton';
-import { Toast } from '../../components/shared/Toast';
+import { showToast } from '../../lib/toast';
 import { CartActionsNav } from '../../components/cart/CartActionsNav';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -59,7 +59,6 @@ export default function CartDetailScreen() {
   const [selectedProduct, setSelectedProduct] = useState<CartProduct | null>(null);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<CartProduct | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
 
   const resolvedId = id ? resolveCartId(id) : '';
   const cart = carts.find((c: Cart) => c.id === resolvedId || c.id === id || c.localId === id);
@@ -154,7 +153,7 @@ export default function CartDetailScreen() {
         productImageUrl: result.imageUrl || undefined,
       });
     } catch (err) {
-      setToast(err instanceof Error ? err.message : 'Error al agregar producto');
+      showToast.fromError(err, 'Error al agregar producto');
     } finally {
       setIsSubmitting(false);
     }
@@ -250,7 +249,7 @@ export default function CartDetailScreen() {
       setShowEditModal(false);
       setEditingProduct(null);
     } catch (err) {
-      setToast(err instanceof Error ? err.message : 'Error al editar producto');
+      showToast.fromError(err, 'Error al editar producto');
     } finally {
       setIsSubmitting(false);
     }
@@ -261,7 +260,7 @@ export default function CartDetailScreen() {
 
   const canCheckout = () => {
     if (!pendingRemovals.current.size) return true;
-    setToast('Espera a que termine la eliminación de productos');
+    showToast.error('Espera a que termine la eliminación de productos');
     return false;
   };
 
@@ -288,7 +287,7 @@ export default function CartDetailScreen() {
         await deleteCartProduct(liveProductId, userId);
         removeProductFromCart(liveCartId, liveProductId);
       } catch (err) {
-        setToast(err instanceof Error ? err.message : 'Error al eliminar producto');
+        showToast.fromError(err, 'Error al eliminar producto');
         // Keep the last optimistic quantity if removal failed before it could sync.
         if (userRef.current?.id === userId) await pendingQuantity?.flush();
       } finally {
@@ -565,15 +564,13 @@ export default function CartDetailScreen() {
             await showInterstitialAd();
             router.push('/(cart)/checkout-success');
           } catch (err) {
-            setToast(err instanceof Error ? err.message : 'Error al completar carrito');
+            showToast.fromError(err, 'Error al completar carrito');
             throw err;
           } finally {
             setIsSubmitting(false);
           }
         }}
       />
-
-      <Toast message={toast} onDismiss={() => setToast(null)} />
     </View>
   );
 }

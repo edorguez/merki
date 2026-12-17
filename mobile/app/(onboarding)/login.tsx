@@ -10,7 +10,7 @@ import { floatingInputProps } from '@/styles/inputs';
 import { Button } from '../../components/Button';
 import { signIn } from '../../lib/auth-client';
 import { clearSessionTokenCache, waitForSessionToken } from '../../services/api';
-import { Toast } from '../../components/shared/Toast';
+import { showToast } from '../../lib/toast';
 import { Icon } from '@/components/shared/Icon';
 import * as Network from 'expo-network';
 
@@ -20,16 +20,14 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
 
   const handleLogin = async () => {
-    setToast(null);
     if (!email.trim()) {
-      setToast('Ingresa tu correo electrónico');
+      showToast.error('Ingresa tu correo electrónico');
       return;
     }
     if (!password) {
-      setToast('Ingresa tu contraseña');
+      showToast.error('Ingresa tu contraseña');
       return;
     }
 
@@ -37,7 +35,7 @@ export default function LoginScreen() {
     try {
       const networkState = await Network.getNetworkStateAsync();
       if (!networkState.isConnected) {
-        setToast('Se necesita conexión a internet para iniciar sesión');
+        showToast.error('Se necesita conexión a internet para iniciar sesión');
         return;
       }
       const result = await signIn.email({
@@ -45,19 +43,18 @@ export default function LoginScreen() {
         password,
       });
       if (result.error) {
-        setToast('Correo o contraseña incorrectos');
+        showToast.error('Correo o contraseña incorrectos');
         return;
       }
       clearSessionTokenCache();
       const hasToken = await waitForSessionToken();
       if (!hasToken) {
-        setToast('No se pudo verificar la sesión. Inténtalo de nuevo.');
+        showToast.error('No se pudo verificar la sesión. Inténtalo de nuevo.');
         return;
       }
       router.replace('/(tabs)');
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Error al iniciar sesión';
-      setToast(message);
+      showToast.fromError(err, 'Error al iniciar sesión');
     } finally {
       setIsLoading(false);
     }
@@ -197,7 +194,6 @@ export default function LoginScreen() {
           </View>
         </View>
       </ScrollView>
-      <Toast message={toast} onDismiss={() => setToast(null)} position="top" />
     </View>
   );
 }

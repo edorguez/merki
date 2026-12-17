@@ -176,8 +176,15 @@ jest.mock('react-native-reanimated', () => {
     useAnimatedProps: (fn: () => Record<string, unknown>) => fn(),
     useAnimatedStyle: (fn: () => Record<string, unknown>) => fn(),
     useDerivedValue: <T>(fn: () => T) => createSharedValue(fn()),
-    withTiming: <T>(toValue: T) => toValue,
-    withSpring: <T>(toValue: T) => toValue,
+    // Animations finish instantly: completion callbacks fire right away (e.g. toasts leave the store).
+    withTiming: <T>(toValue: T, _config?: unknown, callback?: (finished: boolean) => void) => {
+      callback?.(true);
+      return toValue;
+    },
+    withSpring: <T>(toValue: T, _config?: unknown, callback?: (finished: boolean) => void) => {
+      callback?.(true);
+      return toValue;
+    },
     withDelay: <T>(_delay: number, value: T) => value,
     withRepeat: <T>(value: T) => value,
     withSequence: <T>(...values: T[]) => values[values.length - 1],
@@ -271,3 +278,14 @@ jest.mock('@expo/vector-icons', () => {
 jest.mock('react-native-worklets', () => ({
   scheduleOnRN: (fn: (...args: unknown[]) => void, ...args: unknown[]) => fn(...args),
 }));
+
+import { act, cleanup } from '@testing-library/react-native';
+import { toast } from '@/components/kit/ui/toast';
+
+// Toasts live in one app-wide store: clear it so a toast never leaks into the next test.
+afterEach(() => {
+  cleanup();
+  act(() => {
+    toast.dismiss();
+  });
+});

@@ -25,6 +25,9 @@ export const merkiKitOptions: ThemeOverrides = {
       secondary: c.surfaceContainer,
       secondaryForeground: c.text,
       ring: c.focus,
+      success: c.success,
+      warning: c.warning,
+      danger: c.error,
     },
   },
   labels: {

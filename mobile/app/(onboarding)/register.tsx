@@ -10,7 +10,7 @@ import { floatingInputProps } from '@/styles/inputs';
 import { Button } from '../../components/Button';
 import { signUp } from '../../lib/auth-client';
 import { clearSessionTokenCache, waitForSessionToken } from '../../services/api';
-import { Toast } from '../../components/shared/Toast';
+import { showToast } from '../../lib/toast';
 import { Icon } from '@/components/shared/Icon';
 import * as Network from 'expo-network';
 
@@ -22,32 +22,30 @@ export default function RegisterScreen() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
 
   const handleRegister = async () => {
-    setToast(null);
     if (!name.trim()) {
-      setToast('Ingresa tu nombre');
+      showToast.error('Ingresa tu nombre');
       return;
     }
     if (name.trim().length > 20) {
-      setToast('El nombre debe tener máximo 20 caracteres');
+      showToast.error('El nombre debe tener máximo 20 caracteres');
       return;
     }
     if (!email.trim()) {
-      setToast('Ingresa tu correo electrónico');
+      showToast.error('Ingresa tu correo electrónico');
       return;
     }
     if (!password) {
-      setToast('Ingresa una contraseña');
+      showToast.error('Ingresa una contraseña');
       return;
     }
     if (password.length < MIN_PASSWORD_LENGTH) {
-      setToast(`La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres`);
+      showToast.error(`La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres`);
       return;
     }
     if (password !== confirmPassword) {
-      setToast('Las contraseñas no coinciden');
+      showToast.error('Las contraseñas no coinciden');
       return;
     }
 
@@ -55,7 +53,7 @@ export default function RegisterScreen() {
     try {
       const networkState = await Network.getNetworkStateAsync();
       if (!networkState.isConnected) {
-        setToast('Se necesita conexión a internet para crear la cuenta');
+        showToast.error('Se necesita conexión a internet para crear la cuenta');
         return;
       }
       const result = await signUp.email({
@@ -64,19 +62,18 @@ export default function RegisterScreen() {
         name: name.trim(),
       });
       if (result.error) {
-        setToast('Error al crear la cuenta');
+        showToast.error('Error al crear la cuenta');
         return;
       }
       clearSessionTokenCache();
       const hasToken = await waitForSessionToken();
       if (!hasToken) {
-        setToast('No se pudo verificar la sesión. Inténtalo de nuevo.');
+        showToast.error('No se pudo verificar la sesión. Inténtalo de nuevo.');
         return;
       }
       router.replace('/(tabs)');
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Error al crear la cuenta';
-      setToast(message);
+      showToast.fromError(err, 'Error al crear la cuenta');
     } finally {
       setIsLoading(false);
     }
@@ -225,7 +222,6 @@ export default function RegisterScreen() {
           </View>
         </View>
       </ScrollView>
-      <Toast message={toast} onDismiss={() => setToast(null)} position="top" />
     </View>
   );
 }

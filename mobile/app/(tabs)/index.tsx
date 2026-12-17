@@ -12,7 +12,6 @@ import {
   type LatestCartsSectionRef,
 } from '../../components/home/LatestCartsSection';
 import { TipCard } from '../../components/home/TipCard';
-import { Toast } from '../../components/shared/Toast';
 import { FadeIn } from '../../components/shared/FadeIn';
 import { AdBanner } from '../../components/ads/AdBanner';
 import { theme } from '../../styles/theme';
@@ -30,10 +29,6 @@ export default function HomeTab() {
 
   const [refreshing, setRefreshing] = useState(false);
   const [currentTipIndex, setCurrentTipIndex] = useState(0);
-  const [toast, setToast] = useState<string | null>(null);
-
-  const dismissToast = useCallback(() => setToast(null), []);
-
   useFocusEffect(
     useCallback(() => {
       setCurrentTipIndex(Math.floor(Math.random() * savingsTips.length));
@@ -65,7 +60,6 @@ export default function HomeTab() {
 
   return (
     <View style={styles.container}>
-      <Toast message={toast} onDismiss={dismissToast} />
       <View style={styles.header}>
         <Image source={MERKI_LOGO} style={styles.headerLogo} contentFit="contain" />
       </View>
