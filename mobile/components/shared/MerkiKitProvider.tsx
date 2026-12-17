@@ -12,7 +12,7 @@ export const merkiKitOptions: ThemeOverrides = {
       background: c.background,
       foreground: c.text,
       card: c.surfaceContainerLowest,
-      cardForeground: c.text,
+      cardForeground: c.pepper,
       popover: c.surfaceContainerLowest,
       muted: c.surfaceContainerLow,
       mutedForeground: c.onSurfaceVariant,
@@ -77,6 +77,9 @@ export const merkiKitOptions: ThemeOverrides = {
     stepNeedsAttention: 'requiere atención',
     stepNotStarted: 'sin iniciar',
     allStepsComplete: 'Pasos completados',
+    slideToConfirm: 'Desliza para confirmar',
+    confirmed: 'Confirmado',
+    confirmHint: 'Toca dos veces para confirmar',
   },
 };
 

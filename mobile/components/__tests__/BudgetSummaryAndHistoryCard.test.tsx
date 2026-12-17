@@ -27,12 +27,13 @@ describe('BudgetSummary', () => {
 
   it('divides over-budget Bs by bcvRate.usdRate (never multiplies) for Bs-only budgets', () => {
     const { getByText } = render(
-      <BudgetSummary totalBs={1500} totalUsd={30} hasBudget={true} budgetBs={1000} budgetUsd={0} />
+      <BudgetSummary totalBs={1500} totalUsd={30} hasBudget={true} budgetBs={1000} budgetUsd={0} />,
+      { wrapper: MerkiKitProvider }
     );
 
     // 1500 - 1000 = 500 Bs; 500 / 50 = 10.00 USD (if multiplied it would be 25.000,00)
-    const expected = `Excedido por ${formatBs(500)} / ${formatUsd(10)}`;
-    expect(getByText(expected)).toBeTruthy();
+    expect(getByText(`Excedido por ${formatBs(500)}`)).toBeTruthy();
+    expect(getByText(`(${formatUsd(10)})`)).toBeTruthy();
   });
 
   it('computes dual-currency over-budget using budget ratio and 2-decimal es-VE formatting', () => {
@@ -46,14 +47,45 @@ describe('BudgetSummary', () => {
     });
 
     const { getByText } = render(
-      <BudgetSummary totalBs={2500} totalUsd={50} hasBudget={true} budgetBs={2000} budgetUsd={40} />
+      <BudgetSummary
+        totalBs={2500}
+        totalUsd={50}
+        hasBudget={true}
+        budgetBs={2000}
+        budgetUsd={40}
+      />,
+      { wrapper: MerkiKitProvider }
     );
 
-    const expectedLimit = `LÍMITE: ${formatBs(2000)}`;
-    const expectedWarning = `Excedido por ${formatBs(500)} / ${formatUsd(10)}`;
-    expect(getByText(expectedLimit)).toBeTruthy();
+    expect(getByText(`LÍMITE: ${formatBs(2000)}`)).toBeTruthy();
     expect(getByText(`(${formatUsd(40)})`)).toBeTruthy();
-    expect(getByText(expectedWarning)).toBeTruthy();
+    expect(getByText(`Excedido por ${formatBs(500)}`)).toBeTruthy();
+    expect(getByText(`(${formatUsd(10)})`)).toBeTruthy();
+  });
+
+  it('shows remaining budget in Bs and right-aligned USD when under budget', () => {
+    const { getByText, queryByText } = render(
+      <BudgetSummary totalBs={800} totalUsd={16} hasBudget={true} budgetBs={1250} budgetUsd={25} />,
+      { wrapper: MerkiKitProvider }
+    );
+
+    expect(getByText(`LÍMITE: ${formatBs(1250)}`)).toBeTruthy();
+    expect(getByText(`(${formatUsd(25)})`)).toBeTruthy();
+    expect(getByText(`Disponible: ${formatBs(450)}`)).toBeTruthy();
+    expect(getByText(`(${formatUsd(9)})`)).toBeTruthy();
+    expect(queryByText(/Excedido/)).toBeNull();
+  });
+
+  it('hides limit, progress, and remaining rows when hasBudget is false', () => {
+    const { getByText, queryByText } = render(
+      <BudgetSummary totalBs={500} totalUsd={10} hasBudget={false} budgetBs={0} budgetUsd={0} />,
+      { wrapper: MerkiKitProvider }
+    );
+
+    expect(getByText('TOTAL ACUMULADO')).toBeTruthy();
+    expect(queryByText(/LÍMITE:/)).toBeNull();
+    expect(queryByText(/Disponible:/)).toBeNull();
+    expect(queryByText(/Excedido/)).toBeNull();
   });
 });
 

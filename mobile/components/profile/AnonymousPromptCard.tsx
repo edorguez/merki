@@ -16,7 +16,7 @@ const benefits = [
 export function AnonymousPromptCard({ onLoginPress }: AnonymousPromptCardProps) {
   const theme = useAppTheme();
   return (
-    <Card padding={theme.spacing.md} gap={theme.spacing.sm} variant="outline">
+    <Card padding={theme.spacing.md} gap={theme.spacing.sm}>
       <Badge tone="accent">Cuenta</Badge>
       <CardTitle>Crea tu cuenta</CardTitle>
       {benefits.map(text => (

@@ -3,15 +3,13 @@ import { View, Text, ScrollView, Pressable, Platform, StyleSheet } from 'react-n
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
+import { Card } from '@/components/kit/ui/card';
 import { theme } from '../../styles/theme';
-import { createCardStyles } from '../../styles/cards';
 import { useCountUp } from '../../hooks/animations';
 import { FadeIn } from '../../components/shared/FadeIn';
 import { TopAppBar } from '../../components/shared/TopAppBar';
 import { Button } from '../../components/Button';
 import { formatUsd } from '../../utils/currency';
-
-const cardStyles = createCardStyles(theme);
 
 const styles = StyleSheet.create({
   container: {
@@ -79,12 +77,6 @@ const styles = StyleSheet.create({
   },
   pillSavingsSelected: {
     color: theme.colors.onPrimary,
-  },
-  card: {
-    ...cardStyles.base,
-    borderRadius: 24,
-    padding: theme.spacing.xl,
-    gap: theme.spacing.lg,
   },
   priceRow: {
     alignItems: 'center',
@@ -248,7 +240,7 @@ export default function PlansScreen() {
         </FadeIn>
 
         <FadeIn delay={240} distance={12}>
-          <View style={styles.card}>
+          <Card padding={theme.spacing.md} gap={theme.spacing.md}>
             <View style={styles.priceRow}>
               <Text style={styles.priceAmount}>{priceText}</Text>
               <Text style={styles.pricePeriod}>{selected.periodLabel}</Text>
@@ -271,7 +263,7 @@ export default function PlansScreen() {
                 </FadeIn>
               ))}
             </View>
-          </View>
+          </Card>
         </FadeIn>
       </ScrollView>
 

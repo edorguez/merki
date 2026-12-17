@@ -165,7 +165,7 @@ Included behavior/design:
 - Regression coverage lives in `mobile/components/__tests__/BottomSheetModal.test.tsx`
   and `mobile/components/__tests__/ProductForm.test.tsx`.
 
-### 10. Home Create Cart, Latest Carts & History Cart Cards (in progress on `feat/expokit-create-cart`)
+### 10. Home Create Cart, Latest Carts & History Cart Cards (merged on `main`)
 
 - Extracted `mobile/components/shared/CurrencyFields.tsx` combining ExpoKit
   `SegmentedControl`, `CurrencyAmountInput`, and `PriceConversionCard` (`rateBadge`
@@ -200,6 +200,38 @@ Included behavior/design:
   `mobile/components/__tests__/CreateCartSection.test.tsx`, and
   `mobile/components/__tests__/historyFixture.ts`.
 
+### 11. Unified ExpoKit Card System, Home/Budget Cards & Slide-to-Confirm Checkout (in progress on `feat/expokit-cards-checkout`)
+
+- Standardized ExpoKit `Card` (`mobile/components/kit/ui/card.tsx`) and
+  `ListGroup` (`mobile/components/kit/ui/list-item.tsx`) to one surface across
+  the app: `16px` continuous radius, `1px` border (`#f2f0ed`), white default
+  background, soft shadow (`0 0 10px rgba(0,0,0,0.08)`), `padding=16`, `gap=12`,
+  and `CardTitle` (`16px / 600`, `cardForeground: #282624`).
+- Unified all app cards onto ExpoKit `Card` `variant="default"` (removing
+  `createCardStyles.base` radius overrides and transparent `variant="outline"`
+  surfaces on `CartProductCard`, `AnonymousPromptCard`, `PremiumActiveCard`;
+  migrated `HeroSection`, `PlansScreen`, and `PagoMovilScreen` cards).
+- Migrated `mobile/components/home/BCVRateCard.tsx` to ExpoKit `Card` (preserving
+  the 4pt green left accent border), pulsing dot `Badge`, `AnimatedAmount`
+  (`NumberTicker`), and a 2-column `parchmentCard` USD/EUR rate tray.
+- Migrated `mobile/components/home/TipCard.tsx` to ExpoKit `Card` (preserving the
+  `sunburstYellow` fill, `blurCircle`, and white icon tile), shared Lucide
+  `Icon`, and tap-to-cycle tips wired in `mobile/app/(tabs)/index.tsx`.
+- Migrated `mobile/components/cart/BudgetSummary.tsx` to a compact ExpoKit
+  `Card` + `Progress` + `AnimatedAmount` layout with a right-aligned USD column
+  across limit, inline total, remaining (`Disponible`), and exceeded rows.
+- Installed ExpoKit `SlideToConfirm`
+  (`mobile/components/kit/ui/slide-to-confirm.tsx`, Spanish labels in
+  `MerkiKitProvider.tsx`) and added `mobile/components/cart/CompleteCartSheet.tsx`
+  (content-sized `BottomSheetModal` + mini checkout summary + `SlideToConfirm` +
+  Cancelar button) replacing the `CartActionSheet` checkout confirmation in
+  `mobile/app/(cart)/[id].tsx`.
+- Regression coverage added/updated in
+  `mobile/components/__tests__/HomeCards.test.tsx`,
+  `mobile/components/__tests__/CompleteCartSheet.test.tsx`,
+  `mobile/components/__tests__/BudgetSummaryAndHistoryCard.test.tsx`, and
+  `mobile/components/__tests__/CartProductRemoval.test.tsx`.
+
 ## Verification
 
 Run before extending:
@@ -212,7 +244,7 @@ npm test -- --runInBand
 ```
 
 Last verified state: type-check passes, lint reports only the pre-existing
-`expo-env.d.ts` prettier warning, **29 test suites / 167 tests pass**.
+`expo-env.d.ts` prettier warning, **31 test suites / 175 tests pass**.
 
 ## Rules and decisions for future sessions
 
@@ -225,8 +257,8 @@ Last verified state: type-check passes, lint reports only the pre-existing
   payments, ads and premium rules.
 - Keep the AdBanner mounted on profile; do not hide it behind redesign changes.
 - Don't blindly overwrite locally customized kit files (`bottom-nav.tsx`,
-  `card.tsx`, `carousel.tsx`, `select.tsx`, and any source-branch component
-  adaptions). `components.json` hashes may be stale.
+  `card.tsx`, `list-item.tsx`, `carousel.tsx`, `select.tsx`, and any
+  source-branch component adaptions). `components.json` hashes may be stale.
 - For new ExpoKit controls use the ExpoKit MCP registry; imports use `@/`.
 
 ## Remaining work from `feat/mobile-expokit` (not yet integrated)
@@ -238,9 +270,9 @@ Still on commit `673bca5` on `feat/mobile-expokit`; evaluate and bring selective
   are migrated on `feat/expokit-create-cart`; evaluate remaining home header /
   BCV card / layout polish).
 - **Shopping/cart:** Review `mobile/app/(cart)/{Layout?,[id],checkout-success,scan}.tsx`,
-  `components/cart/{BudgetSummary}.tsx`, scan modals and related styles against
-  `feat/mobile-expokit`. Product card, header badge, action sheet, and
-  `ProductForm`/`BottomSheetModal` are already merged on `main`.
+  scan modals and related styles against `feat/mobile-expokit`. Product card,
+  header badge, action sheet, and `ProductForm`/`BottomSheetModal` are already
+  merged on `main`; `BudgetSummary` is migrated on `feat/expokit-create-cart`.
 - **History:** Migrated on `feat/expokit-create-cart` (`history.tsx`,
   `HeroSection`, `HistoryCard`, `EmptyCartsState`, `useCartHistory`).
 - **Premium/payment:** `mobile/app/(premium)/*` (plans, pago-movil, payment-pending

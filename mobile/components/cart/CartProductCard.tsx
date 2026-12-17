@@ -42,7 +42,7 @@ export const CartProductCard = memo(function CartProductCard({
   );
 
   return (
-    <Card variant="outline" padding={theme.spacing.xs} style={styles.card}>
+    <Card padding={10}>
       <View style={styles.row}>
         <View
           style={styles.tile}
@@ -98,10 +98,6 @@ const { colors, spacing, sizes, typography } = theme;
 const menuHitSlop = { left: spacing.sm, top: spacing.xs, bottom: spacing.xxs, right: 0 };
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surfaceContainerLowest,
-    borderColor: colors.stoneSurface,
-  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -118,16 +114,21 @@ const styles = StyleSheet.create({
   emoji: { fontSize: sizes.cartProductTile / 2 },
   details: { flex: 1, minWidth: 0, gap: spacing.xxs },
   name: {
-    color: colors.onSurface,
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.medium,
+    color: colors.pepper,
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.semibold,
   },
   bs: {
-    fontSize: typography.fontSize.xxs,
-    fontWeight: typography.fontWeight.medium,
+    fontVariant: ['tabular-nums'],
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.semibold,
     color: colors.onSurface,
   },
-  usd: { fontSize: typography.fontSize.xxs, color: colors.onSurface, opacity: 0.8 },
+  usd: {
+    fontVariant: ['tabular-nums'],
+    fontSize: typography.fontSize.xxs,
+    color: colors.onSurfaceVariant,
+  },
   actions: {
     alignItems: 'flex-end',
     top: -spacing.xxs,

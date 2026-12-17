@@ -1,13 +1,12 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { View, Text } from 'react-native';
+import { View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { Card } from '@/components/kit/ui/card';
+import { Card, CardTitle } from '@/components/kit/ui/card';
 import { Select } from '@/components/kit/ui/select';
 import { FloatingInput } from '@/components/kit/ui/floating-input';
 import { Switch } from '@/components/kit/ui/switch';
 import { CurrencyFields } from '@/components/shared/CurrencyFields';
 import { Icon } from '@/components/shared/Icon';
-import { createCardStyles } from '@/styles/cards';
 import { floatingInputProps } from '@/styles/inputs';
 import { useAppTheme } from '../../styles/theme';
 import { Button } from '../Button';
@@ -32,7 +31,6 @@ interface CreateCartSectionProps {
 
 export function CreateCartSection({ userId, onCartCreated }: CreateCartSectionProps) {
   const theme = useAppTheme();
-  const cardStyles = useMemo(() => createCardStyles(theme), [theme]);
 
   const [supermarkets, setSupermarkets] = useState<SupermarketOption[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -241,9 +239,9 @@ export function CreateCartSection({ userId, onCartCreated }: CreateCartSectionPr
     }
   };
 
-  const { colors, spacing, typography } = theme;
+  const { colors, spacing } = theme;
   return (
-    <Card style={cardStyles.base} padding={spacing.md} gap={spacing.md}>
+    <Card padding={spacing.md} gap={spacing.sm}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
         <View
           style={{
@@ -254,16 +252,7 @@ export function CreateCartSection({ userId, onCartCreated }: CreateCartSectionPr
         >
           <Icon name="add-shopping-cart" size={theme.iconSize.md} color={colors.primaryPressed} />
         </View>
-        <Text
-          accessibilityRole="header"
-          style={{
-            color: colors.onSurface,
-            fontSize: typography.fontSize.lg,
-            fontWeight: typography.fontWeight.bold,
-          }}
-        >
-          Nuevo carrito
-        </Text>
+        <CardTitle>Nuevo carrito</CardTitle>
       </View>
       {isLoading ? (
         <>
