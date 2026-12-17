@@ -232,7 +232,7 @@ Included behavior/design:
   `mobile/components/__tests__/BudgetSummaryAndHistoryCard.test.tsx`, and
   `mobile/components/__tests__/CartProductRemoval.test.tsx`.
 
-### 12. Onboarding Tour & Login Choice Redesign (in progress on `feat/expokit-onboarding`)
+### 12. Onboarding Tour & Login Choice Redesign (merged on `main`, PR #13)
 
 - Redesigned `mobile/app/(onboarding)/step-1.tsx`–`step-4.tsx` and
   `mobile/app/(onboarding)/login-choice.tsx` around modular, light-only ExpoKit
@@ -265,6 +265,34 @@ Included behavior/design:
   `mobile/components/onboarding/__tests__/OnboardingChrome.test.tsx`,
   `OnboardingStep.test.tsx`, and `LoginChoice.test.tsx`.
 
+### 13. Standardized ExpoKit Toast System (in progress on `feat/expokit-toast`)
+
+- Standardized all app toast notifications onto ExpoKit `Toast`
+  (`mobile/components/kit/ui/toast.tsx`) with `variant="default"` (light white
+  card surface, tone icon, draining timer) and `position="top"` + `safeArea` so
+  toasts never collide with the floating bottom nav bars, sheets, footer CTAs,
+  or the keyboard.
+- Mapped `success`, `warning`, and `danger` tone tokens in
+  `mobile/components/shared/MerkiKitProvider.tsx`.
+- Added `mobile/components/shared/AppToaster.tsx` (single root `<Toaster />`
+  mounted once in `mobile/app/_layout.tsx`) and `mobile/lib/toast.ts`
+  (`showToast.success`, `error`, `warning`, `info`, `fromError`, `unexpected`,
+  `dismiss` with tone+title deduplication).
+- Added `mobile/hooks/useUnexpectedErrorToast.ts` (mounted in
+  `mobile/app/_layout.tsx`) to surface a generic Spanish error toast via
+  `ErrorUtils` for uncaught, non-fatal JS errors while handing off to the
+  previous handler.
+- Migrated all 10 screens (`(cart)/[id]`, `(cart)/scan` — upgrading BCV fallback
+  alerts to `showToast.warning`, `(onboarding)/login`, `register`,
+  `login-choice`, `forgot-password`, `reset-password`, `(premium)/pago-movil`,
+  `(tabs)/index`, and `(tabs)/profile`) and deleted the legacy
+  `mobile/components/shared/Toast.tsx`.
+- Added `mobile/components/__tests__/toastTestUtils.tsx` (`ToastTestProvider`),
+  updated `mobile/jest.setup.ts` (animation completion callbacks & store cleanup
+  between tests), updated affected screen tests, and replaced
+  `mobile/components/__tests__/Toast.test.tsx` with full coverage of
+  `AppToaster`, `showToast`, and `useUnexpectedErrorToast`.
+
 ## Verification
 
 Run before extending:
@@ -277,7 +305,7 @@ npm test -- --runInBand
 ```
 
 Last verified state: type-check passes, lint reports only the pre-existing
-`expo-env.d.ts` prettier warning, **34 test suites / 201 tests pass**, and both
+`expo-env.d.ts` prettier warning, **34 test suites / 204 tests pass**, and both
 iOS and web (CI Metro) `expo export` builds succeed.
 
 ## Rules and decisions for future sessions
@@ -313,8 +341,8 @@ Still on commit `673bca5` on `feat/mobile-expokit`; evaluate and bring selective
   `HeroSection`, `HistoryCard`, `EmptyCartsState`, `useCartHistory`).
 - **Premium/payment:** `mobile/app/(premium)/*` (plans, pago-movil, payment-pending
   and layout).
-- **Shared components:** branch versions of `Toast`,
-  `AmountInput`, `PickerField`, `ManualEntryModal`,
+- **Shared components:** branch versions of `AmountInput`, `PickerField`,
+  `ManualEntryModal`,
   `ProductScanResultModal`, `Skeleton`, `TopAppBar`, `MerkiLoader`,
   `WaveText`, etc.; branch shared `Input.tsx` migration to `FloatingInput`.
 - **Theme/dark mode:** `styles/theme.ts` `useAppearance`/dark palette/`kitOptions`,

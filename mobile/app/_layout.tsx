@@ -12,6 +12,8 @@ import { useGuestDataMigration } from '../hooks/useGuestDataMigration';
 import { LEVELPLAY_APP_KEY } from '../lib/ads';
 import { areAdsReady, ensureAdsInitialized } from '../lib/levelplay';
 import { MerkiKitProvider } from '../components/shared/MerkiKitProvider';
+import { AppToaster } from '../components/shared/AppToaster';
+import { useUnexpectedErrorToast } from '../hooks/useUnexpectedErrorToast';
 
 const styles = StyleSheet.create({
   root: {
@@ -26,6 +28,7 @@ const styles = StyleSheet.create({
 export default function RootLayout() {
   useBCV();
   useGuestDataMigration();
+  useUnexpectedErrorToast();
   const { user, refreshProfile } = useAuth();
   const { isPremium, isResolved } = useIsPremium();
   const { isConnected, isInternetReachable, subscribeToReconnect } = useNetwork();
@@ -93,6 +96,7 @@ export default function RootLayout() {
             <Stack.Screen name="+not-found" />
           </Stack>
         </SafeAreaView>
+        <AppToaster />
       </MerkiKitProvider>
     </GestureHandlerRootView>
   );

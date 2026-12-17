@@ -13,7 +13,7 @@ import {
 import { LegalLinks } from '../../components/onboarding/LegalLinks';
 import { StepCopy } from '../../components/onboarding/StepCopy';
 import { Icon } from '../../components/shared/Icon';
-import { Toast } from '../../components/shared/Toast';
+import { showToast } from '../../lib/toast';
 import { signIn } from '../../lib/auth-client';
 import { getWebBaseUrl } from '../../lib/env';
 import { clearSessionTokenCache, waitForSessionToken } from '../../services/api';
@@ -22,11 +22,10 @@ import { theme } from '../../styles/theme';
 export default function LoginChoiceScreen() {
   const router = useRouter();
   const [isGuestLoading, setIsGuestLoading] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
 
   const openWebPage = (path: string) => {
     Linking.openURL(`${getWebBaseUrl()}${path}`).catch(() => {
-      setToast('No se pudo abrir el enlace');
+      showToast.error('No se pudo abrir el enlace');
     });
   };
 
@@ -35,23 +34,23 @@ export default function LoginChoiceScreen() {
     try {
       const networkState = await Network.getNetworkStateAsync();
       if (!networkState.isConnected) {
-        setToast('Se necesita conexión a internet para entrar como invitado');
+        showToast.error('Se necesita conexión a internet para entrar como invitado');
         return;
       }
       const result = await signIn.anonymous();
       if (result?.error) {
-        setToast('Error al iniciar sesión como invitado');
+        showToast.error('Error al iniciar sesión como invitado');
         return;
       }
       clearSessionTokenCache();
       const hasToken = await waitForSessionToken();
       if (!hasToken) {
-        setToast('No se pudo verificar la sesión. Inténtalo de nuevo.');
+        showToast.error('No se pudo verificar la sesión. Inténtalo de nuevo.');
         return;
       }
       router.replace('/(tabs)');
     } catch {
-      setToast('Error al iniciar sesión como invitado');
+      showToast.error('Error al iniciar sesión como invitado');
     } finally {
       setIsGuestLoading(false);
     }
@@ -94,7 +93,6 @@ export default function LoginChoiceScreen() {
         />
         <LegalLinks onOpen={openWebPage} />
       </ScrollView>
-      <Toast message={toast} onDismiss={() => setToast(null)} position="bottom" />
     </View>
   );
 }

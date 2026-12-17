@@ -4,7 +4,7 @@ import { Linking } from 'react-native';
 import * as animations from '@/hooks/animations';
 import { StatefulButton } from '@/components/kit/ui/stateful-button';
 import LoginChoice from '@/app/(onboarding)/login-choice';
-import { MerkiKitProvider } from '@/components/shared/MerkiKitProvider';
+import { ToastTestProvider } from '@/components/__tests__/toastTestUtils';
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
@@ -40,7 +40,7 @@ afterEach(() => {
 });
 
 async function openChoice() {
-  const ui = render(<LoginChoice />, { wrapper: MerkiKitProvider });
+  const ui = render(<LoginChoice />, { wrapper: ToastTestProvider });
   await act(async () => {});
   const button = (name: string | RegExp) => ui.getByRole('button', { name });
   const enterGuest = async () => {

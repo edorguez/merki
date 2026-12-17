@@ -1,6 +1,6 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import CartDetail from '@/app/(cart)/[id]';
-import { MerkiKitProvider } from '@/components/shared/MerkiKitProvider';
+import { ToastTestProvider } from '@/components/__tests__/toastTestUtils';
 import { useCartStore } from '@/store/cartStore';
 import { deleteCartProduct, updateCartProductQuantity } from '@/services/cartService';
 
@@ -94,7 +94,7 @@ afterEach(() => {
 });
 
 async function decreaseToOne() {
-  const ui = render(<CartDetail />, { wrapper: MerkiKitProvider });
+  const ui = render(<CartDetail />, { wrapper: ToastTestProvider });
   await act(async () => {});
   fireEvent.press(ui.getByLabelText('Disminuir'));
   expect(useCartStore.getState().carts[0].products[0].quantity).toBe(1);

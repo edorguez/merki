@@ -2,7 +2,7 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import Login from '@/app/(onboarding)/login';
 import Register from '@/app/(onboarding)/register';
 import { FloatingInput } from '@/components/kit/ui/floating-input';
-import { MerkiKitProvider } from '@/components/shared/MerkiKitProvider';
+import { ToastTestProvider } from '@/components/__tests__/toastTestUtils';
 
 const mockLogin = jest.fn();
 const mockRegister = jest.fn();
@@ -41,7 +41,7 @@ afterEach(() => {
 });
 
 async function openForm(Form: typeof Login) {
-  const ui = render(<Form />, { wrapper: MerkiKitProvider });
+  const ui = render(<Form />, { wrapper: ToastTestProvider });
   // Allow the kit to read the native reduced-motion setting.
   await act(async () => {});
   return {
