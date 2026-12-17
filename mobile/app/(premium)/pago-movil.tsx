@@ -13,8 +13,8 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import { Card } from '@/components/kit/ui/card';
 import { useAppTheme } from '../../styles/theme';
-import { createCardStyles } from '../../styles/cards';
 import { createInputStyles } from '../../styles/inputs';
 import { Input } from '../../components/shared/Input';
 import { Button } from '../../components/Button';
@@ -77,7 +77,6 @@ export default function PagoMovilScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { rate: bcvRate } = useBCV();
-  const cardStyles = useMemo(() => createCardStyles(theme), [theme]);
 
   const { billing, usdPrice, periodLabel } = useLocalSearchParams<{
     billing: string;
@@ -245,12 +244,7 @@ export default function PagoMovilScreen() {
         gap: theme.spacing.md,
         paddingBottom: 180,
       },
-      summaryCard: {
-        backgroundColor: theme.colors.surfaceContainerLowest,
-        borderRadius: theme.borderRadius.md,
-        borderWidth: 1,
-        borderColor: theme.colors.stoneSurface,
-        padding: theme.spacing.md,
+      summaryRow: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -281,12 +275,6 @@ export default function PagoMovilScreen() {
         fontSize: theme.typography.fontSize.xs,
         fontWeight: theme.typography.fontWeight.semibold,
         color: theme.colors.meadowGreen,
-      },
-      card: {
-        ...cardStyles.base,
-        borderRadius: 24,
-        padding: theme.spacing.xl,
-        gap: theme.spacing.md,
       },
       sectionLabel: {
         fontSize: theme.typography.fontSize.xs,
@@ -358,16 +346,10 @@ export default function PagoMovilScreen() {
         justifyContent: 'space-between',
       },
       inputError: inputStyles.error,
-      noteContainer: {
+      noteRow: {
         flexDirection: 'row',
         alignItems: 'flex-start',
         gap: theme.spacing.sm,
-        backgroundColor: theme.colors.surfaceContainerLowest,
-        borderRadius: 24,
-        borderCurve: 'continuous',
-        borderWidth: 1,
-        borderColor: theme.colors.stoneSurface,
-        padding: theme.spacing.md,
       },
       noteText: {
         flex: 1,
@@ -391,7 +373,7 @@ export default function PagoMovilScreen() {
         padding: theme.spacing.lg,
       },
     });
-  }, [theme, cardStyles]);
+  }, [theme]);
 
   return (
     <View style={styles.container}>
@@ -402,18 +384,20 @@ export default function PagoMovilScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scrollContent}
       >
-        <View style={styles.summaryCard}>
-          <View style={styles.summaryLeft}>
-            <Text style={styles.summaryPlan}>{periodLabel}</Text>
-            <Text style={styles.summaryRate}>Tasa BCV: {formatAmount(rateUsd)} Bs/USD</Text>
+        <Card padding={theme.spacing.md} gap={0}>
+          <View style={styles.summaryRow}>
+            <View style={styles.summaryLeft}>
+              <Text style={styles.summaryPlan}>{periodLabel}</Text>
+              <Text style={styles.summaryRate}>Tasa BCV: {formatAmount(rateUsd)} Bs/USD</Text>
+            </View>
+            <View style={styles.summaryRight}>
+              <Text style={styles.summaryUsd}>{formatUsd(usdValue)}</Text>
+              <Text style={styles.summaryBs}>{formatAmount(bsValue)} Bs</Text>
+            </View>
           </View>
-          <View style={styles.summaryRight}>
-            <Text style={styles.summaryUsd}>{formatUsd(usdValue)}</Text>
-            <Text style={styles.summaryBs}>{formatAmount(bsValue)} Bs</Text>
-          </View>
-        </View>
+        </Card>
 
-        <View style={styles.card}>
+        <Card padding={theme.spacing.md} gap={theme.spacing.sm}>
           <Text style={styles.sectionLabel}>Datos del pago</Text>
 
           <View style={styles.infoHeader}>
@@ -458,9 +442,9 @@ export default function PagoMovilScreen() {
               contacta soporte.
             </Text>
           )}
-        </View>
+        </Card>
 
-        <View style={styles.card}>
+        <Card padding={theme.spacing.md} gap={theme.spacing.md}>
           <Text style={styles.sectionLabel}>Completa tus datos</Text>
 
           <View style={styles.inputGroup}>
@@ -548,15 +532,17 @@ export default function PagoMovilScreen() {
             maxLength={50}
             error={!!fieldErrors.reference}
           />
-        </View>
+        </Card>
 
-        <View style={styles.noteContainer}>
-          <MaterialIcons name="info-outline" size={18} color={theme.colors.ash} />
-          <Text style={styles.noteText}>
-            Recuerda realizar el pago con el <Text style={styles.noteTextBold}>MONTO EXACTO</Text>{' '}
-            indicado y enviar el número de referencia
-          </Text>
-        </View>
+        <Card padding={theme.spacing.md} gap={0}>
+          <View style={styles.noteRow}>
+            <MaterialIcons name="info-outline" size={18} color={theme.colors.ash} />
+            <Text style={styles.noteText}>
+              Recuerda realizar el pago con el <Text style={styles.noteTextBold}>MONTO EXACTO</Text>{' '}
+              indicado y enviar el número de referencia
+            </Text>
+          </View>
+        </Card>
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom }]}>

@@ -40,6 +40,10 @@ export default function HomeTab() {
     }, [])
   );
 
+  const handleNextTip = useCallback(() => {
+    setCurrentTipIndex(prev => (prev + 1) % savingsTips.length);
+  }, []);
+
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
@@ -85,9 +89,13 @@ export default function HomeTab() {
           <LatestCartsSection ref={cartsRef} userId={user?.id} />
         </FadeIn>
 
-        <FadeIn delay={270} key={currentTipIndex}>
+        <FadeIn delay={270}>
           <View style={styles.section}>
-            <TipCard title="Tip de Ahorro" text={savingsTips[currentTipIndex]} />
+            <TipCard
+              title="Tip de Ahorro"
+              text={savingsTips[currentTipIndex]}
+              onPress={handleNextTip}
+            />
           </View>
         </FadeIn>
       </ScrollView>

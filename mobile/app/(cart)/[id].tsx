@@ -8,6 +8,7 @@ import { BudgetSummary } from '../../components/cart/BudgetSummary';
 import { SupermarketHeader } from '../../components/cart/SupermarketHeader';
 import { TopAppBar } from '../../components/shared/TopAppBar';
 import { CartActionSheet } from '../../components/cart/CartActionSheet';
+import { CompleteCartSheet } from '../../components/cart/CompleteCartSheet';
 import { ProductFormSheet } from '../../components/cart/ProductFormSheet';
 import { Icon } from '../../components/shared/Icon';
 import { FadeIn } from '../../components/shared/FadeIn';
@@ -542,35 +543,34 @@ export default function CartDetailScreen() {
         ]}
       />
 
-      <CartActionSheet
+      <CompleteCartSheet
         open={showCompleteCartSheet}
-        title="¿Completar carrito?"
         onClose={() => setShowCompleteCartSheet(false)}
-        actions={[
-          {
-            label: 'Sí, completar carrito',
-            icon: <Icon name="check-circle" size={22} color={theme.colors.success} />,
-            onPress: () => {
-              void (async () => {
-                if (!cart || !user?.id || !canCheckout()) return;
-                setIsSubmitting(true);
-                try {
-                  await flushPendingQuantityUpdates();
-                  const liveCartId = useCartStore.getState().resolveCartId(cart.id);
-                  await checkoutCart(liveCartId, user.id);
-                  completeCart(liveCartId);
-                  setShowCompleteCartSheet(false);
-                  await showInterstitialAd();
-                  router.push('/(cart)/checkout-success');
-                } catch (err) {
-                  setToast(err instanceof Error ? err.message : 'Error al completar carrito');
-                } finally {
-                  setIsSubmitting(false);
-                }
-              })();
-            },
-          },
-        ]}
+        supermarket={cart?.supermarket ?? ''}
+        productCount={cart?.products.length ?? 0}
+        totalBs={cart?.totalBs ?? 0}
+        totalUsd={cart?.totalUsd ?? 0}
+        isSubmitting={isSubmitting}
+        onConfirm={async () => {
+          if (!cart || !user?.id || !canCheckout()) {
+            throw new Error('Checkout blocked');
+          }
+          setIsSubmitting(true);
+          try {
+            await flushPendingQuantityUpdates();
+            const liveCartId = useCartStore.getState().resolveCartId(cart.id);
+            await checkoutCart(liveCartId, user.id);
+            completeCart(liveCartId);
+            setShowCompleteCartSheet(false);
+            await showInterstitialAd();
+            router.push('/(cart)/checkout-success');
+          } catch (err) {
+            setToast(err instanceof Error ? err.message : 'Error al completar carrito');
+            throw err;
+          } finally {
+            setIsSubmitting(false);
+          }
+        }}
       />
 
       <Toast message={toast} onDismiss={() => setToast(null)} />

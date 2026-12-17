@@ -1,4 +1,5 @@
-import { StyleSheet, View, Text } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Card, CardDescription, CardTitle } from '@/components/kit/ui/card';
 import { Icon } from '@/components/shared/Icon';
 import { theme } from '@/styles/theme';
 
@@ -9,39 +10,26 @@ interface HeroSectionProps {
 
 export function HeroSection({ title, subtitle }: HeroSectionProps) {
   return (
-    <View style={styles.container}>
-      <View style={styles.textContainer}>
-        <Text accessibilityRole="header" style={styles.title}>
-          {title}
-        </Text>
-        <Text style={styles.subtitle}>{subtitle}</Text>
+    <Card padding={theme.spacing.md} gap={0}>
+      <View style={styles.row}>
+        <View style={styles.textContainer}>
+          <CardTitle>{title}</CardTitle>
+          <CardDescription>{subtitle}</CardDescription>
+        </View>
+        <Icon name="receipt" size={theme.iconSize.xxl} color={theme.colors.primaryPressed} />
       </View>
-      <Icon name="receipt" size={theme.iconSize.xxl} color={theme.colors.primaryPressed} />
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    borderRadius: theme.borderRadius.md,
-    backgroundColor: theme.colors.parchmentCard,
-    padding: theme.spacing.md,
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.spacing.sm,
   },
   textContainer: {
     flex: 1,
-    gap: theme.spacing.xs,
-  },
-  title: {
-    fontSize: theme.typography.fontSize.lg,
-    fontWeight: theme.typography.fontWeight.semibold,
-    color: theme.colors.charcoalPrimary,
-    letterSpacing: theme.typography.letterSpacing.lg,
-  },
-  subtitle: {
-    fontSize: theme.typography.fontSize.sm,
-    color: theme.colors.graphite,
+    gap: theme.spacing.xxs,
   },
 });

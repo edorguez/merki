@@ -29,6 +29,13 @@ jest.mock('@/components/cart/CartActionsNav', () => {
 jest.mock('@/components/cart/ProductForm', () => ({ ProductForm: () => null }));
 jest.mock('@/components/shared/TopAppBar', () => ({ TopAppBar: () => null }));
 jest.mock('@/components/shared/BottomSheetModal', () => ({ BottomSheetModal: () => null }));
+jest.mock('@/components/cart/CompleteCartSheet', () => {
+  const { Text } = jest.requireActual('react-native');
+  return {
+    CompleteCartSheet: ({ open }: { open: boolean }) =>
+      open ? <Text>Desliza para completar</Text> : null,
+  };
+});
 jest.mock('@/components/cart/CartActionSheet', () => {
   const { Text } = jest.requireActual('react-native');
   return {
@@ -124,13 +131,13 @@ it('blocks duplicate removal and checkout until deletion finishes', async () => 
   expect(deleteCartProduct).toHaveBeenCalledTimes(1);
   fireEvent.press(ui.getByText('Completar carrito'));
   expect(ui.getByText('Espera a que termine la eliminación de productos')).toBeTruthy();
-  expect(ui.queryByText('Sí, completar carrito')).toBeNull();
+  expect(ui.queryByText('Desliza para completar')).toBeNull();
   await act(async () => {
     finish();
     await pending;
   });
   fireEvent.press(ui.getByText('Completar carrito'));
-  expect(ui.getByText('Sí, completar carrito')).toBeTruthy();
+  expect(ui.getByText('Desliza para completar')).toBeTruthy();
 });
 
 it('keeps the last positive quantity after failure and allows retry without writing zero', async () => {

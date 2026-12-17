@@ -1,9 +1,8 @@
 import { StyleSheet, Text } from 'react-native';
 import { Button } from '@/components/Button';
-import { Card } from '@/components/kit/ui/card';
+import { Card, CardTitle } from '@/components/kit/ui/card';
 import { Icon } from '@/components/shared/Icon';
 import { Skeleton } from '@/components/shared/Skeleton';
-import { createCardStyles } from '@/styles/cards';
 import { theme } from '@/styles/theme';
 
 interface EmptyCartsStateProps {
@@ -28,13 +27,13 @@ export function EmptyCartsState({
       ? 'No hay carritos guardados en este dispositivo'
       : 'Aún no tienes carritos';
   return (
-    <Card style={styles.card} gap={theme.spacing.sm}>
+    <Card padding={theme.spacing.md} gap={theme.spacing.sm}>
       <Icon
         name={failed ? 'warning' : 'shopping-cart'}
         size={theme.iconSize.xl}
         color={failed ? theme.colors.secondaryText : theme.colors.primaryPressed}
       />
-      <Text style={styles.title}>{title}</Text>
+      <CardTitle>{title}</CardTitle>
       {failed ? (
         <Button title="Reintentar" onPress={onRetry} variant="outline" />
       ) : onGoHome ? (
@@ -45,12 +44,7 @@ export function EmptyCartsState({
     </Card>
   );
 }
+
 const styles = StyleSheet.create({
-  card: createCardStyles(theme).base,
-  title: {
-    fontSize: theme.typography.fontSize.md,
-    fontWeight: theme.typography.fontWeight.semibold,
-    color: theme.colors.pepper,
-  },
-  hint: { fontSize: theme.typography.fontSize.sm, color: theme.colors.graphite },
+  hint: { fontSize: theme.typography.fontSize.sm, lineHeight: 20, color: theme.colors.graphite },
 });

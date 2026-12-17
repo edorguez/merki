@@ -1,13 +1,14 @@
-import { View, Text, type ViewStyle, type TextStyle } from 'react-native';
-import { StyleSheet } from '../../styles/createStyleSheet';
-import { useAppTheme } from '../../styles/theme';
-import { createCardStyles } from '../../styles/cards';
-import { useCountUp } from '../../hooks/animations';
-import { ProgressBar } from '../shared/ProgressBar';
-import { MaterialIcons } from '@expo/vector-icons';
-import { useBCV } from '../../store/bcvStore';
-import { formatBs, formatUsd } from '../../utils/currency';
-import { roundCurrency } from '../../utils/priceUtils';
+import { StyleSheet, Text, View } from 'react-native';
+import { Card } from '@/components/kit/ui/card';
+import { Progress } from '@/components/kit/ui/progress';
+import { AnimatedAmount } from '@/components/shared/AnimatedAmount';
+import { Icon } from '@/components/shared/Icon';
+import { useBCV } from '@/store/bcvStore';
+import { theme } from '@/styles/theme';
+import { formatBs, formatUsd } from '@/utils/currency';
+import { fromCents, roundCurrency, toCents } from '@/utils/priceUtils';
+
+const { colors, spacing, typography, borderRadius, iconSize } = theme;
 
 interface BudgetSummaryProps {
   totalBs: number;
@@ -17,90 +18,6 @@ interface BudgetSummaryProps {
   budgetUsd: number;
 }
 
-const stylesheet = StyleSheet.create(theme => {
-  const cardStyles = createCardStyles(theme);
-  return {
-    container: {
-      ...cardStyles.base,
-      padding: theme.spacing.sm,
-      marginBottom: theme.spacing.sm,
-    },
-    limitRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginBottom: theme.spacing.xxs,
-    },
-    limitRowColumn: {
-      flexDirection: 'column',
-      gap: 2,
-      marginBottom: theme.spacing.xxs,
-      alignItems: 'flex-start',
-    },
-    limitLabel: {
-      fontSize: theme.typography.fontSize.xxs,
-      fontWeight: theme.typography.fontWeight.semibold,
-      textTransform: 'uppercase',
-      letterSpacing: 1,
-      color: theme.colors.onSurfaceVariant,
-    },
-    limitUsd: {
-      fontSize: theme.typography.fontSize.xxs,
-      fontWeight: theme.typography.fontWeight.semibold,
-      color: theme.colors.onSurfaceVariant,
-    },
-    totalRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'flex-end',
-      marginBottom: theme.spacing.xs,
-    },
-    totalLeft: {
-      flex: 1,
-    },
-    totalLabel: {
-      fontSize: theme.typography.fontSize.xxs,
-      fontWeight: theme.typography.fontWeight.bold,
-      textTransform: 'uppercase',
-      letterSpacing: 1,
-      color: theme.colors.onSurface,
-      marginTop: theme.spacing.xxs,
-    },
-    totalAmountRow: {
-      flexDirection: 'column',
-      gap: 2,
-    },
-    totalBs: {
-      fontSize: 24,
-      fontWeight: theme.typography.fontWeight.semibold,
-      color: theme.colors.onSurface,
-    },
-    totalUsd: {
-      fontSize: theme.typography.fontSize.xs,
-      fontWeight: theme.typography.fontWeight.semibold,
-      color: theme.colors.onSurface,
-    },
-    progressBarContainer: {
-      marginBottom: theme.spacing.xxs,
-    },
-    warningContainer: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: theme.spacing.xs,
-      padding: theme.spacing.xs,
-      backgroundColor: theme.colors.coralRed + '08',
-      borderRadius: theme.borderRadius.md,
-      borderWidth: 1,
-      borderColor: theme.colors.coralRed + '20',
-    },
-    warningText: {
-      fontSize: 11,
-      fontWeight: theme.typography.fontWeight.semibold,
-      color: theme.colors.error,
-    },
-  };
-});
-
 export function BudgetSummary({
   totalBs,
   totalUsd,
@@ -108,66 +25,169 @@ export function BudgetSummary({
   budgetBs,
   budgetUsd,
 }: BudgetSummaryProps) {
-  const theme = useAppTheme();
-  const styles = stylesheet(theme);
   const { rate: bcvRate } = useBCV();
 
-  const budgetAvailable = hasBudget && budgetBs > 0;
-  const isOverBudget = budgetAvailable ? totalBs > budgetBs : false;
-  const overBudgetAmount = budgetAvailable ? Math.max(0, totalBs - budgetBs) : 0;
-  const progressPercentage = budgetAvailable ? Math.min(100, (totalBs / budgetBs) * 100) : 0;
+  const budgetCents = toCents(budgetBs);
+  const totalCents = toCents(totalBs);
+  const budgetAvailable = hasBudget && budgetCents > 0;
+  const isOverBudget = budgetAvailable && totalCents > budgetCents;
+  const overBudgetAmount = budgetAvailable ? fromCents(Math.max(0, totalCents - budgetCents)) : 0;
+  const remainingBs = budgetAvailable ? fromCents(Math.max(0, budgetCents - totalCents)) : 0;
+  const progressPercentage = budgetAvailable ? Math.min(100, (totalCents / budgetCents) * 100) : 0;
   const bsPerUsd =
     budgetAvailable && budgetUsd > 0 ? budgetBs / budgetUsd : (bcvRate?.usdRate ?? 0);
   const overBudgetUsd = bsPerUsd > 0 ? roundCurrency(overBudgetAmount / bsPerUsd) : 0;
-  const limitLabelText = `LÍMITE: ${formatBs(budgetBs)}`;
-  const isLongBudget = limitLabelText.length > 22;
-
-  const totalBsText = useCountUp({ value: totalBs, prefix: 'Bs. ' });
-  const totalUsdText = useCountUp({ value: totalUsd, prefix: '($ ', suffix: ')' });
+  const remainingUsd = bsPerUsd > 0 ? roundCurrency(remainingBs / bsPerUsd) : 0;
 
   return (
-    <View style={styles.container as ViewStyle}>
+    <Card padding={spacing.sm} gap={spacing.xs} style={styles.container}>
       {budgetAvailable ? (
-        <View
-          style={[
-            styles.limitRow as ViewStyle,
-            isLongBudget && (styles.limitRowColumn as ViewStyle),
-          ]}
-        >
-          <Text style={styles.limitLabel as TextStyle}>{limitLabelText}</Text>
-          <Text style={styles.limitUsd as TextStyle}>({formatUsd(budgetUsd)})</Text>
+        <View style={styles.row}>
+          <Text style={styles.limitLabel} numberOfLines={1}>
+            {`LÍMITE: ${formatBs(budgetBs)}`}
+          </Text>
+          <Text style={styles.limitUsd}>{`(${formatUsd(budgetUsd)})`}</Text>
         </View>
       ) : null}
 
-      <View style={styles.totalRow as ViewStyle}>
-        <View style={styles.totalLeft as ViewStyle}>
-          <Text style={styles.totalLabel as TextStyle}>TOTAL ACUMULADO</Text>
-          <View style={styles.totalAmountRow as ViewStyle}>
-            <Text style={styles.totalBs as TextStyle}>{totalBsText}</Text>
-            <Text style={styles.totalUsd as TextStyle}>{totalUsdText}</Text>
-          </View>
+      <View style={styles.totalBlock}>
+        <Text style={styles.totalLabel}>TOTAL ACUMULADO</Text>
+        <View style={styles.totalAmountRow}>
+          <AnimatedAmount style={styles.totalBs}>{formatBs(totalBs)}</AnimatedAmount>
+          <AnimatedAmount style={styles.totalUsd}>{`(${formatUsd(totalUsd)})`}</AnimatedAmount>
         </View>
       </View>
 
       {budgetAvailable ? (
-        <View style={styles.progressBarContainer as ViewStyle}>
-          <ProgressBar
-            progress={progressPercentage}
-            color={isOverBudget ? theme.colors.error : theme.colors.midnight}
-            backgroundColor={theme.colors.surfaceContainer}
-            height={8}
+        <View style={styles.budgetFooter}>
+          <Progress
+            value={progressPercentage}
+            size="md"
+            celebrate={false}
+            color={isOverBudget ? colors.error : colors.primary}
+            trackColor={isOverBudget ? colors.errorContainer : colors.surfaceContainerHigh}
           />
+          {isOverBudget ? (
+            <View style={styles.warningContainer}>
+              <View style={styles.warningLeft}>
+                <Icon name="warning" size={iconSize.sm} color={colors.error} />
+                <Text style={styles.warningText} numberOfLines={1}>
+                  {`Excedido por ${formatBs(overBudgetAmount)}`}
+                </Text>
+              </View>
+              <Text style={[styles.warningText, styles.usdRight]}>
+                {`(${formatUsd(overBudgetUsd)})`}
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.row}>
+              <Text style={styles.remainingLabel} numberOfLines={1}>
+                {`Disponible: ${formatBs(remainingBs)}`}
+              </Text>
+              <Text style={styles.remainingUsd}>{`(${formatUsd(remainingUsd)})`}</Text>
+            </View>
+          )}
         </View>
       ) : null}
-
-      {isOverBudget ? (
-        <View style={styles.warningContainer as ViewStyle}>
-          <MaterialIcons name="warning" size={theme.iconSize.sm} color={theme.colors.error} />
-          <Text style={styles.warningText as TextStyle}>
-            Excedido por {formatBs(overBudgetAmount)} / {formatUsd(overBudgetUsd)}
-          </Text>
-        </View>
-      ) : null}
-    </View>
+    </Card>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    marginBottom: spacing.sm,
+  },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  limitLabel: {
+    fontSize: typography.fontSize.xxs,
+    fontWeight: typography.fontWeight.semibold,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    color: colors.onSurfaceVariant,
+    flexShrink: 1,
+  },
+  limitUsd: {
+    fontVariant: ['tabular-nums'],
+    fontSize: typography.fontSize.xxs,
+    fontWeight: typography.fontWeight.semibold,
+    color: colors.onSurfaceVariant,
+    flexShrink: 0,
+  },
+  totalBlock: {
+    gap: 2,
+  },
+  totalLabel: {
+    fontSize: typography.fontSize.xxs,
+    fontWeight: typography.fontWeight.bold,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    color: colors.onSurface,
+  },
+  totalAmountRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    gap: spacing.xs,
+  },
+  totalBs: {
+    fontVariant: ['tabular-nums'],
+    fontSize: 22,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.onSurface,
+  },
+  totalUsd: {
+    fontVariant: ['tabular-nums'],
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.semibold,
+    color: colors.onSurfaceVariant,
+  },
+  budgetFooter: {
+    gap: 6,
+  },
+  remainingLabel: {
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.medium,
+    color: colors.graphite,
+    flexShrink: 1,
+  },
+  remainingUsd: {
+    fontVariant: ['tabular-nums'],
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.medium,
+    color: colors.graphite,
+    flexShrink: 0,
+  },
+  warningContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingVertical: 6,
+    paddingHorizontal: spacing.xs,
+    backgroundColor: colors.coralRed + '08',
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: colors.coralRed + '20',
+  },
+  warningLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xxs,
+    flexShrink: 1,
+  },
+  warningText: {
+    fontSize: 11,
+    fontWeight: typography.fontWeight.semibold,
+    color: colors.error,
+    flexShrink: 1,
+  },
+  usdRight: {
+    fontVariant: ['tabular-nums'],
+    flexShrink: 0,
+  },
+});

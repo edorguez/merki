@@ -376,7 +376,7 @@ export interface ListGroupProps {
  * between rows that start past the icon so they line up with the text.
  */
 export function ListGroup({ header, footer, background, children, style }: ListGroupProps) {
-  const { colors, radius, font } = useKit();
+  const { colors, font } = useKit();
   const ff = font.family ? { fontFamily: font.family } : null;
   return (
     <View style={[styles.group, style]}>
@@ -394,7 +394,9 @@ export function ListGroup({ header, footer, background, children, style }: ListG
           {
             backgroundColor: background ?? colors.card,
             borderColor: colors.border,
-            borderRadius: radius.lg,
+            borderRadius: 16,
+            borderCurve: 'continuous',
+            boxShadow: '0px 0px 10px rgba(0,0,0,0.08)',
           },
         ]}
       >
@@ -714,7 +716,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
     paddingHorizontal: 16,
   },
-  card: { overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
+  card: { overflow: 'hidden', borderWidth: 1 },
   footer: { fontSize: 12.5, lineHeight: 17, paddingHorizontal: 16 },
   sectionHeader: {
     fontSize: 13,

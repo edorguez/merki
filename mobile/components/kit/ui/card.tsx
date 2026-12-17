@@ -64,8 +64,8 @@ const CardContext = createContext({ padding: 18 });
 export function Card({
   children,
   variant = 'default',
-  padding = 18,
-  gap = 14,
+  padding = 16,
+  gap = 12,
   fillHeight = false,
   onPress,
   onLongPress,
@@ -77,11 +77,11 @@ export function Card({
   style,
   className,
 }: CardProps) {
-  const { colors, radius, dark } = useKit();
+  const { colors, dark } = useKit();
   const tint = accent ?? colors.accent;
   const interactive = !!(onPress || onLongPress || pressable);
   const grow = fillHeight ? styles.grow : undefined;
-  const corner = radius.scale(18);
+  const corner = 16;
   const gid = 'card' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const reduce = useReduceMotion();
 
@@ -94,9 +94,10 @@ export function Card({
   const surfaces: Record<CardVariant, ViewStyle> = {
     default: {
       backgroundColor: colors.card,
-      borderWidth: StyleSheet.hairlineWidth * 2,
+      borderWidth: 1,
       borderColor: colors.border,
-      ...shadow(dark ? 0 : 0.04, 2, 6),
+      borderCurve: 'continuous',
+      ...shadow(dark ? 0 : 0.08, 0, 10),
     },
     outline: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.border },
     elevated: {
@@ -383,7 +384,7 @@ const styles = StyleSheet.create({
   ring: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderWidth: 1.5 },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   headerText: { flex: 1, gap: 4 },
-  title: { fontSize: 17, lineHeight: 22, fontWeight: '400', letterSpacing: -0.2 },
+  title: { fontSize: 16, lineHeight: 22, fontWeight: '600', letterSpacing: -0.2 },
   description: { fontSize: 14, lineHeight: 20 },
   footer: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 },
   media: { width: '100%', height: '100%' },

@@ -4,7 +4,6 @@ import { Badge } from '@/components/kit/ui/badge';
 import { Card } from '@/components/kit/ui/card';
 import { Progress } from '@/components/kit/ui/progress';
 import { Icon } from '@/components/shared/Icon';
-import { createCardStyles } from '@/styles/cards';
 import { theme } from '@/styles/theme';
 import type { ApiCartResponse } from '@/types';
 import { formatAmount, formatUsd } from '@/utils/currency';
@@ -166,12 +165,13 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   title: {
-    fontSize: typography.fontSize.md,
-    fontWeight: typography.fontWeight.bold,
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: typography.fontWeight.semibold,
     color: colors.pepper,
-    letterSpacing: typography.letterSpacing.lg,
+    letterSpacing: -0.2,
   },
-  history: { ...createCardStyles(theme).base, width: '100%', borderRadius: borderRadius.xl },
+  history: { width: '100%' },
   details: { flex: 1, minWidth: 0 },
   totals: {
     ...row,
@@ -198,13 +198,7 @@ const styles = StyleSheet.create({
     color: colors.pepper,
   },
   warning: { color: colors.secondaryText },
-  recent: {
-    width: '100%',
-    backgroundColor: colors.white,
-    borderColor: colors.surfaceContainerHigh,
-    borderWidth: 1,
-    borderRadius: borderRadius.xl,
-  },
+  recent: { width: '100%' },
   active: { backgroundColor: colors.primaryContainer, borderColor: colors.primary + '33' },
   store: row,
   storeIcon: {
@@ -213,7 +207,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.parchmentCard,
   },
   activeIcon: { backgroundColor: colors.white },
-  recentTitle: { flex: 1, minWidth: 0, fontSize: typography.fontSize.lg },
+  recentTitle: { flex: 1, minWidth: 0 },
   action: {
     ...row,
     justifyContent: 'space-between',

@@ -26,7 +26,7 @@ export function PremiumCard({ onUpgradePress, loading }: PremiumCardProps) {
     <Card
       padding={spacing.md}
       gap={spacing.sm}
-      style={{ backgroundColor: colors.primaryContainer }}
+      style={{ backgroundColor: colors.primaryContainer, borderColor: colors.primary + '33' }}
     >
       <Badge color={colors.onPrimaryContainer}>Premium</Badge>
       <CardTitle>¿Cansado de ver publicidad?</CardTitle>
@@ -39,7 +39,9 @@ export function PremiumCard({ onUpgradePress, loading }: PremiumCardProps) {
           style={{ flexDirection: 'row', gap: spacing.xs, alignItems: 'center' }}
         >
           <Icon name={feature.icon} size={18} color={colors.onPrimaryContainer} />
-          <Text style={{ color: colors.onPrimaryContainer, flex: 1 }}>{feature.label}</Text>
+          <Text style={{ color: colors.onPrimaryContainer, fontSize: 14, lineHeight: 20, flex: 1 }}>
+            {feature.label}
+          </Text>
         </View>
       ))}
       <Button title="Hazte Premium" onPress={onUpgradePress} isLoading={loading} fullWidth />
