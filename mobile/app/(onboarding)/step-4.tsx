@@ -1,17 +1,14 @@
-import { useFloat } from '../../hooks/animations';
 import { OnboardingStep } from '../../components/onboarding/OnboardingStep';
 import IMAGE from '../../assets/onboarding/merki_checkout.png';
 
 export default function OnboardingStep4() {
-  const float = useFloat({ distance: 10, duration: 3200 });
-
   return (
     <OnboardingStep
       image={IMAGE}
-      title="Cuentas claras y adiós "
-      titleAccent="pena"
-      subtitle="Llega a la caja sabiendo exactamente cuánto vas a pagar. Sin sorpresas, con cuentas claras."
-      imageAnimatedStyle={float}
+      bounds={{ handles: 10, feet: 1836, height: 2286 }}
+      title="Sin sorpresas"
+      titleAccent="en la caja"
+      subtitle="Antes de pagar, revisa tu carrito y comprueba cuánto vas a gastar."
     />
   );
 }

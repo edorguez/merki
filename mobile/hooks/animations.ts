@@ -151,31 +151,13 @@ export function usePulse(opts?: { min?: number; max?: number; duration?: number 
   return animatedStyle;
 }
 
-export function usePressSpring(target = 1.03) {
-  const progress = useSharedValue(0);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: 1 + (target - 1) * progress.get() }],
-  }));
-
-  const onPressIn = () => {
-    progress.set(withSpring(1, { damping: 14, stiffness: 320, mass: 0.8 }));
-  };
-
-  const onPressOut = () => {
-    progress.set(withSpring(0, { damping: 14, stiffness: 320, mass: 0.8 }));
-  };
-
-  return { animatedStyle, onPressIn, onPressOut };
-}
-
-export function useFloat(opts?: { distance?: number; duration?: number }) {
-  const { distance = 6, duration = 2600 } = opts ?? {};
+export function useFloat(opts?: { distance?: number; duration?: number; enabled?: boolean }) {
+  const { distance = 6, duration = 2600, enabled = true } = opts ?? {};
   const reduced = usePrefersReducedMotion();
   const progress = useSharedValue(0);
 
   useEffect(() => {
-    if (reduced) {
+    if (!enabled || reduced) {
       progress.set(0);
       return;
     }
@@ -184,7 +166,7 @@ export function useFloat(opts?: { distance?: number; duration?: number }) {
       withRepeat(withTiming(1, { duration, easing: Easing.inOut(Easing.ease) }), -1, true)
     );
     return () => cancelAnimation(progress);
-  }, [distance, duration, reduced, progress]);
+  }, [enabled, distance, duration, reduced, progress]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: interpolate(progress.get(), [0, 1], [0, -distance]) }],
@@ -261,30 +243,6 @@ export function useCountUp(opts: {
   }, [value, decimals, duration, reduced]);
 
   return `${prefix}${display}${suffix}`;
-}
-
-export function useSway(opts?: { degrees?: number; duration?: number }) {
-  const { degrees = 4, duration = 3600 } = opts ?? {};
-  const reduced = usePrefersReducedMotion();
-  const progress = useSharedValue(0);
-
-  useEffect(() => {
-    if (reduced) {
-      progress.set(0);
-      return;
-    }
-    progress.set(0);
-    progress.set(
-      withRepeat(withTiming(1, { duration, easing: Easing.inOut(Easing.ease) }), -1, true)
-    );
-    return () => cancelAnimation(progress);
-  }, [degrees, duration, reduced, progress]);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${interpolate(progress.get(), [0, 1], [-degrees, degrees])}deg` }],
-  }));
-
-  return animatedStyle;
 }
 
 export function useHeartbeat(opts?: { to?: number; beat?: number; rest?: number }) {

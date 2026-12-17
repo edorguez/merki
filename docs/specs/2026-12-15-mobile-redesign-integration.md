@@ -200,7 +200,7 @@ Included behavior/design:
   `mobile/components/__tests__/CreateCartSection.test.tsx`, and
   `mobile/components/__tests__/historyFixture.ts`.
 
-### 11. Unified ExpoKit Card System, Home/Budget Cards & Slide-to-Confirm Checkout (in progress on `feat/expokit-cards-checkout`)
+### 11. Unified ExpoKit Card System, Home/Budget Cards & Slide-to-Confirm Checkout (merged on `main`)
 
 - Standardized ExpoKit `Card` (`mobile/components/kit/ui/card.tsx`) and
   `ListGroup` (`mobile/components/kit/ui/list-item.tsx`) to one surface across
@@ -232,6 +232,39 @@ Included behavior/design:
   `mobile/components/__tests__/BudgetSummaryAndHistoryCard.test.tsx`, and
   `mobile/components/__tests__/CartProductRemoval.test.tsx`.
 
+### 12. Onboarding Tour & Login Choice Redesign (in progress on `feat/expokit-onboarding`)
+
+- Redesigned `mobile/app/(onboarding)/step-1.tsx`–`step-4.tsx` and
+  `mobile/app/(onboarding)/login-choice.tsx` around modular, light-only ExpoKit
+  components under `mobile/components/onboarding/`:
+  - `OnboardingChrome.tsx`, `StepHeader.tsx` (ExpoKit `Progress`
+    `variant="steps"` + back `KitButton` on steps 2–4), and `NextButton.tsx`
+    (keyed per route).
+  - `OnboardingStep.tsx`, `IllustratedHero.tsx` (normalized mascot silhouette
+    sizing across all 4 PNGs, compact backdrop mode on `login-choice`, responsive
+    `useHeroLayout`), `Sparkle.tsx`, and `StepCopy.tsx` (inline and stacked
+    heading variants).
+  - `AccountActions.tsx` (primary/outline `Button` with compact label & icon
+    hiding on narrow/large-text screens; `StatefulButton` for guest login,
+    falling back to `KitButton` when Reduce Motion is enabled) and
+    `LegalLinks.tsx`.
+- Added `enabled?: boolean` to `useFloat` in `mobile/hooks/animations.ts` so
+  off-screen steps pause floating animations via `useIsFocused()`, and disabled
+  tour transitions (`animation: 'none'`) in `mobile/app/(onboarding)/_layout.tsx`
+  when Reduce Motion is active.
+- Added typography tokens (`bodyLarge`, `headlineSmall`, `headline`) to
+  `mobile/styles/theme.ts`.
+- Removed unused legacy files left over from the redesign:
+  `mobile/components/shared/ProgressBar.tsx` (trimmed `ProgressBar` tests and
+  renamed `ToastAndProgressBar.test.tsx` → `Toast.test.tsx`),
+  `mobile/components/shared/PressableScale.tsx`,
+  `mobile/components/cart/ProductCard.tsx`, `mobile/styles/cards.ts`,
+  `mobile/styles/buttons.ts`, and unused `usePressSpring` / `useSway` hooks in
+  `mobile/hooks/animations.ts`.
+- Regression coverage added in
+  `mobile/components/onboarding/__tests__/OnboardingChrome.test.tsx`,
+  `OnboardingStep.test.tsx`, and `LoginChoice.test.tsx`.
+
 ## Verification
 
 Run before extending:
@@ -244,7 +277,8 @@ npm test -- --runInBand
 ```
 
 Last verified state: type-check passes, lint reports only the pre-existing
-`expo-env.d.ts` prettier warning, **31 test suites / 175 tests pass**.
+`expo-env.d.ts` prettier warning, **34 test suites / 201 tests pass**, and both
+iOS and web (CI Metro) `expo export` builds succeed.
 
 ## Rules and decisions for future sessions
 
@@ -265,7 +299,9 @@ Last verified state: type-check passes, lint reports only the pre-existing
 
 Still on commit `673bca5` on `feat/mobile-expokit`; evaluate and bring selectively:
 
-- **Onboarding/auth screens:** `mobile/app/(onboarding)/*`, onboarding components.
+- **Onboarding/auth screens:** `step-1`–`step-4`, `login-choice`, `login`, and
+  `register` are migrated; evaluate `forgot-password.tsx` and
+  `reset-password.tsx` against `feat/mobile-expokit`.
 - **Home:** `mobile/app/(tabs)/index.tsx` (Create Cart and Latest Carts sections
   are migrated on `feat/expokit-create-cart`; evaluate remaining home header /
   BCV card / layout polish).
@@ -279,7 +315,7 @@ Still on commit `673bca5` on `feat/mobile-expokit`; evaluate and bring selective
   and layout).
 - **Shared components:** branch versions of `Toast`,
   `AmountInput`, `PickerField`, `ManualEntryModal`,
-  `ProductScanResultModal`, `ProgressBar`, `Skeleton`, `TopAppBar`, `MerkiLoader`,
+  `ProductScanResultModal`, `Skeleton`, `TopAppBar`, `MerkiLoader`,
   `WaveText`, etc.; branch shared `Input.tsx` migration to `FloatingInput`.
 - **Theme/dark mode:** `styles/theme.ts` `useAppearance`/dark palette/`kitOptions`,
   `app/_layout.tsx` appearance + `MerkiLoader`, `app.json` automatic appearance,

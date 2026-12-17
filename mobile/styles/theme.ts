@@ -77,8 +77,11 @@ const sharedTypography = {
     xs: 13,
     sm: 14,
     md: 15,
+    bodyLarge: 17,
     lg: 19,
     xl: 23,
+    headlineSmall: 28,
+    headline: 32,
     xxl: 44,
   },
   fontWeight: {
