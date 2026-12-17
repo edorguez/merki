@@ -1,3 +1,4 @@
+import { usePrefersReducedMotion } from '../../hooks/animations';
 import { Stack } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StyleSheet } from 'react-native';
@@ -7,6 +8,8 @@ import { OnboardingChrome } from '../../components/onboarding/OnboardingChrome';
 
 export default function OnboardingLayout() {
   const theme = useAppTheme();
+  const reduced = usePrefersReducedMotion();
+  const tourOptions = reduced ? { animation: 'none' as const } : undefined;
 
   const styles = StyleSheet.create({
     container: {
@@ -26,10 +29,10 @@ export default function OnboardingLayout() {
             contentStyle: { backgroundColor: 'transparent' },
           }}
         >
-          <Stack.Screen name="step-1" />
-          <Stack.Screen name="step-2" />
-          <Stack.Screen name="step-3" />
-          <Stack.Screen name="step-4" />
+          <Stack.Screen name="step-1" options={tourOptions} />
+          <Stack.Screen name="step-2" options={tourOptions} />
+          <Stack.Screen name="step-3" options={tourOptions} />
+          <Stack.Screen name="step-4" options={tourOptions} />
           <Stack.Screen name="login-choice" />
           <Stack.Screen name="login" />
           <Stack.Screen name="register" />

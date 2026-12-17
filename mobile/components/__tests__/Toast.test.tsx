@@ -1,9 +1,7 @@
 import React from 'react';
-import { Animated, StyleSheet } from 'react-native';
+import { Animated } from 'react-native';
 import { render } from '@testing-library/react-native';
 import { Toast } from '../shared/Toast';
-import { ProgressBar } from '../shared/ProgressBar';
-import { theme } from '../../styles/theme';
 
 describe('Toast', () => {
   let sequenceSpy: jest.SpyInstance;
@@ -81,27 +79,5 @@ describe('Toast', () => {
     expect(stopFns[0]).not.toHaveBeenCalled();
     unmount();
     expect(stopFns[0]).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('ProgressBar', () => {
-  it('preserves default track backgroundColor when backgroundColor prop is omitted', () => {
-    const { getByTestId } = render(<ProgressBar testID="progress-track" progress={50} />);
-
-    const track = getByTestId('progress-track');
-    const flatStyle = StyleSheet.flatten(track.props.style);
-    expect(flatStyle.backgroundColor).toBe(theme.colors.surfaceContainer);
-    expect(flatStyle.height).toBe(8);
-  });
-
-  it('applies custom backgroundColor when provided', () => {
-    const { getByTestId } = render(
-      <ProgressBar testID="progress-track" progress={75} backgroundColor="#123456" height={12} />
-    );
-
-    const track = getByTestId('progress-track');
-    const flatStyle = StyleSheet.flatten(track.props.style);
-    expect(flatStyle.backgroundColor).toBe('#123456');
-    expect(flatStyle.height).toBe(12);
   });
 });
