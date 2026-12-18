@@ -1,79 +1,83 @@
-import { View, StyleSheet } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useAppTheme } from '../../styles/theme';
-import { Button } from '../../components/Button';
-import { useScaleIn, useFadeSlideIn, useHeartbeat } from '../../hooks/animations';
-import { MaterialIcons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Clock3 } from 'lucide-react-native';
+import { Button } from '@/components/Button';
+import { Card, CardDescription } from '@/components/kit/ui/card';
+import { ProgressSteps } from '@/components/kit/ui/progress-steps';
+import { BrandLogo } from '@/components/shared/BrandLogo';
+import { theme } from '@/styles/theme';
+
+const STEPS = ['Plan', 'Pago', 'Revisión'];
 
 export default function PaymentPendingScreen() {
   const router = useRouter();
-  const theme = useAppTheme();
-  const insets = useSafeAreaInsets();
-
-  const iconEnter = useScaleIn({ delay: 150 });
-  const heartbeat = useHeartbeat();
-  const titleEnter = useFadeSlideIn({ delay: 300, distance: 12 });
-  const subtitleEnter = useFadeSlideIn({ delay: 420, distance: 12 });
-  const buttonEnter = useFadeSlideIn({ delay: 540, distance: 12 });
-
-  const styles = StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: theme.colors.background,
-      justifyContent: 'center',
-      alignItems: 'center',
-      paddingHorizontal: theme.spacing.lg,
-      paddingBottom: insets.bottom,
-    },
-    iconContainer: {
-      width: 120,
-      height: 120,
-      borderRadius: 60,
-      backgroundColor: theme.colors.sunburstYellow + '25',
-      justifyContent: 'center',
-      alignItems: 'center',
-      marginBottom: theme.spacing.xl,
-    },
-    title: {
-      fontSize: theme.typography.fontSize.xl,
-      fontWeight: theme.typography.fontWeight.bold,
-      color: theme.colors.onSurface,
-      textAlign: 'center',
-      marginBottom: theme.spacing.sm,
-    },
-    subtitle: {
-      fontSize: theme.typography.fontSize.sm,
-      color: theme.colors.onSurfaceVariant,
-      textAlign: 'center',
-      marginBottom: theme.spacing.xxl,
-      lineHeight: 22,
-      paddingHorizontal: theme.spacing.md,
-    },
-  });
 
   return (
     <View style={styles.container}>
-      <Animated.View style={iconEnter}>
-        <Animated.View style={[styles.iconContainer, heartbeat]}>
-          <MaterialIcons name="hourglass-empty" size={64} color={theme.colors.sunburstYellow} />
-        </Animated.View>
-      </Animated.View>
-      <Animated.Text style={[styles.title, titleEnter]}>Pago en revisión</Animated.Text>
-      <Animated.Text style={[styles.subtitle, subtitleEnter]}>
-        Tienes un pago pendiente de confirmación. Nuestro equipo revisará tu pago y activará tu
-        membresía. Mientras tanto, puedes seguir disfrutando de la app.
-      </Animated.Text>
-      <Animated.View style={buttonEnter}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <BrandLogo style={styles.logo} />
+        <View style={styles.message}>
+          <View style={styles.clock}>
+            <Clock3 size={theme.iconSize.xxxl} color={theme.colors.secondaryText} />
+          </View>
+          <Text accessibilityRole="header" style={styles.title}>
+            Pago en revisión
+          </Text>
+          <Text style={styles.description}>
+            Recibimos tu comprobante. Nuestro equipo verificará los datos del pago.
+          </Text>
+          <Card gap={theme.spacing.md}>
+            <ProgressSteps current={2} steps={STEPS} />
+            <View style={styles.divider} />
+            <CardDescription style={styles.note}>
+              Puedes seguir usando Merki mientras revisamos tu pago.
+            </CardDescription>
+          </Card>
+        </View>
+      </ScrollView>
+      <View style={styles.footer}>
         <Button
-          title="Ir al Inicio"
+          title="Ir al inicio"
           onPress={() => router.replace('/(tabs)')}
           size="lg"
           fullWidth
-          style={{ maxWidth: 300, alignSelf: 'center' }}
         />
-      </Animated.View>
+      </View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.colors.background },
+  content: { flexGrow: 1, paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.lg },
+  logo: { height: theme.sizes.iconButton, width: '100%' },
+  message: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingVertical: theme.spacing.xl,
+    gap: theme.spacing.md,
+  },
+  clock: {
+    alignSelf: 'center',
+    padding: theme.spacing.lg,
+    borderRadius: theme.borderRadius.full,
+    backgroundColor: theme.colors.secondaryContainer,
+  },
+  title: {
+    fontSize: theme.typography.fontSize.headlineSmall,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.pepper,
+    textAlign: 'center',
+  },
+  description: {
+    fontSize: theme.typography.fontSize.md,
+    color: theme.colors.onSurface,
+    textAlign: 'center',
+    paddingHorizontal: theme.spacing.md,
+    marginBottom: theme.spacing.md,
+    lineHeight: theme.spacing.lg,
+  },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: theme.colors.outlineVariant },
+  note: { textAlign: 'center', color: theme.colors.onSurface },
+  footer: { paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.sm },
+});

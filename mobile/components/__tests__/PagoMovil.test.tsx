@@ -1,0 +1,157 @@
+import React from 'react';
+import { View } from 'react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import PagoMovil from '@/app/(premium)/pago-movil';
+import { MerkiKitProvider } from '@/components/shared/MerkiKitProvider';
+import { showToast } from '@/lib/toast';
+
+const mockReplace = jest.fn();
+const mockCreate = jest.fn();
+let mockRate: number | null;
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ replace: mockReplace }),
+  useLocalSearchParams: () => ({
+    billing: 'quarterly',
+    usdPrice: '3.99',
+    periodLabel: 'Cada 3 meses',
+  }),
+}));
+jest.mock('@/store/authStore', () => ({ useAuth: () => ({ user: { id: 'user' } }) }));
+jest.mock('@/store/bcvStore', () => ({
+  useBCV: () => ({ rate: mockRate ? { usdRate: mockRate } : null }),
+}));
+jest.mock('@/services/paymentService', () => ({
+  createPayment: (...args: unknown[]) => mockCreate(...args),
+}));
+jest.mock('@/lib/toast', () => ({ showToast: { error: jest.fn(), fromError: jest.fn() } }));
+jest.mock('@/lib/env', () => ({
+  PAGO_MOVIL_INFO: { phone: '04120000000', identification: 'V00000000', bankName: 'Destino' },
+}));
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  jest.setSystemTime(new Date(2026, 11, 17, 12));
+  jest.clearAllMocks();
+  mockRate = 160;
+});
+afterEach(() => {
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+});
+
+function press(label: string) {
+  fireEvent.press(screen.getByLabelText(label));
+}
+async function submit() {
+  await act(async () => press('Enviar comprobante'));
+}
+async function fill(amount = '63840') {
+  render(<PagoMovil />, { wrapper: MerkiKitProvider });
+  // RN's Jest view does not invoke the native dropdown measurement callback.
+  for (const node of screen.UNSAFE_getAllByType(View)) {
+    const measure = node.instance?.measureInWindow;
+    if (jest.isMockFunction(measure)) measure.mockImplementation(cb => cb(12, 120, 90, 48));
+  }
+  press('Tipo');
+  fireEvent.press(await screen.findByText('J'));
+  fireEvent.changeText(screen.getByLabelText('Cédula / RIF'), '00-1234');
+  press('Banco de origen');
+  const search = await screen.findByLabelText('Buscar por nombre o código');
+  fireEvent.changeText(search, '0105');
+  expect(screen.queryByText(/Banesco/i)).toBeNull();
+  fireEvent.press(await screen.findByText(/Banco Mercantil/i));
+  press('Fecha de pago');
+  fireEvent.press(await screen.findByLabelText(/16 de diciembre de 2026/));
+  fireEvent.changeText(screen.getByLabelText('Monto pagado (Bs.)'), amount);
+  fireEvent.changeText(screen.getByLabelText('N.º de referencia'), '00-123');
+}
+
+it('submits the selected local day, original bank value, prefix and zeroes at exactly 5%', async () => {
+  await fill('67032');
+  await submit();
+  expect(screen.queryByText('Monto diferente al esperado')).toBeNull();
+  expect(mockCreate).toHaveBeenCalledWith(
+    {
+      numberOfMonths: 3,
+      referenceNumber: '00123',
+      identification: 'J001234',
+      bankName: '0105 - BANCO MERCANTIL',
+      amountBs: 670.32,
+      amountUsd: 3.99,
+      priceBcv: 160,
+      isDiscount: false,
+      paidAt: new Date(2026, 11, 16).toISOString(),
+    },
+    'user'
+  );
+  expect(mockReplace).toHaveBeenCalledWith('/(premium)/payment-pending');
+});
+
+it('validates all required fields after dismissing the calendar without choosing a date', async () => {
+  render(<PagoMovil />, { wrapper: MerkiKitProvider });
+  press('Fecha de pago');
+  fireEvent.press(await screen.findByLabelText('Cerrar'));
+  await submit();
+  for (const error of [
+    'Ingresa tu cédula o RIF',
+    'Selecciona el banco de origen',
+    'Selecciona la fecha de pago',
+    'Ingresa un monto mayor a cero',
+    'Ingresa el número de referencia',
+  ])
+    expect(screen.getByText(error)).toBeTruthy();
+  expect(mockCreate).not.toHaveBeenCalled();
+});
+
+it('searches bank names without case or accent sensitivity', async () => {
+  render(<PagoMovil />, { wrapper: MerkiKitProvider });
+  press('Banco de origen');
+  const search = await screen.findByLabelText('Buscar por nombre o código');
+  fireEvent.changeText(search, 'banesco');
+  expect(screen.getByText(/0134 · Banesco/i)).toBeTruthy();
+  expect(screen.queryByText(/Banco Mercantil/i)).toBeNull();
+
+  fireEvent.changeText(search, 'credito');
+  expect(screen.getByText(/0104 · Banco Venezolano de Crédito/i)).toBeTruthy();
+  expect(screen.getByText(/0191 · Banco Nacional de Crédito/i)).toBeTruthy();
+  expect(screen.queryByText(/Banesco/i)).toBeNull();
+});
+
+it('requires confirmation one cent beyond 5%', async () => {
+  await fill('67033');
+  await submit();
+  expect(screen.getByText('Monto diferente al esperado')).toBeTruthy();
+  expect(mockCreate).not.toHaveBeenCalled();
+  fireEvent.press(screen.getByText('Cancelar'));
+  expect(mockCreate).not.toHaveBeenCalled();
+  await submit();
+  await act(async () => fireEvent.press(screen.getByText('Enviar de todas formas')));
+  expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ amountBs: 670.33 }), 'user');
+});
+
+it('blocks submission when the BCV rate is unavailable', async () => {
+  mockRate = null;
+  await fill();
+  await submit();
+  expect(showToast.error).toHaveBeenCalledWith(expect.stringContaining('Tasa BCV no disponible'));
+  expect(mockCreate).not.toHaveBeenCalled();
+});
+
+it('blocks repeated sends during a request and permits retry after a failure', async () => {
+  let reject!: (reason: Error) => void;
+  mockCreate.mockReturnValueOnce(
+    new Promise((_, fail) => {
+      reject = fail;
+    })
+  );
+  await fill();
+  await submit();
+  await submit();
+  expect(mockCreate).toHaveBeenCalledTimes(1);
+  const failure = new Error('offline');
+  await act(async () => reject(failure));
+  expect(showToast.fromError).toHaveBeenCalledWith(failure, 'Error al procesar el pago');
+  expect(mockReplace).not.toHaveBeenCalled();
+  await submit();
+  expect(mockReplace).toHaveBeenCalledWith('/(premium)/payment-pending');
+});

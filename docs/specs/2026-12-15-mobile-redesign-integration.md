@@ -265,7 +265,7 @@ Included behavior/design:
   `mobile/components/onboarding/__tests__/OnboardingChrome.test.tsx`,
   `OnboardingStep.test.tsx`, and `LoginChoice.test.tsx`.
 
-### 13. Standardized ExpoKit Toast System (in progress on `feat/expokit-toast`)
+### 13. Standardized ExpoKit Toast System (merged on `main`)
 
 - Standardized all app toast notifications onto ExpoKit `Toast`
   (`mobile/components/kit/ui/toast.tsx`) with `variant="rich"` (solid tone-filled
@@ -297,6 +297,43 @@ Included behavior/design:
   `mobile/components/__tests__/Toast.test.tsx` with full coverage of
   `AppToaster`, `showToast`, and `useUnexpectedErrorToast`.
 
+### 14. Scanner and product entry
+
+- `ScannerControls` groups capture and camera switching outside the measured
+  frame. Both controls are disabled during recognition. Keep the preview,
+  middle row and frame measurements together. Android fits the photo and iOS
+  fills the preview. Both use a centered fallback before layout is ready.
+- `ProductScanResultModal` shows the crop, read-only product details and a
+  quantity adjustment. `NoRecognitionPrompt` and manual entry share one
+  `BottomSheetModal` so the transition never stacks native modals.
+- `ProductNameField`, `QuantityField` and `CurrencyFields` are shared with
+  `ProductForm`. The scanner uses `CartEntryActions` for adaptive footers.
+  The cart form retains its 9,999 maximum. Scanner quantities start at one
+  and have no new cap.
+- `ScanScreen.test.tsx` covers both crop mappings, permissions, fallback,
+  flipping, busy states, quantity reset, manual conversion and duplicate taps.
+
+### 15. Pago Móvil and payment review
+
+- The payment screen separates the plan and recipient summary from the
+  payer’s form. ExpoKit `Select` handles the ID prefix and searchable bank
+  (with accent-insensitive search in `select.tsx`). Keep bank codes as strings
+  and submit the original unaccented uppercase code and name.
+- Use `FloatingInput` for ID and reference, `CurrencyAmountInput` for the
+  amount in Bs, `DatePicker` for the local payment date, and ExpoKit `Dialog`
+  for >5% amount difference confirmation. Dismissing the calendar without
+  choosing a day leaves an empty field empty. Keep leading zeros in
+  references. Compare integer cents so only differences greater than 5%
+  require confirmation.
+- The pending screen also opens from the profile. Its `ProgressSteps` marks
+  review as active. Only the server can activate premium.
+- Removed the old `PickerField` and `AmountInput`, the platform date picker
+  branches, their unused dependencies and the legacy quantity styles.
+  Keep `Input` for password recovery and account deletion.
+- `PagoMovil.test.tsx`, `PagoMovilUnconfigured.test.tsx` and
+  `PaymentPending.test.tsx` cover the controls, payload, confirmation
+  boundary, error recovery, missing configuration and navigation.
+
 ## Verification
 
 Run before extending:
@@ -309,8 +346,11 @@ npm test -- --runInBand
 ```
 
 Last verified state: type-check passes, lint reports only the pre-existing
-`expo-env.d.ts` prettier warning, **34 test suites / 205 tests pass**, and both
-iOS and web (CI Metro) `expo export` builds succeed.
+`expo-env.d.ts` prettier warning, **38 test suites / 222 tests pass**, and
+Android, iOS and web (CI Metro) bundles export successfully. Web export
+warns about the existing missing favicon. Verify camera alignment and sheet
+gestures on devices before release. The native arm64 iOS simulator build
+remains blocked by the MLImage framework’s device-only arm64 slice.
 
 ## Rules and decisions for future sessions
 
@@ -337,23 +377,21 @@ Still on commit `673bca5` on `feat/mobile-expokit`; evaluate and bring selective
 - **Home:** `mobile/app/(tabs)/index.tsx` (Create Cart and Latest Carts sections
   are migrated on `feat/expokit-create-cart`; evaluate remaining home header /
   BCV card / layout polish).
-- **Shopping/cart:** Review `mobile/app/(cart)/{Layout?,[id],checkout-success,scan}.tsx`,
-  scan modals and related styles against `feat/mobile-expokit`. Product card,
+- **Shopping/cart:** Review `mobile/app/(cart)/{_layout,[id],checkout-success}.tsx`
+  against `feat/mobile-expokit`. Product card,
   header badge, action sheet, and `ProductForm`/`BottomSheetModal` are already
   merged on `main`; `BudgetSummary` is migrated on `feat/expokit-create-cart`.
 - **History:** Migrated on `feat/expokit-create-cart` (`history.tsx`,
   `HeroSection`, `HistoryCard`, `EmptyCartsState`, `useCartHistory`).
-- **Premium/payment:** `mobile/app/(premium)/*` (plans, pago-movil, payment-pending
-  and layout).
-- **Shared components:** branch versions of `AmountInput`, `PickerField`,
-  `ManualEntryModal`,
-  `ProductScanResultModal`, `Skeleton`, `TopAppBar`, `MerkiLoader`,
-  `WaveText`, etc.; branch shared `Input.tsx` migration to `FloatingInput`.
+- **Premium/payment:** Review `mobile/app/(premium)/plans.tsx` and `_layout.tsx`.
+- **Shared components:** Review `Skeleton`, `TopAppBar`, `MerkiLoader` and
+  `WaveText`. Evaluate the remaining `Input.tsx` consumers for migration to
+  `FloatingInput`.
 - **Theme/dark mode:** `styles/theme.ts` `useAppearance`/dark palette/`kitOptions`,
   `app/_layout.tsx` appearance + `MerkiLoader`, `app.json` automatic appearance,
   `KitProvider` labels already partly reproduced in `MerkiKitProvider`.
 - **Other branch tests:** `KitFields`, `KitOverlays`, `KitProvider`,
-  `AuthForms`, `Onboarding`, `PagoMovil`, `ScanAndManualEntry`, `HistoryPrivacy`,
+  `AuthForms`, `Onboarding`, `HistoryPrivacy`,
   `Checkout`, `ProductForm`, `RecentCarts`, etc.
 - **Docs:** branch `AGENTS.md`/`DESIGN.md`/`docs/specs/2026-12-15-mobile-expokit.md`
   changes (not brought; current `AGENTS.md` light-only rule wins).

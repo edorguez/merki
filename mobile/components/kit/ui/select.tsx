@@ -30,6 +30,12 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import { cnProps, alpha, motion, readableOn, useKit, useLayout, usePanResponder } from '@/lib/kit';
 
+const normalizeSearch = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
 export type SelectPresentation = 'dropdown' | 'sheet';
 /** @deprecated Use `SelectPresentation`. */
 export type SelectVariant = SelectPresentation;
@@ -401,12 +407,12 @@ export function Select<T extends string | number = string>({
     };
   }, [open, asSheet, winW, winH, kb, measure]);
 
-  const q = query.trim().toLowerCase();
+  const q = normalizeSearch(query.trim());
   const filtered = useMemo(
     () =>
       q
         ? items.filter(
-            o => !o.hideOnSearch && `${o.label} ${o.description ?? ''}`.toLowerCase().includes(q)
+            o => !o.hideOnSearch && normalizeSearch(`${o.label} ${o.description ?? ''}`).includes(q)
           )
         : items,
     [items, q]
@@ -494,10 +500,10 @@ export function Select<T extends string | number = string>({
   const onSearch = (text: string) => {
     setQuery(text);
     if (!isWeb) return;
-    const t = text.trim().toLowerCase();
+    const t = normalizeSearch(text.trim());
     const next = t
       ? items.filter(
-          o => !o.hideOnSearch && `${o.label} ${o.description ?? ''}`.toLowerCase().includes(t)
+          o => !o.hideOnSearch && normalizeSearch(`${o.label} ${o.description ?? ''}`).includes(t)
         )
       : items;
     setHi(t ? firstEnabled(sectionsOf(next).flatMap(x => x.rows)) : -1);
@@ -727,7 +733,7 @@ export function Select<T extends string | number = string>({
             ) : null}
           </View>
         )}
-        {q && renderSearchAction && !flat.some(o => o.label.trim().toLowerCase() === q)
+        {q && renderSearchAction && !flat.some(o => normalizeSearch(o.label.trim()) === q)
           ? renderSearchAction(query.trim(), close)
           : null}
       </ScrollView>
@@ -1768,7 +1774,8 @@ function Highlight({
   tint: string;
   style: StyleProp<TextStyle>;
 }) {
-  const i = query ? text.toLowerCase().indexOf(query) : -1;
+  const nfcText = text.normalize('NFC');
+  const i = query ? normalizeSearch(nfcText).indexOf(query) : -1;
   if (i < 0) {
     return (
       <Text numberOfLines={1} style={style}>
@@ -1778,11 +1785,11 @@ function Highlight({
   }
   return (
     <Text numberOfLines={1} style={style}>
-      {text.slice(0, i)}
+      {nfcText.slice(0, i)}
       <Text style={[styles.match, { color: tint, backgroundColor: alpha(tint, 0.14) }]}>
-        {text.slice(i, i + query.length)}
+        {nfcText.slice(i, i + query.length)}
       </Text>
-      {text.slice(i + query.length)}
+      {nfcText.slice(i + query.length)}
     </Text>
   );
 }

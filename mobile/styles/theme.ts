@@ -126,7 +126,6 @@ const sharedIconSize = {
 
 const sharedSizes = {
   logo: 20,
-  quantityButton: 24,
   optionIconWidth: 24,
   iconButton: 40,
   circleButton: 50,

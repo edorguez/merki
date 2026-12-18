@@ -56,7 +56,6 @@ export default function ScanScreen() {
     name: string;
     priceBs: number;
     priceUsd: number;
-    confidence?: number;
     imageUri?: string;
     imageAspectRatio?: number;
   } | null>(null);
@@ -217,7 +216,7 @@ export default function ScanScreen() {
 
       const result = await scanImage(processedUri, { skipPreprocess: true });
 
-      if (result.warning || !result.productName || !result.price || result.price === 0) {
+      if (result.warning || !result.productName || !result.price) {
         setShowManualEntry(false);
         setShowRecovery(true);
       } else {
@@ -225,7 +224,6 @@ export default function ScanScreen() {
           name: result.productName,
           priceBs: result.priceBs,
           priceUsd: result.priceUsd,
-          confidence: result.confidence,
           imageUri: processedUri,
           imageAspectRatio: scanW > 0 && scanH > 0 ? scanW / scanH : 1.8,
         });
