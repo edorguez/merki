@@ -6,6 +6,10 @@ import ScanScreen from '@/app/(cart)/scan';
 import { MerkiKitProvider } from '@/components/shared/MerkiKitProvider';
 import type { BottomSheetModalProps } from '@/components/shared/BottomSheetModal';
 
+const mockReplace = jest.fn();
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ canGoBack: () => false, replace: mockReplace }),
+}));
 const mockPermission = jest.fn();
 const mockCapture = jest.fn();
 const mockScan = jest.fn();
@@ -77,7 +81,7 @@ async function mountScanner() {
 }
 
 function capture() {
-  fireEvent.press(screen.getByText('Escanear'));
+  fireEvent.press(screen.getByRole('button', { name: /Escanear/ }));
 }
 
 async function submit() {
@@ -107,8 +111,10 @@ it('keeps the camera unavailable when permission is denied', async () => {
   mockPermission.mockResolvedValueOnce({ status: 'denied' });
   await mountScanner();
   expect(screen.getByText('Sin acceso a la cámara')).toBeTruthy();
-  expect(screen.getByText('Volver')).toBeTruthy();
-  expect(screen.queryByText('Escanear')).toBeNull();
+  expect(screen.getByRole('header', { name: 'Escanear' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: /Escanear/ })).toBeNull();
+  fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+  expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(cart)/[id]', params: { id: 'cart' } });
 });
 
 it('flips before capture, locks controls while processing and uses a centered fallback crop', async () => {
@@ -123,7 +129,7 @@ it('flips before capture, locks controls while processing and uses a centered fa
   expect(screen.getByTestId('camera-front')).toBeTruthy();
   await act(async () => capture());
   expect(screen.getByLabelText('Cambiar cámara')).toBeDisabled();
-  expect(screen.getByText('Escanear')).toBeDisabled();
+  expect(screen.getByRole('button', { name: /Escanear/ })).toBeDisabled();
   expect(mockCrop).toHaveBeenCalledWith('file://photo', {
     originX: 200,
     originY: 400,

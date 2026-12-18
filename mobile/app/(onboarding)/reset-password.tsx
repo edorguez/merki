@@ -1,3 +1,5 @@
+import { TopAppBar } from '@/components/shared/TopAppBar';
+import { useBackOrReplace } from '@/hooks/useBackOrReplace';
 import { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -11,6 +13,7 @@ import * as Network from 'expo-network';
 
 export default function ResetPasswordScreen() {
   const router = useRouter();
+  const goBack = useBackOrReplace('/(onboarding)/login');
   const params = useLocalSearchParams<{ token?: string }>();
   const token = typeof params.token === 'string' ? params.token : '';
   const theme = useAppTheme();
@@ -76,16 +79,13 @@ export default function ResetPasswordScreen() {
   };
 
   const styles = StyleSheet.create({
-    backButton: {
-      padding: theme.spacing.md,
-    },
     container: {
       flex: 1,
       backgroundColor: theme.colors.background,
     },
     scroll: {
       flexGrow: 1,
-      paddingTop: theme.spacing.xxl,
+      paddingVertical: theme.spacing.md,
     },
     content: {
       paddingHorizontal: theme.spacing.lg,
@@ -128,15 +128,10 @@ export default function ResetPasswordScreen() {
   if (!token) {
     return (
       <View style={styles.container}>
-        <View style={{ position: 'absolute', top: 0, left: 0, zIndex: 10 }}>
-          <Pressable
-            onPress={() => router.replace('/(onboarding)/login')}
-            style={styles.backButton}
-          >
-            <MaterialIcons name="arrow-back" size={24} color={theme.colors.text} />
-          </Pressable>
-        </View>
-        <View style={[styles.content, { flex: 1, justifyContent: 'center' }]}>
+        <TopAppBar onBackPress={() => router.replace('/(onboarding)/login')} />
+        <ScrollView
+          contentContainerStyle={[styles.content, { flexGrow: 1, justifyContent: 'center' }]}
+        >
           <View style={styles.invalid}>
             <MaterialIcons name="error-outline" size={48} color={theme.colors.coralRed} />
             <Text style={styles.invalidText}>
@@ -151,19 +146,19 @@ export default function ResetPasswordScreen() {
               leadingIcon={<MaterialIcons name="login" size={20} color={theme.colors.onPrimary} />}
             />
           </View>
-        </View>
+        </ScrollView>
       </View>
     );
   }
 
   return (
     <View style={styles.container}>
-      <View style={{ position: 'absolute', top: 0, left: 0, zIndex: 10 }}>
-        <Pressable onPress={() => router.back()} style={styles.backButton}>
-          <MaterialIcons name="arrow-back" size={24} color={theme.colors.text} />
-        </Pressable>
-      </View>
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="always">
+      <TopAppBar onBackPress={goBack} />
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="always"
+      >
         <View style={styles.content}>
           <View style={styles.header}>
             <MaterialIcons name="lock-reset" size={48} color={theme.colors.midnight} />

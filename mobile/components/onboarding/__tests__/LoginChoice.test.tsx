@@ -16,7 +16,12 @@ const mockToken = jest.fn();
 
 jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, replace: mockReplace, back: mockBack }),
+  useRouter: () => ({
+    push: mockPush,
+    replace: mockReplace,
+    back: mockBack,
+    canGoBack: () => true,
+  }),
 }));
 jest.mock('expo-network', () => ({ getNetworkStateAsync: () => mockNetwork() }));
 jest.mock('@/lib/auth-client', () => ({ signIn: { anonymous: () => mockGuest() } }));

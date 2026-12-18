@@ -9,6 +9,7 @@ const mockRegister = jest.fn();
 const mockToken = jest.fn();
 const mockReplace = jest.fn();
 const mockPush = jest.fn();
+const mockCanGoBack = jest.fn(() => true);
 const mockBack = jest.fn();
 let mockOnline = true;
 
@@ -24,7 +25,12 @@ jest.mock('@/services/api', () => ({
   waitForSessionToken: () => mockToken(),
 }));
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ replace: mockReplace, push: mockPush, back: mockBack }),
+  useRouter: () => ({
+    replace: mockReplace,
+    push: mockPush,
+    back: mockBack,
+    canGoBack: mockCanGoBack,
+  }),
 }));
 
 beforeEach(() => {
@@ -55,6 +61,14 @@ const nameLabel = 'Nombre (máx. 20)';
 const emailLabel = 'Correo electrónico';
 const passwordLabel = 'Contraseña';
 const confirmLabel = 'Confirmar contraseña';
+
+it.each([Login, Register])('returns to sign-in options on direct entry to %p', async Form => {
+  const ui = await openForm(Form);
+  mockCanGoBack.mockReturnValueOnce(false);
+  ui.press('Volver');
+  expect(mockReplace).toHaveBeenCalledWith('/(onboarding)/login-choice');
+  expect(mockBack).not.toHaveBeenCalled();
+});
 
 it('keeps passwords private until toggled and links to recovery and registration', async () => {
   const ui = await openForm(Login);

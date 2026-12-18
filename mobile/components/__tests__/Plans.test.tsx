@@ -4,8 +4,11 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import Plans from '@/app/(premium)/plans';
 import { MerkiKitProvider } from '@/components/shared/MerkiKitProvider';
 
+const mockReplace = jest.fn();
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush, replace: mockReplace, canGoBack: () => false }),
+}));
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -49,4 +52,11 @@ it('keeps the payment action unavailable on iOS', () => {
   render(<Plans />, { wrapper: MerkiKitProvider });
   expect(screen.getByText(/disponible próximamente en iOS/)).toBeTruthy();
   expect(screen.queryByLabelText(/^Continuar por/)).toBeNull();
+});
+
+it('returns to profile when entering directly', () => {
+  render(<Plans />, { wrapper: MerkiKitProvider });
+  expect(screen.getByRole('header', { name: 'Premium' })).toBeVisible();
+  fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+  expect(mockReplace).toHaveBeenCalledWith('/(tabs)/profile');
 });

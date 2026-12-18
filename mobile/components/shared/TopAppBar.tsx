@@ -1,53 +1,68 @@
-import { View, Text, Pressable, type ViewStyle } from 'react-native';
-import { StyleSheet as RNStyleSheet } from 'react-native';
-import { Image } from 'expo-image';
+import type { ReactNode } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { theme } from '../../styles/theme';
-import { MaterialIcons } from '@expo/vector-icons';
-import { MERKI_LOGO } from '../../constants/images';
+import { Button as KitButton } from '../kit/ui/button';
+import { BrandLogo } from './BrandLogo';
+import { Icon } from './Icon';
 
 interface TopAppBarProps {
   title?: string;
   logo?: boolean;
-  rightLabel?: string;
+  children?: ReactNode;
   onBackPress?: () => void;
-  showBackButton?: boolean;
 }
 
-const baseContainerStyle: ViewStyle = {
-  height: theme.sizes.appBar,
-  flexDirection: 'row',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  paddingHorizontal: theme.spacing.md,
-  zIndex: 50,
-};
+export function TopAppBar({ title, logo, children, onBackPress }: TopAppBarProps) {
+  return (
+    <View style={styles.container}>
+      <View style={styles.side}>
+        {onBackPress && (
+          <KitButton
+            variant="ghost"
+            size="icon"
+            accessibilityLabel="Volver"
+            onPress={onBackPress}
+            style={styles.side}
+            hitSlop={theme.spacing.xxs}
+          >
+            <Icon name="arrow-back" size={theme.iconSize.lg} color={theme.colors.pepper} />
+          </KitButton>
+        )}
+      </View>
+      <View style={styles.center}>
+        {logo ? (
+          <BrandLogo style={styles.logo} />
+        ) : title ? (
+          <Text accessibilityRole="header" style={styles.title}>
+            {title}
+          </Text>
+        ) : (
+          children
+        )}
+      </View>
+      <View style={styles.side} />
+    </View>
+  );
+}
 
-const styles = RNStyleSheet.create({
+const styles = StyleSheet.create({
   container: {
-    ...baseContainerStyle,
-    position: 'relative',
-    backgroundColor: theme.colors.surfaceContainerLowest,
-  },
-  leftContainer: {
+    minHeight: theme.sizes.appBar,
     flexDirection: 'row',
     alignItems: 'center',
-    minWidth: theme.sizes.iconButton,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xxs,
+    backgroundColor: theme.colors.background,
   },
-  backButton: {
-    width: theme.sizes.iconButton,
-    height: theme.sizes.iconButton,
-    borderRadius: theme.borderRadius.full,
+  side: {
+    width: theme.sizes.appBarAction,
+    height: theme.sizes.appBarAction,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: theme.colors.surfaceContainerLow,
   },
-  backButtonPressed: {
-    opacity: 0.8,
-  },
-  centerContainer: {
+  center: {
     flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
   },
   title: {
     fontSize: theme.typography.fontSize.lg,
@@ -57,55 +72,7 @@ const styles = RNStyleSheet.create({
     letterSpacing: theme.typography.letterSpacing.lg,
   },
   logo: {
-    height: 20,
-    aspectRatio: 1380 / 664,
-  },
-  rightContainer: {
-    minWidth: theme.sizes.iconButton,
-    alignItems: 'flex-end',
-  },
-  rightLabel: {
-    fontSize: theme.typography.fontSize.sm,
-    fontWeight: theme.typography.fontWeight.semibold,
-    color: theme.colors.onSurfaceVariant,
+    height: theme.sizes.appBarLogo,
+    aspectRatio: 1300 / 500,
   },
 });
-
-export function TopAppBar({
-  title,
-  logo = false,
-  rightLabel,
-  onBackPress,
-  showBackButton = true,
-}: TopAppBarProps) {
-  return (
-    <View style={styles.container}>
-      <View style={styles.leftContainer}>
-        {showBackButton && (
-          <Pressable
-            style={({ pressed }) => [styles.backButton, pressed && styles.backButtonPressed]}
-            onPress={onBackPress}
-          >
-            <MaterialIcons
-              name="arrow-back"
-              size={theme.iconSize.lg}
-              color={theme.colors.onSurfaceVariant}
-            />
-          </Pressable>
-        )}
-      </View>
-
-      <View style={styles.centerContainer}>
-        {logo ? (
-          <Image source={MERKI_LOGO} style={styles.logo} contentFit="contain" />
-        ) : (
-          <Text style={styles.title}>{title}</Text>
-        )}
-      </View>
-
-      <View style={styles.rightContainer}>
-        {rightLabel && <Text style={styles.rightLabel}>{rightLabel}</Text>}
-      </View>
-    </View>
-  );
-}

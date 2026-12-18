@@ -1,3 +1,4 @@
+import { useBackOrReplace } from '../../hooks/useBackOrReplace';
 import { type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRouter, useSegments, type Href } from 'expo-router';
@@ -24,6 +25,8 @@ export function OnboardingChrome({ children }: OnboardingChromeProps) {
   const segments = useSegments();
   const stepIndex = STEP_ROUTES.findIndex(step => step === segments[segments.length - 1]);
   const route = STEP_ROUTES[stepIndex];
+  const previous = STEP_ROUTES[Math.max(0, stepIndex - 1)];
+  const goBack = useBackOrReplace(`/(onboarding)/${previous}`);
 
   return (
     <View style={styles.fill}>
@@ -31,7 +34,7 @@ export function OnboardingChrome({ children }: OnboardingChromeProps) {
         <StepHeader
           step={stepIndex + 1}
           total={STEP_ROUTES.length}
-          onBack={stepIndex > 0 ? () => router.back() : undefined}
+          onBack={stepIndex > 0 ? goBack : undefined}
         />
       )}
       <View style={styles.fill}>{children}</View>

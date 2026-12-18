@@ -5,22 +5,10 @@ export const profileStyles = StyleSheet.create(theme => ({
     flex: 1,
     backgroundColor: theme.colors.background,
   },
-  header: {
-    backgroundColor: theme.colors.background,
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: '100%',
-  },
-  headerLogo: {
-    height: 34,
-    aspectRatio: 1380 / 664,
-  },
   content: {
     paddingTop: theme.spacing.lg,
     paddingHorizontal: theme.spacing.lg,
-    paddingBottom: 120,
+    paddingBottom: theme.spacing.lg,
     gap: theme.spacing.md,
     maxWidth: 500,
     alignSelf: 'center',

@@ -29,12 +29,8 @@ export function CartActionsNav({ onAdd, onComplete, onScan }: CartActionsNavProp
       <View
         pointerEvents="box-none"
         style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: 0,
           alignItems: 'center',
-          paddingHorizontal: 16,
+          paddingHorizontal: theme.spacing.md,
         }}
       >
         <BottomNav

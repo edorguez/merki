@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { StatusBar } from 'expo-status-bar';
 import { Stack } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -81,7 +82,8 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.root}>
       <MerkiKitProvider>
-        <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+        <StatusBar style="dark" />
+        <SafeAreaView style={styles.container}>
           <Stack
             screenOptions={{
               headerShown: false,

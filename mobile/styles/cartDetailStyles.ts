@@ -2,13 +2,20 @@ import { StyleSheet } from 'react-native';
 import { AppTheme } from './theme';
 
 export function createCartDetailStyles(theme: AppTheme) {
-  const buttonBarHeight = theme.sizes.circleButton + theme.spacing.lg * 2;
-  const scrollContentPaddingBottom = buttonBarHeight + theme.spacing.md;
-
   return StyleSheet.create({
     container: {
       flex: 1,
       backgroundColor: theme.colors.background,
+    },
+    loading: {
+      flex: 1,
+      padding: theme.spacing.lg,
+      gap: theme.spacing.md,
+    },
+    missing: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
     },
     headerContainer: {
       backgroundColor: theme.colors.surfaceContainerLowest,
@@ -25,7 +32,7 @@ export function createCartDetailStyles(theme: AppTheme) {
     },
     scrollContent: {
       paddingHorizontal: theme.spacing.lg,
-      paddingBottom: scrollContentPaddingBottom,
+      paddingBottom: theme.spacing.md,
     },
     productList: {
       gap: theme.spacing.xxs,

@@ -1,3 +1,5 @@
+import { TopAppBar } from '@/components/shared/TopAppBar';
+import { useBackOrReplace } from '@/hooks/useBackOrReplace';
 import { Card } from '@/components/kit/ui/card';
 import { AuthPassword } from '@/components/onboarding/AuthPassword';
 import { Button as KitButton } from '@/components/kit/ui/button';
@@ -16,6 +18,7 @@ import * as Network from 'expo-network';
 
 export default function LoginScreen() {
   const router = useRouter();
+  const goBack = useBackOrReplace('/(onboarding)/login-choice');
   const theme = useAppTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -67,7 +70,7 @@ export default function LoginScreen() {
     },
     scroll: {
       flexGrow: 1,
-      paddingTop: theme.spacing.xxl,
+      paddingVertical: theme.spacing.md,
     },
     content: {
       paddingHorizontal: theme.spacing.lg,
@@ -113,16 +116,7 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={{ position: 'absolute', top: 0, left: 0, zIndex: 10 }}>
-        <KitButton
-          variant="ghost"
-          size="icon"
-          accessibilityLabel="Volver"
-          onPress={() => router.back()}
-        >
-          <Icon name="arrow-back" size={24} color={theme.colors.text} />
-        </KitButton>
-      </View>
+      <TopAppBar onBackPress={goBack} />
       <ScrollView
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={styles.scroll}

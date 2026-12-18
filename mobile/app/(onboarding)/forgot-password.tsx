@@ -1,5 +1,7 @@
+import { TopAppBar } from '@/components/shared/TopAppBar';
+import { useBackOrReplace } from '@/hooks/useBackOrReplace';
 import { useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAppTheme } from '../../styles/theme';
 import { Input } from '../../components/shared/Input';
@@ -11,6 +13,7 @@ import * as Network from 'expo-network';
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
+  const goBack = useBackOrReplace('/(onboarding)/login');
   const theme = useAppTheme();
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -46,16 +49,13 @@ export default function ForgotPasswordScreen() {
   };
 
   const styles = StyleSheet.create({
-    backButton: {
-      padding: theme.spacing.md,
-    },
     container: {
       flex: 1,
       backgroundColor: theme.colors.background,
     },
     scroll: {
       flexGrow: 1,
-      paddingTop: theme.spacing.xxl,
+      paddingVertical: theme.spacing.md,
     },
     content: {
       paddingHorizontal: theme.spacing.lg,
@@ -111,13 +111,13 @@ export default function ForgotPasswordScreen() {
   });
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
-      <View style={{ position: 'absolute', top: 0, left: 0, zIndex: 10 }}>
-        <Pressable onPress={() => router.back()} style={styles.backButton}>
-          <MaterialIcons name="arrow-back" size={24} color={theme.colors.text} />
-        </Pressable>
-      </View>
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="always">
+    <View style={styles.container}>
+      <TopAppBar onBackPress={goBack} />
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="always"
+      >
         <View style={styles.content}>
           <View style={styles.header}>
             <MaterialIcons name="lock-reset" size={48} color={theme.colors.midnight} />
