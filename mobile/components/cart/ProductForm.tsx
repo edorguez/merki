@@ -1,13 +1,10 @@
 import { useCallback, useEffect, useState, type MutableRefObject } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/Button';
-import { FloatingInput } from '@/components/kit/ui/floating-input';
-import { Stepper } from '@/components/kit/ui/stepper';
+import { ProductNameField } from '@/components/shared/ProductNameField';
+import { QuantityField } from '@/components/shared/QuantityField';
 import { CurrencyFields } from '@/components/shared/CurrencyFields';
-import { Icon } from '@/components/shared/Icon';
 import { useBCV } from '@/store/bcvStore';
-import { floatingInputProps } from '@/styles/inputs';
-import { useAppTheme } from '@/styles/theme';
 import { roundCurrency } from '@/utils/priceUtils';
 
 export interface ProductFormValues {
@@ -44,7 +41,6 @@ export function ProductForm({
   submitRef,
   hideSubmitButton = false,
 }: ProductFormProps) {
-  const theme = useAppTheme();
   const { rate: exchangeRate } = useBCV();
   const activeRate = exchangeRate?.usdRate ?? 0;
 
@@ -151,50 +147,22 @@ export function ProductForm({
 
   return (
     <View style={styles.container}>
-      <FloatingInput
-        {...floatingInputProps}
-        label="Nombre del producto"
-        placeholder="Ej. Harina Pan"
+      <ProductNameField
         value={name}
         onChangeText={text => {
           setName(text);
           clearFieldError('name');
         }}
-        maxLength={100}
-        clearable
-        editable={!isSubmitting}
+        disabled={isSubmitting}
         error={errors.name}
-        left={<Icon name="shopping-bag" size={18} color={theme.colors.textSecondary} />}
       />
 
-      <View
-        style={[
-          styles.stepperRow,
-          {
-            backgroundColor: theme.colors.surfaceContainerLow,
-            borderColor: theme.colors.stoneSurface,
-            borderRadius: theme.borderRadius.md,
-            minHeight: theme.spacing.xxl,
-          },
-        ]}
-      >
-        <View style={styles.stepperLabelRow}>
-          <Icon name="numbers" size={18} color={theme.colors.textSecondary} />
-          <Text style={[styles.stepperLabel, { color: theme.colors.textSecondary }]}>Cantidad</Text>
-        </View>
-        <Stepper
-          variant="filled"
-          size="sm"
-          accessibilityLabel="Cantidad"
-          min={1}
-          max={9999}
-          repeat={false}
-          disabled={isSubmitting}
-          value={quantity}
-          onValueChange={setQuantity}
-        />
-      </View>
-
+      <QuantityField
+        value={quantity}
+        onValueChange={setQuantity}
+        max={9999}
+        disabled={isSubmitting}
+      />
       <CurrencyFields
         kind="price"
         currency={currency}
@@ -235,23 +203,6 @@ const styles = StyleSheet.create({
   container: {
     gap: 16,
     paddingTop: 8,
-  },
-  stepperRow: {
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  stepperLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepperLabel: {
-    fontSize: 14,
-    fontWeight: '400',
   },
   buttonContainer: {
     marginTop: 8,
