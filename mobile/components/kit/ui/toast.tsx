@@ -18,7 +18,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { GestureDetector, GestureHandlerRootView, Gesture } from 'react-native-gesture-handler';
+import { GestureDetector, Gesture } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
   Extrapolation,
@@ -424,6 +424,8 @@ export function Toaster({
     if (active.length <= 1 && open) setOpen(false);
   }, [active.length, open]);
 
+  if (mine.length === 0) return null;
+
   if (variant === 'island') {
     return (
       <IslandToaster
@@ -461,10 +463,7 @@ export function Toaster({
   });
 
   return (
-    <GestureHandlerRootView
-      pointerEvents="box-none"
-      style={[StyleSheet.absoluteFill, styles.host, style]}
-    >
+    <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, styles.host, style]}>
       {[...mine].reverse().map(t => (
         <ToastItem
           key={t.id}
@@ -488,7 +487,7 @@ export function Toaster({
           }}
         />
       ))}
-    </GestureHandlerRootView>
+    </View>
   );
 }
 
@@ -1096,10 +1095,7 @@ function IslandToaster({
   const showBar = Number.isFinite(dur);
 
   return (
-    <GestureHandlerRootView
-      pointerEvents="box-none"
-      style={[StyleSheet.absoluteFill, styles.host, style]}
-    >
+    <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, styles.host, style]}>
       <View
         pointerEvents="box-none"
         style={[styles.islandLane, { top: offset }]}
@@ -1242,7 +1238,7 @@ function IslandToaster({
           </GestureDetector>
         ) : null}
       </View>
-    </GestureHandlerRootView>
+    </View>
   );
 }
 
