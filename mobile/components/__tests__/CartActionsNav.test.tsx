@@ -8,6 +8,8 @@ it('runs each cart action once from the floating nav', () => {
   const onScan = jest.fn();
   const ui = render(<CartActionsNav onAdd={onAdd} onComplete={onComplete} onScan={onScan} />);
 
+  // The bar must occupy its own row so content clears it even at larger text sizes.
+  expect(ui.root).not.toHaveStyle({ position: 'absolute' });
   fireEvent.press(ui.getByLabelText('Agregar'));
   expect(onAdd).toHaveBeenCalledTimes(1);
   expect(onComplete).not.toHaveBeenCalled();

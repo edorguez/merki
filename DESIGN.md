@@ -251,6 +251,18 @@ Circular icon badge: background in brand color (Meadow Green for Receive, Flamin
 
 ## Mobile Surfaces & Interaction
 
+### Mobile navigation and safe areas
+
+Use `mobile/components/shared/TopAppBar.tsx` above the scroll view or list. The warm canvas row starts below the system area and grows from 56 points. Equal 48-point side slots keep the middle centered. Pass `onBackPress` for an ExpoKit ghost arrow labeled “Volver”. Use `useBackOrReplace` with a local fallback when a screen can open without history.
+
+- Tabs use `logo` for the 32-point horizontal Merki mark.
+- Cart, scanner and Premium screens use `title`, including loading and permission states.
+- The tour supplies progress as children and hides Back on step one. Account forms use Back alone and keep the heading in the form.
+
+The root `SafeAreaView` protects all four edges of the navigation stack. Keep ordinary headers and footers inside it. Avoid adding the device inset again to their spacing. Overlays that cover the entire window, including modal sheets and the toast host, handle their own insets. Floating navigation stays in normal layout so its height and margin reserve space for the last list item.
+
+### Shared controls
+
 The mobile app (Expo/React Native) implements the same token system (`styles/theme.ts`) and maps those tokens into the local ExpoKit components through `MerkiKitProvider`. Use the existing shared field styles in `styles/inputs.ts`.
 
 - **Fields** use ExpoKit `FloatingInput` with `floatingInputProps` from `mobile/styles/inputs.ts` for the 48 pt product and payment fields. Use `ProductNameField` for product names, `CurrencyAmountInput` for a single amount and `CurrencyFields` for product prices with currency switching and a conversion preview. Keep labels and validation messages in Spanish.

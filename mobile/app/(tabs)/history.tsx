@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { View, Text, FlatList, RefreshControl, type ListRenderItem } from 'react-native';
-import { Image } from 'expo-image';
+import { TopAppBar } from '@/components/shared/TopAppBar';
 import { useRouter } from 'expo-router';
 import { useCartHistory } from '@/hooks/useCartHistory';
 
@@ -12,12 +12,10 @@ import { useAuth } from '../../store/authStore';
 import type { ApiCartResponse } from '../../types';
 import { EmptyCartsState } from '../../components/shared/EmptyCartsState';
 import { FadeIn } from '../../components/shared/FadeIn';
-import { MERKI_LOGO } from '../../constants/images';
 import { AdBanner } from '../../components/ads/AdBanner';
 
 const styles = createHistoryStyles(theme);
 const keyExtractor = (item: ApiCartResponse) => item.id;
-const listContentStyle = [styles.scrollContent, { paddingBottom: 140 }];
 
 export default function HistoryTab() {
   const router = useRouter();
@@ -71,9 +69,7 @@ export default function HistoryTab() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Image source={MERKI_LOGO} style={styles.headerLogo} contentFit="contain" />
-      </View>
+      <TopAppBar logo />
       <FlatList
         data={carts}
         renderItem={renderCart}
@@ -88,7 +84,7 @@ export default function HistoryTab() {
             onGoHome={() => router.navigate('/(tabs)')}
           />
         }
-        contentContainerStyle={listContentStyle}
+        contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={loading && carts.length > 0} onRefresh={refresh} />

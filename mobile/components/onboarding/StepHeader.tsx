@@ -1,8 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { theme } from '../../styles/theme';
-import { Button as KitButton } from '../kit/ui/button';
+import { TopAppBar } from '../shared/TopAppBar';
 import { Progress } from '../kit/ui/progress';
-import { Icon } from '../shared/Icon';
 
 interface StepHeaderProps {
   step: number;
@@ -12,14 +11,7 @@ interface StepHeaderProps {
 
 export function StepHeader({ step, total, onBack }: StepHeaderProps) {
   return (
-    <View style={styles.header}>
-      <View style={styles.side}>
-        {onBack && (
-          <KitButton variant="ghost" size="icon" accessibilityLabel="Volver" onPress={onBack}>
-            <Icon name="arrow-back" size={theme.iconSize.lg} color={theme.colors.pepper} />
-          </KitButton>
-        )}
-      </View>
+    <TopAppBar onBackPress={onBack}>
       <View style={styles.center}>
         <Progress
           variant="steps"
@@ -32,25 +24,13 @@ export function StepHeader({ step, total, onBack }: StepHeaderProps) {
           Paso {step} de {total}
         </Text>
       </View>
-      <View style={styles.side} />
-    </View>
+    </TopAppBar>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: theme.spacing.sm,
-    paddingTop: theme.spacing.sm,
-  },
-  side: {
-    width: theme.spacing.xxl,
-    minHeight: theme.spacing.xxl,
-    justifyContent: 'center',
-  },
   center: {
-    flex: 1,
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

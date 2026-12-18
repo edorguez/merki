@@ -1,9 +1,10 @@
+import { TopAppBar } from '@/components/shared/TopAppBar';
+import { useBackOrReplace } from '@/hooks/useBackOrReplace';
 import { useIsFocused } from '@react-navigation/native';
 import * as Network from 'expo-network';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
-import { Button as KitButton } from '../../components/kit/ui/button';
 import { AccountActions } from '../../components/onboarding/AccountActions';
 import {
   IllustratedHero,
@@ -12,7 +13,6 @@ import {
 } from '../../components/onboarding/IllustratedHero';
 import { LegalLinks } from '../../components/onboarding/LegalLinks';
 import { StepCopy } from '../../components/onboarding/StepCopy';
-import { Icon } from '../../components/shared/Icon';
 import { showToast } from '../../lib/toast';
 import { signIn } from '../../lib/auth-client';
 import { getWebBaseUrl } from '../../lib/env';
@@ -21,6 +21,7 @@ import { theme } from '../../styles/theme';
 
 export default function LoginChoiceScreen() {
   const router = useRouter();
+  const goBack = useBackOrReplace('/(onboarding)/step-4');
   const [isGuestLoading, setIsGuestLoading] = useState(false);
 
   const openWebPage = (path: string) => {
@@ -61,16 +62,7 @@ export default function LoginChoiceScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={styles.header}>
-        <KitButton
-          variant="ghost"
-          size="icon"
-          accessibilityLabel="Volver"
-          onPress={() => router.back()}
-        >
-          <Icon name="arrow-back" size={theme.iconSize.lg} color={theme.colors.pepper} />
-        </KitButton>
-      </View>
+      <TopAppBar onBackPress={goBack} />
       <ScrollView
         contentContainerStyle={[styles.body, compact && styles.compact]}
         alwaysBounceVertical={false}
@@ -99,11 +91,6 @@ export default function LoginChoiceScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.colors.background },
-  header: {
-    paddingTop: theme.spacing.xs,
-    paddingHorizontal: theme.spacing.sm,
-    alignItems: 'flex-start',
-  },
   body: {
     flexGrow: 1,
     alignItems: 'center',

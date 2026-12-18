@@ -1,3 +1,4 @@
+import { useBackOrReplace } from '@/hooks/useBackOrReplace';
 import { View, Text, FlatList, type ListRenderItem } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCartStore, type Cart, type CartProduct } from '../../store/cartStore';
@@ -38,6 +39,7 @@ const ProductSeparator = () => <View style={productSeparatorStyle} />;
 export default function CartDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const goBack = useBackOrReplace('/(tabs)');
   const {
     carts,
     resolveCartId,
@@ -406,35 +408,23 @@ export default function CartDetailScreen() {
     []
   );
 
+  const header = <TopAppBar title="Carrito" onBackPress={goBack} />;
   if (!cart) {
-    if (isLoadingFromApi) {
-      return (
-        <View
-          style={{
-            flex: 1,
-            backgroundColor: theme.colors.background,
-            paddingHorizontal: theme.spacing.lg,
-            paddingTop: theme.spacing.lg,
-            gap: theme.spacing.md,
-          }}
-        >
-          <Skeleton height={96} radius={theme.borderRadius.md} />
-          <Skeleton height={160} radius={theme.borderRadius.md} />
-          <Skeleton height={80} radius={theme.borderRadius.md} />
-          <Skeleton height={80} radius={theme.borderRadius.md} />
-        </View>
-      );
-    }
     return (
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: theme.colors.background,
-          justifyContent: 'center',
-          alignItems: 'center',
-        }}
-      >
-        <Text>Carrito no encontrado</Text>
+      <View style={styles.container}>
+        {header}
+        {isLoadingFromApi ? (
+          <View style={styles.loading}>
+            <Skeleton height={96} radius={theme.borderRadius.md} />
+            <Skeleton height={160} radius={theme.borderRadius.md} />
+            <Skeleton height={80} radius={theme.borderRadius.md} />
+            <Skeleton height={80} radius={theme.borderRadius.md} />
+          </View>
+        ) : (
+          <View style={styles.missing}>
+            <Text>Carrito no encontrado</Text>
+          </View>
+        )}
       </View>
     );
   }
@@ -447,7 +437,7 @@ export default function CartDetailScreen() {
 
   return (
     <View style={styles.container}>
-      <TopAppBar logo onBackPress={() => router.back()} />
+      {header}
       <View style={styles.headerContainer}>
         <View style={styles.supermarketHeaderContainer}>
           <SupermarketHeader

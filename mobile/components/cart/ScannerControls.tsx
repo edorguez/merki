@@ -1,5 +1,4 @@
 import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/kit/ui/button';
 import { Icon } from '@/components/shared/Icon';
 import { theme } from '@/styles/theme';
@@ -11,9 +10,8 @@ interface ScannerControlsProps {
 }
 
 export function ScannerControls({ busy, onCapture, onFlip }: ScannerControlsProps) {
-  const { bottom } = useSafeAreaInsets();
   return (
-    <View style={[styles.dock, { bottom: bottom + theme.spacing.md }]}>
+    <View style={styles.dock}>
       <Button
         pill
         variant="accent"
@@ -46,6 +44,7 @@ export function ScannerControls({ busy, onCapture, onFlip }: ScannerControlsProp
 
 const styles = StyleSheet.create({
   dock: {
+    bottom: theme.spacing.md,
     position: 'absolute',
     width: '80%',
     flexDirection: 'row',

@@ -1,7 +1,7 @@
+import { useBackOrReplace } from '@/hooks/useBackOrReplace';
 import { useState, useEffect, useRef } from 'react';
-import { View, Text, Pressable, StyleSheet, Platform, type LayoutChangeEvent } from 'react-native';
+import { View, Text, StyleSheet, Platform, type LayoutChangeEvent } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { useRouter } from 'expo-router';
 import { CameraView, Camera } from 'expo-camera';
 import { theme } from '../../styles/theme';
 import { createScanStyles } from '../../styles/scanStyles';
@@ -41,7 +41,6 @@ function clampCrop(
 }
 
 export default function ScanScreen() {
-  const router = useRouter();
   const { activeCartId, carts, addProductToCart } = useCartStore();
   const { user } = useAuth();
   const { rate: exchangeRate } = useBCV();
@@ -92,6 +91,9 @@ export default function ScanScreen() {
   const cornerPulse = usePulse({ min: 0.7, max: 1, duration: 1200 });
 
   const activeCart = activeCartId ? carts.find(c => c.id === activeCartId) : null;
+  const goBack = useBackOrReplace(
+    activeCart ? { pathname: '/(cart)/[id]', params: { id: activeCart.id } } : '/(tabs)'
+  );
 
   useEffect(() => {
     (async () => {
@@ -366,28 +368,23 @@ export default function ScanScreen() {
     setCameraType(current => (current === 'back' ? 'front' : 'back'));
   };
 
-  if (hasPermission === null) {
+  const header = <TopAppBar title="Escanear" onBackPress={goBack} />;
+  if (!hasPermission) {
     return (
-      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <Text style={{ color: theme.colors.white }}>Solicitando permiso de cámara...</Text>
-      </View>
-    );
-  }
-
-  if (hasPermission === false) {
-    return (
-      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <Text style={{ color: theme.colors.white }}>Sin acceso a la cámara</Text>
-        <Pressable onPress={() => router.back()}>
-          <Text style={{ color: theme.colors.emberOrange, marginTop: 16 }}>Volver</Text>
-        </Pressable>
+      <View style={styles.container}>
+        {header}
+        <View style={styles.cameraContainer}>
+          <Text style={{ color: theme.colors.white }}>
+            {hasPermission === null ? 'Solicitando permiso de cámara...' : 'Sin acceso a la cámara'}
+          </Text>
+        </View>
       </View>
     );
   }
 
   return (
     <View style={styles.container}>
-      <TopAppBar logo onBackPress={() => router.back()} />
+      {header}
 
       <View testID="scan-camera" onLayout={handleCameraLayout} style={styles.cameraContainer}>
         <CameraView

@@ -28,12 +28,10 @@ export function TabsNavigation({ state, descriptors, navigation }: BottomTabBarP
       <View
         pointerEvents="box-none"
         style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: 0,
+          // Keep the floating pill in layout so lists end above its measured height.
+          backgroundColor: theme.colors.background,
           alignItems: 'center',
-          paddingHorizontal: 16,
+          paddingHorizontal: theme.spacing.md,
         }}
       >
         <BottomNav

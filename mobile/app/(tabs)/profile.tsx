@@ -1,13 +1,5 @@
-import {
-  View,
-  Text,
-  ScrollView,
-  Platform,
-  type ViewStyle,
-  type TextStyle,
-  type ImageStyle,
-} from 'react-native';
-import { BrandLogo } from '@/components/shared/BrandLogo';
+import { View, Text, ScrollView, Platform, type ViewStyle, type TextStyle } from 'react-native';
+import { TopAppBar } from '@/components/shared/TopAppBar';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { SettingItem } from '@/components/profile/SettingItem';
@@ -120,12 +112,10 @@ export default function ProfileTab() {
 
   return (
     <View style={styles.container as ViewStyle}>
-      <View style={styles.header as ViewStyle}>
-        <BrandLogo style={styles.headerLogo as ImageStyle} />
-      </View>
+      <TopAppBar logo />
 
       <ScrollView
-        contentContainerStyle={[styles.content as ViewStyle, { paddingBottom: 140 }]}
+        contentContainerStyle={styles.content as ViewStyle}
         showsVerticalScrollIndicator={false}
       >
         <>

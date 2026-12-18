@@ -7,7 +7,7 @@ const mockPush = jest.fn();
 const mockBack = jest.fn();
 let mockRoute: string;
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, back: mockBack }),
+  useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true }),
   useSegments: () => ['(onboarding)', mockRoute],
 }));
 

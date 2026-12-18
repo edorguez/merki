@@ -1,5 +1,5 @@
 import { View, ScrollView, RefreshControl } from 'react-native';
-import { Image } from 'expo-image';
+import { TopAppBar } from '@/components/shared/TopAppBar';
 import { useState, useRef, useCallback } from 'react';
 import { useRouter } from 'expo-router';
 import { useFocusEffect } from '@react-navigation/native';
@@ -17,7 +17,6 @@ import { AdBanner } from '../../components/ads/AdBanner';
 import { theme } from '../../styles/theme';
 import { useAuth } from '../../store/authStore';
 import { savingsTips } from '../../utils/tips';
-import { MERKI_LOGO } from '../../constants/images';
 
 const styles = createHomeStyles(theme);
 
@@ -60,12 +59,10 @@ export default function HomeTab() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Image source={MERKI_LOGO} style={styles.headerLogo} contentFit="contain" />
-      </View>
+      <TopAppBar logo />
 
       <ScrollView
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: 140 }]}
+        contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
       >

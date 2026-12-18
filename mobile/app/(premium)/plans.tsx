@@ -1,3 +1,4 @@
+import { useBackOrReplace } from '@/hooks/useBackOrReplace';
 import { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -39,6 +40,7 @@ const plans = [
 
 export default function PlansScreen() {
   const router = useRouter();
+  const goBack = useBackOrReplace('/(tabs)/profile');
   const [selected, setSelected] = useState<(typeof plans)[number]>(plans[0]);
   const total = fromCents(selected.priceCents);
 
@@ -55,7 +57,7 @@ export default function PlansScreen() {
 
   return (
     <View style={styles.container}>
-      <TopAppBar title="Premium" onBackPress={() => router.back()} />
+      <TopAppBar title="Premium" onBackPress={goBack} />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <Card style={styles.benefits}>
           <CardTitle style={styles.title}>Merki Premium</CardTitle>

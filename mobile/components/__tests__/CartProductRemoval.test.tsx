@@ -2,16 +2,22 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import CartDetail from '@/app/(cart)/[id]';
 import { ToastTestProvider } from '@/components/__tests__/toastTestUtils';
 import { useCartStore } from '@/store/cartStore';
-import { deleteCartProduct, updateCartProductQuantity } from '@/services/cartService';
+import {
+  deleteCartProduct,
+  getCartDetail,
+  updateCartProductQuantity,
+} from '@/services/cartService';
 
+const mockReplace = jest.fn();
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ id: 'local_cart' }),
-  useRouter: () => ({}),
+  useRouter: () => ({ canGoBack: () => false, replace: mockReplace }),
 }));
 jest.mock('expo-network', () => ({ getNetworkStateAsync: async () => ({ isConnected: false }) }));
 jest.mock('@/store/authStore', () => ({ useAuth: () => ({ user: { id: 'user' } }) }));
 jest.mock('@/services/cartService', () => ({
   deleteCartProduct: jest.fn(),
+  getCartDetail: jest.fn(),
   updateCartProductQuantity: jest.fn(),
 }));
 jest.mock('@/components/ads/useInterstitialAd', () => ({ useInterstitialAd: () => ({}) }));
@@ -27,7 +33,6 @@ jest.mock('@/components/cart/CartActionsNav', () => {
   };
 });
 jest.mock('@/components/cart/ProductForm', () => ({ ProductForm: () => null }));
-jest.mock('@/components/shared/TopAppBar', () => ({ TopAppBar: () => null }));
 jest.mock('@/components/shared/BottomSheetModal', () => ({ BottomSheetModal: () => null }));
 jest.mock('@/components/cart/CompleteCartSheet', () => {
   const { Text } = jest.requireActual('react-native');
@@ -155,4 +160,15 @@ it('keeps the last positive quantity after failure and allows retry without writ
   await ui.findByText('Sin productos');
   expect(deleteCartProduct).toHaveBeenCalledTimes(2);
   expect(updateCartProductQuantity).toHaveBeenCalledTimes(1);
+});
+
+it('keeps Back available while loading a missing cart and after failure', async () => {
+  useCartStore.setState({ carts: [] });
+  jest.mocked(getCartDetail).mockRejectedValueOnce(new Error('Offline'));
+  const ui = render(<CartDetail />, { wrapper: ToastTestProvider });
+  expect(ui.getByRole('header', { name: 'Carrito' })).toBeVisible();
+  expect(ui.getByRole('button', { name: 'Volver' })).toBeEnabled();
+  expect(await ui.findByText('Carrito no encontrado')).toBeVisible();
+  fireEvent.press(ui.getByRole('button', { name: 'Volver' }));
+  expect(mockReplace).toHaveBeenCalledWith('/(tabs)');
 });

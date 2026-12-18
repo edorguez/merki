@@ -19,6 +19,8 @@ it('preserves tab press prevention, navigation and long press behavior', () => {
 
   const ui = render(<TabsNavigation {...props} />);
 
+  // The bar must occupy its own row so content clears it even at larger text sizes.
+  expect(ui.root).not.toHaveStyle({ position: 'absolute' });
   fireEvent.press(ui.getByLabelText('Inicio'));
   expect(emit).toHaveBeenCalledWith({ type: 'tabPress', target: 'index', canPreventDefault: true });
   expect(navigate).not.toHaveBeenCalled();

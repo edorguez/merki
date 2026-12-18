@@ -1,3 +1,4 @@
+import { useBackOrReplace } from '@/hooks/useBackOrReplace';
 import { useEffect, useState, useRef } from 'react';
 import { View, ScrollView, StyleSheet } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -21,6 +22,7 @@ const IS_PAGO_MOVIL_CONFIGURED = Boolean(
 
 export default function PagoMovilScreen() {
   const router = useRouter();
+  const goBack = useBackOrReplace('/(tabs)/profile');
 
   const { user } = useAuth();
   const { rate: bcvRate } = useBCV();
@@ -151,8 +153,9 @@ export default function PagoMovilScreen() {
 
   return (
     <View style={styles.container}>
-      <TopAppBar title="Pago Móvil" onBackPress={() => router.back()} />
+      <TopAppBar title="Pago Móvil" onBackPress={goBack} />
       <ScrollView
+        automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scrollContent}

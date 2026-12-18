@@ -12,18 +12,6 @@ export function createHomeStyles(theme: AppTheme) {
       paddingVertical: theme.spacing.lg,
       gap: theme.spacing.md,
     },
-    header: {
-      backgroundColor: theme.colors.surfaceContainerLowest + 'cc',
-      paddingHorizontal: theme.spacing.lg,
-      paddingVertical: theme.spacing.md,
-      alignItems: 'center',
-      justifyContent: 'center',
-      width: '100%',
-    },
-    headerLogo: {
-      height: 24,
-      aspectRatio: 1380 / 664,
-    },
     section: {
       gap: theme.spacing.lg,
     },

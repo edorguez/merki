@@ -5,12 +5,10 @@ import { useAppTheme } from '../../styles/theme';
 import { Button } from '../../components/Button';
 import { useScaleIn, useFadeSlideIn, useHeartbeat } from '../../hooks/animations';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function CheckoutSuccessScreen() {
   const router = useRouter();
   const theme = useAppTheme();
-  const insets = useSafeAreaInsets();
 
   const iconEnter = useScaleIn({ delay: 150 });
   const heartbeat = useHeartbeat();
@@ -25,7 +23,6 @@ export default function CheckoutSuccessScreen() {
       justifyContent: 'center',
       alignItems: 'center',
       paddingHorizontal: theme.spacing.lg,
-      paddingBottom: insets.bottom,
     },
     iconContainer: {
       width: 120,

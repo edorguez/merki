@@ -103,9 +103,9 @@ Included behavior/design:
   `<AdBanner screen="profile" style={{ marginVertical: theme.spacing.md }} />`
   remains rendered after the settings group; its internal premium/readiness
   gating is unchanged.
-- Scroll content keeps `paddingBottom: 140` so it clears the overlay floating tab
-  bar (the source branch used smaller padding because its nav reserved layout
-  space).
+- The [shared navigation update](2026-12-18-mobile-navigation.md) moves the floating
+  tab bar into normal layout. All three tabs share the logo header and reserve
+  the actual bar height automatically.
 - Regression test: `mobile/components/__tests__/ProfileSettings.test.tsx`
   (6 tests: guest sign-up, offline delete/logout guards, exact phrase, premium
   pending/plans routing, iOS premium hidden).
@@ -389,7 +389,7 @@ Still on commit `673bca5` on `feat/mobile-expokit`; evaluate and bring selective
   `register` are migrated; evaluate `forgot-password.tsx` and
   `reset-password.tsx` against `feat/mobile-expokit`.
 - **Home:** `mobile/app/(tabs)/index.tsx` (Create Cart and Latest Carts sections
-  are migrated on `feat/expokit-create-cart`; evaluate remaining home header /
+  are migrated on `feat/expokit-create-cart`; evaluate remaining
   BCV card / layout polish).
 - **Shopping/cart:** Review `mobile/app/(cart)/{_layout,[id],checkout-success}.tsx`
   against `feat/mobile-expokit`. Product card,

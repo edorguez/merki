@@ -9,7 +9,7 @@ const mockReplace = jest.fn();
 const mockCreate = jest.fn();
 let mockRate: number | null;
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ replace: mockReplace }),
+  useRouter: () => ({ replace: mockReplace, canGoBack: () => false }),
   useLocalSearchParams: () => ({
     billing: 'quarterly',
     usdPrice: '3.99',
@@ -189,4 +189,11 @@ it.each([
     expect.objectContaining({ priceBcv: 180, amountBs: 670.33, referenceNumber: '00123' }),
     'user'
   );
+});
+
+it('returns to profile when entering directly', () => {
+  render(<PagoMovil />, { wrapper: MerkiKitProvider });
+  expect(screen.getByRole('header', { name: 'Pago Móvil' })).toBeVisible();
+  fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
+  expect(mockReplace).toHaveBeenCalledWith('/(tabs)/profile');
 });
