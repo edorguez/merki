@@ -13,7 +13,7 @@ import { CompleteCartSheet } from '../../components/cart/CompleteCartSheet';
 import { ProductFormSheet } from '../../components/cart/ProductFormSheet';
 import { Icon } from '../../components/shared/Icon';
 import { FadeIn } from '../../components/shared/FadeIn';
-import { Skeleton } from '../../components/shared/Skeleton';
+import { CartDetailPlaceholder } from '@/components/shared/LoadingPlaceholders';
 import { showToast } from '../../lib/toast';
 import { CartActionsNav } from '../../components/cart/CartActionsNav';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
@@ -415,14 +415,11 @@ export default function CartDetailScreen() {
         {header}
         {isLoadingFromApi ? (
           <View style={styles.loading}>
-            <Skeleton height={96} radius={theme.borderRadius.md} />
-            <Skeleton height={160} radius={theme.borderRadius.md} />
-            <Skeleton height={80} radius={theme.borderRadius.md} />
-            <Skeleton height={80} radius={theme.borderRadius.md} />
+            <CartDetailPlaceholder />
           </View>
         ) : (
           <View style={styles.missing}>
-            <Text>Carrito no encontrado</Text>
+            <Text style={styles.emptyStateText}>Carrito no encontrado</Text>
           </View>
         )}
       </View>

@@ -1,25 +1,8 @@
 import { Tabs, useRouter } from 'expo-router';
-import { theme } from '../../styles/theme';
-import { View, StyleSheet, ActivityIndicator } from 'react-native';
-import { Image } from 'expo-image';
+import { AppLoadingScreen } from '@/components/shared/AppLoadingScreen';
 import { useSession } from '../../lib/auth-client';
-import { SPLASH_LOGO } from '../../constants/images';
 import { useEffect } from 'react';
 import { TabsNavigation } from '../../components/shared/TabsNavigation';
-
-const styles = StyleSheet.create({
-  loadingContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: theme.colors.white,
-    gap: 24,
-  },
-  loadingLogo: {
-    width: 140,
-    height: 140,
-  },
-});
 
 export default function TabsLayout() {
   const { data: session, isPending } = useSession();
@@ -31,14 +14,7 @@ export default function TabsLayout() {
     }
   }, [isPending, session, router]);
 
-  if (isPending || !session) {
-    return (
-      <View style={styles.loadingContainer}>
-        <Image source={SPLASH_LOGO} style={styles.loadingLogo} contentFit="contain" />
-        <ActivityIndicator size="large" color={theme.colors.primary} />
-      </View>
-    );
-  }
+  if (isPending || !session) return <AppLoadingScreen />;
 
   return (
     <Tabs

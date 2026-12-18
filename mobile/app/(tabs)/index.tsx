@@ -1,4 +1,6 @@
-import { View, ScrollView, RefreshControl } from 'react-native';
+import { AppRefreshControl } from '@/components/shared/AppRefreshControl';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
+import { View, ScrollView } from 'react-native';
 import { TopAppBar } from '@/components/shared/TopAppBar';
 import { useState, useRef, useCallback } from 'react';
 import { useRouter } from 'expo-router';
@@ -26,7 +28,6 @@ export default function HomeTab() {
   const cartsRef = useRef<LatestCartsSectionRef>(null);
   const bcvRef = useRef<BCVRateRef>(null);
 
-  const [refreshing, setRefreshing] = useState(false);
   const [currentTipIndex, setCurrentTipIndex] = useState(0);
   useFocusEffect(
     useCallback(() => {
@@ -38,16 +39,10 @@ export default function HomeTab() {
     setCurrentTipIndex(prev => (prev + 1) % savingsTips.length);
   }, []);
 
-  const handleRefresh = useCallback(async () => {
-    setRefreshing(true);
-    try {
-      await Promise.all([cartsRef.current?.refresh(), bcvRef.current?.refresh()]);
-    } catch {
-      // silently fail
-    } finally {
-      setRefreshing(false);
-    }
-  }, []);
+  const pull = usePullToRefresh(
+    () => Promise.allSettled([cartsRef.current?.refresh(), bcvRef.current?.refresh()]),
+    user?.id
+  );
 
   const handleCartCreated = useCallback(
     (id: string) => {
@@ -64,7 +59,7 @@ export default function HomeTab() {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
+        refreshControl={<AppRefreshControl {...pull} />}
       >
         <FadeIn delay={0}>
           <CreateCartSection userId={user?.id} onCartCreated={handleCartCreated} />

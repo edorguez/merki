@@ -1,3 +1,4 @@
+import { typography } from '@/styles/typography';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -414,10 +415,5 @@ const styles = StyleSheet.create({
   alignStart: { justifyContent: 'flex-start' },
   alignEnd: { justifyContent: 'flex-end' },
   action: { alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 4 },
-  label: {
-    fontSize: 12.5,
-    fontWeight: '400',
-    includeFontPadding: false,
-    textAlignVertical: 'center',
-  },
+  label: { ...typography.action, includeFontPadding: false, textAlignVertical: 'center' },
 });

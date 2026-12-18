@@ -1,3 +1,4 @@
+import { typography } from '@/styles/typography';
 import React, {
   memo,
   useCallback,
@@ -1114,7 +1115,7 @@ const styles = StyleSheet.create({
     marginLeft: -6,
     flexShrink: 1,
   },
-  title: { fontSize: 17, fontWeight: '400', letterSpacing: -0.3, flexShrink: 1 },
+  title: { ...typography.title, flexShrink: 1 },
   navs: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   nav: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   todayBtn: {
@@ -1123,14 +1124,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  todayText: {
-    fontSize: 13,
-    fontWeight: '400',
-    includeFontPadding: false,
-    textAlignVertical: 'center',
-  },
+  todayText: { ...typography.action, includeFontPadding: false, textAlignVertical: 'center' },
   weekRow: { flexDirection: 'row', marginBottom: 6 },
-  weekday: { flex: 1, textAlign: 'center', fontSize: 13, fontWeight: '400', letterSpacing: 0.2 },
+  weekday: { ...typography.label, flex: 1, textAlign: 'center' },
   gridClip: { overflow: 'hidden' },
   leaving: { position: 'absolute', top: 0, left: 0, right: 0 },
   week: { flexDirection: 'row', marginVertical: 1 },
@@ -1156,13 +1152,12 @@ const styles = StyleSheet.create({
   },
   fill: { borderWidth: 0 },
   day: {
-    fontSize: 15,
-    fontWeight: '400',
+    ...typography.body,
     fontVariant: ['tabular-nums'],
     includeFontPadding: false,
     textAlignVertical: 'center',
   },
-  dayStrong: { fontWeight: '400' },
+  dayStrong: typography.action,
   outside: { opacity: 0.4 },
   disabledText: { opacity: 0.35 },
   dots: { position: 'absolute', top: CIRCLE_TOP + CIRCLE + 3, flexDirection: 'row', gap: 2.5 },
@@ -1177,10 +1172,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1.5,
   },
-  pickText: {
-    fontSize: 15,
-    fontWeight: '400',
-    includeFontPadding: false,
-    textAlignVertical: 'center',
-  },
+  pickText: { ...typography.body, includeFontPadding: false, textAlignVertical: 'center' },
 });

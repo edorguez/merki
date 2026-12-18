@@ -56,7 +56,6 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
   },
   stepperLabel: {
-    fontSize: theme.typography.fontSize.sm,
-    fontWeight: theme.typography.fontWeight.regular,
+    ...theme.typography.body,
   },
 });

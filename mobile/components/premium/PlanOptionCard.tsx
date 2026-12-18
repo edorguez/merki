@@ -75,10 +75,6 @@ const styles = StyleSheet.create({
     borderRadius: theme.borderRadius.full,
     backgroundColor: theme.colors.primary,
   },
-  title: {
-    color: theme.colors.pepper,
-    fontSize: theme.typography.fontSize.bodyLarge,
-    fontWeight: theme.typography.fontWeight.semibold,
-  },
-  detail: { fontSize: theme.typography.fontSize.xs, color: theme.colors.onSurface },
+  title: { ...theme.typography.title, color: theme.colors.pepper },
+  detail: { ...theme.typography.body, color: theme.colors.onSurface },
 });

@@ -63,18 +63,6 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: spacing.xxs,
   },
-  title: {
-    fontSize: 16,
-    lineHeight: 22,
-    fontWeight: typography.fontWeight.semibold,
-    color: colors.pepper,
-    letterSpacing: -0.2,
-  },
-  text: {
-    fontSize: typography.fontSize.sm,
-    lineHeight: 20,
-    color: colors.pepper,
-    opacity: 0.85,
-    fontWeight: typography.fontWeight.regular,
-  },
+  title: { ...typography.title, color: colors.pepper },
+  text: { ...typography.body, color: colors.pepper, opacity: 0.85 },
 });

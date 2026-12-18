@@ -4,7 +4,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from 
 import { Badge } from '@/components/kit/ui/badge';
 import { Card } from '@/components/kit/ui/card';
 import { AnimatedAmount } from '@/components/shared/AnimatedAmount';
-import { Skeleton } from '@/components/shared/Skeleton';
+import { RatePlaceholder } from '@/components/shared/LoadingPlaceholders';
 import { Button } from '@/components/Button';
 import { theme } from '@/styles/theme';
 import { useBCV, type BCVRateRef } from '@/store/bcvStore';
@@ -54,11 +54,7 @@ export const BCVRateCard = forwardRef<BCVRateRef, object>((_props, ref) => {
   if (isLoading && !rate) {
     return (
       <Card padding={spacing.md} gap={spacing.sm} style={styles.card}>
-        <View style={styles.header}>
-          <Skeleton height={20} radius={borderRadius.full} width={92} />
-          <Skeleton height={12} radius={6} width={104} />
-        </View>
-        <Skeleton height={58} radius={borderRadius.lg} />
+        <RatePlaceholder />
       </Card>
     );
   }
@@ -110,13 +106,7 @@ const styles = StyleSheet.create({
   badge: {
     alignSelf: 'center',
   },
-  dateText: {
-    fontSize: typography.fontSize.xxs,
-    fontWeight: typography.fontWeight.regular,
-    color: colors.smoke,
-    textAlign: 'right',
-    flexShrink: 1,
-  },
+  dateText: { ...typography.caption, color: colors.smoke, textAlign: 'right', flexShrink: 1 },
   ratesTray: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -136,27 +126,10 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     backgroundColor: colors.stoneSurface,
   },
-  currencyLabel: {
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.medium,
-    color: colors.graphite,
-  },
-  usdValue: {
-    fontVariant: ['tabular-nums'],
-    fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.bold,
-    color: colors.primaryText,
-  },
-  eurValue: {
-    fontVariant: ['tabular-nums'],
-    fontSize: typography.fontSize.md,
-    fontWeight: typography.fontWeight.semibold,
-    color: colors.graphite,
-  },
-  errorText: {
-    color: colors.emberOrange,
-    fontSize: typography.fontSize.sm,
-  },
+  currencyLabel: { ...typography.label, color: colors.graphite },
+  usdValue: { ...typography.title, fontVariant: ['tabular-nums'], color: colors.primaryText },
+  eurValue: { ...typography.title, fontVariant: ['tabular-nums'], color: colors.graphite },
+  errorText: { ...typography.body, color: colors.emberOrange },
   retryRow: {
     alignSelf: 'flex-start',
   },

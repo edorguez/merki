@@ -91,3 +91,24 @@ describe('TipCard', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 });
+
+it('keeps the cached BCV rate visible on refresh and failure', () => {
+  const pending = {
+    rate: null,
+    lastFetched: null,
+    isLoading: true,
+    error: null,
+    refresh: mockRefresh,
+    loadRate: mockLoadRate,
+  };
+  jest.mocked(useBCV).mockReturnValue(pending);
+  const ui = render(<BCVRateCard />, { wrapper: MerkiKitProvider });
+  expect(ui.getByRole('progressbar', { name: 'Cargando tasa BCV', busy: true })).toBeTruthy();
+  const rate = { usdRate: 52.4, eurRate: 56.8, createdAt: '2026-12-16T12:00:00Z' };
+  for (const error of [null, new Error('offline')]) {
+    jest.mocked(useBCV).mockReturnValue({ ...pending, rate, error, isLoading: !error });
+    ui.rerender(<BCVRateCard />);
+    expect(ui.queryByRole('progressbar')).toBeNull();
+    expect(ui.getByText(formatBs(rate.usdRate))).toBeTruthy();
+  }
+});

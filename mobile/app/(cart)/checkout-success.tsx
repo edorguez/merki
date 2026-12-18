@@ -34,18 +34,16 @@ export default function CheckoutSuccessScreen() {
       marginBottom: theme.spacing.xl,
     },
     title: {
-      fontSize: theme.typography.fontSize.xl,
-      fontWeight: theme.typography.fontWeight.bold,
+      ...theme.typography.screen,
       color: theme.colors.onSurface,
       textAlign: 'center',
       marginBottom: theme.spacing.sm,
     },
     subtitle: {
-      fontSize: theme.typography.fontSize.md,
+      ...theme.typography.body,
       color: theme.colors.onSurfaceVariant,
       textAlign: 'center',
       marginBottom: theme.spacing.xxl,
-      lineHeight: 22,
     },
   });
 

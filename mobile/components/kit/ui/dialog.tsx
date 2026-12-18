@@ -1,3 +1,4 @@
+import { typography } from '@/styles/typography';
 import * as Haptics from 'expo-haptics';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
@@ -419,12 +420,7 @@ export function Dialog({
       {title ? (
         <Text
           accessibilityRole="header"
-          style={[
-            ios ? styles.titleIos : styles.title,
-            ff,
-            { color: colors.foreground },
-            centred && styles.textCenter,
-          ]}
+          style={[styles.title, ff, { color: colors.foreground }, centred && styles.textCenter]}
         >
           {title}
         </Text>
@@ -865,34 +861,26 @@ const styles = StyleSheet.create({
   contentIos: { paddingHorizontal: 18, paddingTop: 20, paddingBottom: 18 },
   haloWrap: { alignItems: 'center', marginBottom: 14, marginTop: -5 },
   haloWrapIos: { marginBottom: 10 },
-  title: { fontSize: 19, lineHeight: 25, fontWeight: '400', letterSpacing: -0.3 },
-  titleIos: { fontSize: 17, lineHeight: 22, fontWeight: '400', letterSpacing: -0.3 },
-  desc: { fontSize: 15, lineHeight: 21, fontWeight: '400', marginTop: 6 },
-  descIos: { fontSize: 13.5, lineHeight: 18, fontWeight: '400', marginTop: 4 },
+  title: typography.title,
+  desc: { ...typography.body, marginTop: 6 },
+  descIos: { ...typography.body, marginTop: 4 },
   textCenter: { textAlign: 'center' },
   field: { marginTop: 16 },
   fieldIos: { marginTop: 14 },
-  input: { minHeight: 48, paddingHorizontal: 14, fontSize: 16, borderWidth: 1 },
+  input: { ...typography.body, minHeight: 48, paddingHorizontal: 14, borderWidth: 1 },
   inputIos: {
+    ...typography.body,
     minHeight: 36,
     paddingHorizontal: 10,
-    fontSize: 14,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  error: { fontSize: 13, lineHeight: 18, fontWeight: '400', marginTop: 8 },
+  error: { ...typography.body, marginTop: 8 },
   children: { marginTop: 14 },
   row: { flexDirection: 'row' },
   flex: { flex: 1 },
   actions: { gap: 10, padding: 22, paddingTop: 22 },
   pill: { minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 },
-  pillText: {
-    fontSize: 16,
-    lineHeight: 21,
-    fontWeight: '400',
-    letterSpacing: -0.1,
-    includeFontPadding: false,
-    textAlignVertical: 'center',
-  },
+  pillText: { ...typography.action, includeFontPadding: false, textAlignVertical: 'center' },
   iosActions: { borderTopWidth: StyleSheet.hairlineWidth },
   iosButton: {
     minHeight: 46,
@@ -900,12 +888,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 12,
   },
-  iosText: {
-    fontSize: 17,
-    lineHeight: 22,
-    fontWeight: '400',
-    letterSpacing: -0.3,
-    includeFontPadding: false,
-    textAlignVertical: 'center',
-  },
+  iosText: { ...typography.action, includeFontPadding: false, textAlignVertical: 'center' },
 });

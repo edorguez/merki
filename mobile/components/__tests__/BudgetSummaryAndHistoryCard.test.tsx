@@ -14,6 +14,48 @@ jest.mock('../../store/bcvStore', () => ({
 }));
 
 describe('BudgetSummary', () => {
+  it.each([1, 1.5])(
+    'keeps the formatted total accessible and budget labels wrappable at fontScale %s',
+    fontScale => {
+      const motion = jest
+        .spyOn(
+          jest.requireActual<typeof import('@/hooks/animations')>('@/hooks/animations'),
+          'usePrefersReducedMotion'
+        )
+        .mockReturnValue(false);
+      const dimensions = jest
+        .spyOn(
+          jest.requireActual<typeof import('react-native')>('react-native'),
+          'useWindowDimensions'
+        )
+        .mockReturnValue({ width: 320, height: 640, scale: 2, fontScale });
+      try {
+        const ui = render(
+          <BudgetSummary
+            totalBs={12567.84}
+            totalUsd={62.84}
+            hasBudget
+            budgetBs={24000}
+            budgetUsd={120}
+          />,
+          { wrapper: MerkiKitProvider }
+        );
+        const total = ui.getByLabelText(formatBs(12567.84));
+        if (fontScale === 1) {
+          expect(total).toHaveStyle({ height: theme.typography.display.lineHeight });
+        } else {
+          expect(ui.getByText(formatBs(12567.84))).toHaveStyle(theme.typography.display);
+        }
+        for (const text of [`LÍMITE: ${formatBs(24000)}`, `Disponible: ${formatBs(11432.16)}`]) {
+          expect(ui.getByText(text).props.numberOfLines).toBeUndefined();
+        }
+      } finally {
+        dimensions.mockRestore();
+        motion.mockRestore();
+      }
+    }
+  );
+
   beforeEach(() => {
     jest.clearAllMocks();
     mockUseBCV.mockReturnValue({

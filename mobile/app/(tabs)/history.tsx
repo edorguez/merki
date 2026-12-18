@@ -1,5 +1,7 @@
+import { AppRefreshControl } from '@/components/shared/AppRefreshControl';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { useCallback, useMemo } from 'react';
-import { View, Text, FlatList, RefreshControl, type ListRenderItem } from 'react-native';
+import { View, Text, FlatList, type ListRenderItem } from 'react-native';
 import { TopAppBar } from '@/components/shared/TopAppBar';
 import { useRouter } from 'expo-router';
 import { useCartHistory } from '@/hooks/useCartHistory';
@@ -21,9 +23,10 @@ export default function HistoryTab() {
   const router = useRouter();
   const { user, isLoading: isAuthLoading } = useAuth();
 
-  const { carts, loading, failed, isOffline, refresh } = useCartHistory(
-    isAuthLoading ? undefined : user?.id || user?.userId
-  );
+  const accountId = isAuthLoading ? undefined : user?.id || user?.userId;
+  const { carts, loading, failed, isOffline, refresh } = useCartHistory(accountId);
+
+  const pull = usePullToRefresh(refresh, accountId);
 
   const handleCartPress = useCallback(
     (cartId: string) => {
@@ -57,7 +60,12 @@ export default function HistoryTab() {
 
         {isOffline && (
           <Text
-            style={{ fontSize: 10, color: theme.colors.ash, textAlign: 'center', marginBottom: 8 }}
+            style={{
+              ...theme.typography.caption,
+              color: theme.colors.ash,
+              textAlign: 'center',
+              marginBottom: 8,
+            }}
           >
             Datos locales sin conexión
           </Text>
@@ -86,9 +94,7 @@ export default function HistoryTab() {
         }
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl refreshing={loading && carts.length > 0} onRefresh={refresh} />
-        }
+        refreshControl={<AppRefreshControl {...pull} />}
       />
     </View>
   );

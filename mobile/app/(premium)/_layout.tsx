@@ -44,7 +44,7 @@ export default function PremiumLayout() {
         <Text
           style={{
             marginTop: theme.spacing.md,
-            fontSize: theme.typography.fontSize.md,
+            ...theme.typography.body,
             color: theme.colors.textSecondary,
             textAlign: 'center',
           }}

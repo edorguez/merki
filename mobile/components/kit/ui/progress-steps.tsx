@@ -1,3 +1,4 @@
+import { typography } from '@/styles/typography';
 import * as Haptics from 'expo-haptics';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -656,14 +657,8 @@ const styles = StyleSheet.create({
   hCol: { flex: 1, alignItems: 'center', minHeight: 44, paddingTop: H_PAD },
   hTop: { marginBottom: 10 },
   hLine: { position: 'absolute', top: H_PAD + NODE / 2 - LINE / 2 },
-  hLabel: {
-    fontSize: 12.5,
-    fontWeight: '400',
-    textAlign: 'center',
-    letterSpacing: -0.1,
-    paddingHorizontal: 2,
-  },
-  hDesc: { fontSize: 11, lineHeight: 14, textAlign: 'center', marginTop: 2, paddingHorizontal: 2 },
+  hLabel: { ...typography.label, textAlign: 'center', paddingHorizontal: 2 },
+  hDesc: { ...typography.caption, textAlign: 'center', marginTop: 2, paddingHorizontal: 2 },
   nodeBox: { width: NODE, height: NODE },
   node: {
     width: NODE,
@@ -675,8 +670,7 @@ const styles = StyleSheet.create({
   layer: { position: 'absolute', left: 0, top: 0 },
   halo: { position: 'absolute', left: -4, top: -4, width: NODE + 8, height: NODE + 8 },
   num: {
-    fontSize: 12.5,
-    fontWeight: '400',
+    ...typography.label,
     fontVariant: ['tabular-nums'],
     includeFontPadding: false,
     textAlignVertical: 'center',
@@ -687,8 +681,8 @@ const styles = StyleSheet.create({
   vLine: { flex: 1, minHeight: 16, marginTop: GAP + 2, marginBottom: GAP - 4 },
   vBody: { flex: 1, paddingTop: 5 },
   vBodyGap: { paddingBottom: 24 },
-  vLabel: { fontSize: 15.5, fontWeight: '400', letterSpacing: -0.25 },
-  vDesc: { fontSize: 13.5, lineHeight: 19, marginTop: 3 },
+  vLabel: typography.label,
+  vDesc: { ...typography.body, marginTop: 3 },
   bar: { alignSelf: 'stretch', gap: 10 },
   barHead: {
     flexDirection: 'row',
@@ -696,7 +690,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
   },
-  barStep: { fontSize: 13, fontWeight: '400', fontVariant: ['tabular-nums'] },
-  barLabel: { fontSize: 16, fontWeight: '400', letterSpacing: -0.25, flexShrink: 1 },
+  barStep: { ...typography.label, fontVariant: ['tabular-nums'] },
+  barLabel: { ...typography.label, flexShrink: 1 },
   barRow: { flexDirection: 'row', gap: 5 },
 });

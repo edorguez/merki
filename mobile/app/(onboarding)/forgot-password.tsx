@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAppTheme } from '../../styles/theme';
-import { Input } from '../../components/shared/Input';
+import { FloatingInput } from '@/components/kit/ui/floating-input';
+import { floatingInputProps } from '@/styles/inputs';
 import { Button } from '../../components/Button';
 import { requestPasswordReset } from '../../lib/auth-client';
 import { showToast } from '../../lib/toast';
@@ -69,17 +70,8 @@ export default function ForgotPasswordScreen() {
       gap: theme.spacing.sm,
       marginBottom: theme.spacing.md,
     },
-    title: {
-      fontSize: theme.typography.fontSize.xl,
-      fontWeight: theme.typography.fontWeight.semibold,
-      color: theme.colors.text,
-      letterSpacing: theme.typography.letterSpacing.xl,
-    },
-    subtitle: {
-      fontSize: theme.typography.fontSize.sm,
-      color: theme.colors.textSecondary,
-      textAlign: 'center',
-    },
+    title: { ...theme.typography.screen, color: theme.colors.text },
+    subtitle: { ...theme.typography.body, color: theme.colors.textSecondary, textAlign: 'center' },
     form: {
       gap: theme.spacing.md,
     },
@@ -92,7 +84,7 @@ export default function ForgotPasswordScreen() {
       color: theme.colors.meadowGreen,
     },
     successText: {
-      fontSize: theme.typography.fontSize.sm,
+      ...theme.typography.body,
       color: theme.colors.textSecondary,
       textAlign: 'center',
     },
@@ -100,14 +92,8 @@ export default function ForgotPasswordScreen() {
       alignItems: 'center',
       paddingVertical: theme.spacing.lg,
     },
-    footerText: {
-      fontSize: theme.typography.fontSize.sm,
-      color: theme.colors.textSecondary,
-    },
-    link: {
-      color: theme.colors.secondaryText,
-      fontWeight: theme.typography.fontWeight.semibold,
-    },
+    footerText: { ...theme.typography.body, color: theme.colors.textSecondary },
+    link: { ...theme.typography.action, color: theme.colors.secondaryText },
   });
 
   return (
@@ -137,11 +123,12 @@ export default function ForgotPasswordScreen() {
             </View>
           ) : (
             <View style={styles.form}>
-              <Input
-                leadingIcon={
+              <FloatingInput
+                {...floatingInputProps}
+                left={
                   <MaterialIcons name="mail-outline" size={20} color={theme.colors.textSecondary} />
                 }
-                placeholder="Correo electrónico"
+                label="Correo electrónico"
                 value={email}
                 onChangeText={setEmail}
                 autoCapitalize="none"

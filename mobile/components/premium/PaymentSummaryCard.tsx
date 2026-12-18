@@ -2,12 +2,15 @@ import { StyleSheet, Text, View } from 'react-native';
 import { ContactRound, Landmark, Smartphone } from 'lucide-react-native';
 import { Badge } from '@/components/kit/ui/badge';
 import { Card, CardTitle } from '@/components/kit/ui/card';
+import { Skeleton } from '@/components/kit/ui/skeleton';
+import { PaymentAmountPlaceholder } from '@/components/shared/LoadingPlaceholders';
 import { theme } from '@/styles/theme';
 import { formatAmount, formatBs, formatUsd } from '@/utils/currency';
 
 interface PaymentSummaryCardProps {
   periodLabel: string;
   rate: number;
+  rateLoading?: boolean;
   usd: number;
   bs: number;
   recipient: { bankName: string; phone: string; identification: string } | null;
@@ -16,10 +19,12 @@ interface PaymentSummaryCardProps {
 export function PaymentSummaryCard({
   periodLabel,
   rate,
+  rateLoading,
   usd,
   bs,
   recipient,
 }: PaymentSummaryCardProps) {
+  const pending = rateLoading && rate <= 0;
   const rows = recipient
     ? [
         { Icon: Landmark, label: 'Banco', value: recipient.bankName },
@@ -33,12 +38,24 @@ export function PaymentSummaryCard({
         <CardTitle style={styles.plan}>
           {periodLabel ? `Premium · ${periodLabel}` : 'Premium'}
         </CardTitle>
-        <Badge variant="soft" tone="accent" size="sm">
-          {rate > 0 ? 'BCV ' + formatAmount(rate) : 'Tasa no disponible'}
-        </Badge>
+        {pending ? (
+          <Skeleton
+            width={theme.spacing.xxl * 2}
+            height={theme.typography.body.lineHeight}
+            radius="full"
+          />
+        ) : (
+          <Badge variant="soft" tone="accent" size="sm">
+            {rate > 0 ? 'BCV ' + formatAmount(rate) : 'Tasa no disponible'}
+          </Badge>
+        )}
       </View>
       <View style={styles.amountRow}>
-        <Text style={styles.amount}>{bs > 0 ? formatBs(bs) : 'Monto no disponible'}</Text>
+        {pending ? (
+          <PaymentAmountPlaceholder />
+        ) : (
+          <Text style={styles.amount}>{bs > 0 ? formatBs(bs) : 'Monto no disponible'}</Text>
+        )}
         <Text style={styles.usd}>{formatUsd(usd)}</Text>
       </View>
       {recipient ? (
@@ -74,22 +91,10 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
   },
   plan: { flexGrow: 1 },
-  amount: {
-    color: theme.colors.primaryText,
-    fontSize: theme.typography.fontSize.headlineSmall,
-    fontWeight: theme.typography.fontWeight.bold,
-  },
-  usd: {
-    color: theme.colors.textSecondary,
-    fontSize: theme.typography.fontSize.sm,
-    fontWeight: theme.typography.fontWeight.regular,
-  },
-  value: {
-    color: theme.colors.pepper,
-    fontSize: theme.typography.fontSize.sm,
-    fontWeight: theme.typography.fontWeight.semibold,
-  },
+  amount: { ...theme.typography.display, color: theme.colors.primaryText },
+  usd: { ...theme.typography.body, color: theme.colors.textSecondary },
+  value: { ...theme.typography.action, color: theme.colors.pepper },
   detail: { flexGrow: 1, textAlign: 'right' },
-  label: { color: theme.colors.onSurface, fontSize: theme.typography.fontSize.sm },
+  label: { ...theme.typography.label, color: theme.colors.onSurface },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: theme.colors.outlineVariant },
 });

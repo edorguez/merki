@@ -1,3 +1,4 @@
+import { typography } from '@/styles/typography';
 import React, { forwardRef, useEffect, useMemo, useState, type ComponentRef } from 'react';
 import {
   AccessibilityInfo,
@@ -427,7 +428,7 @@ const styles = StyleSheet.create({
   bars: { flex: 1, flexDirection: 'row', gap: 6 },
   track: { flex: 1, height: 5, borderRadius: 3, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 3, overflow: 'hidden', transformOrigin: 'left center' },
-  level: { fontSize: 12.5, fontWeight: '400', minWidth: 72, textAlign: 'right' },
+  level: { ...typography.label, minWidth: 72, textAlign: 'right' },
   checklist: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -437,5 +438,5 @@ const styles = StyleSheet.create({
   },
   rule: { width: '50%', flexDirection: 'row', alignItems: 'center', gap: 7, paddingRight: 6 },
   ruleIcon: { width: 16, height: 16 },
-  ruleText: { flexShrink: 1, fontSize: 12.5, lineHeight: 17 },
+  ruleText: { ...typography.body, flexShrink: 1 },
 });

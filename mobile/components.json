@@ -156,6 +156,11 @@
       "version": "0.6.0",
       "kitVersion": 6,
       "dir": "components/kit"
+    },
+    "spinner": {
+      "version": "0.6.0",
+      "kitVersion": 6,
+      "dir": "components/kit"
     }
   },
   "files": {
@@ -189,6 +194,7 @@
     "components/kit/ui/segmented-control.tsx": "0b9ffb10394765d0ea072e4be4293c736418f64682a816bbea4d7b0815ada0ed",
     "components/kit/ui/calendar.tsx": "29c8c03844ebb5d0dda1445d0ff348d99f71d4468cdfb9358f18c60828ba1254",
     "components/kit/ui/date-picker.tsx": "c28c5181dafb964cd41c3811aa38d5f8a157e57b1746858d92c7ab26124983b1",
-    "components/kit/ui/slide-to-confirm.tsx": "a8be19567af7abd6d720092ff5155a2bcf528486dbff06f7a4568ad76c060f71"
+    "components/kit/ui/slide-to-confirm.tsx": "a8be19567af7abd6d720092ff5155a2bcf528486dbff06f7a4568ad76c060f71",
+    "components/kit/ui/spinner.tsx": "77f4349c69228e5546875b4733c9a061620d14736552ceac5d040ea9e3eb94c8"
   }
 }

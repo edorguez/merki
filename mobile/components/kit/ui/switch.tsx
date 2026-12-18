@@ -1,3 +1,4 @@
+import { typography } from '@/styles/typography';
 import * as Haptics from 'expo-haptics';
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import {
@@ -459,8 +460,8 @@ function useReduceMotion() {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 44 },
   text: { flex: 1 },
-  label: { fontSize: 15.5, fontWeight: '400' },
-  description: { fontSize: 13, lineHeight: 18, marginTop: 2 },
+  label: typography.label,
+  description: { ...typography.body, marginTop: 2 },
   track: { justifyContent: 'center' },
   thumb: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   halo: { position: 'absolute' },

@@ -1,3 +1,4 @@
+import { typography } from '@/styles/typography';
 import React, {
   useCallback,
   useEffect,
@@ -148,21 +149,17 @@ const SIZES: Record<
   SelectSize,
   {
     h: number;
-    font: number;
     pad: number;
     icon: number;
     chip: number;
-    chipFont: number;
     corner: number;
   }
 > = {
-  sm: { h: 44, font: 15, pad: 12, icon: 16, chip: 24, chipFont: 12.5, corner: -2 },
-  md: { h: 54, font: 16, pad: 16, icon: 18, chip: 28, chipFont: 13.5, corner: 0 },
-  lg: { h: 64, font: 17.5, pad: 18, icon: 20, chip: 32, chipFont: 15, corner: 4 },
+  sm: { h: 44, pad: 12, icon: 16, chip: 24, corner: -2 },
+  md: { h: 54, pad: 16, icon: 18, chip: 28, corner: 0 },
+  lg: { h: 64, pad: 18, icon: 20, chip: 32, corner: 4 },
 };
-const FLOAT_SCALE = 0.78;
-/** Font size of the static label used when `floatingLabel` is false. */
-const LABEL_ABOVE_FONT: Record<SelectSize, number> = { sm: 13, md: 14, lg: 14.5 };
+const FLOAT_SCALE = typography.label.fontSize / typography.body.fontSize;
 const ICON_GAP = 32;
 const GAP = 8; // space between field and dropdown
 const EDGE = 12; // keep the dropdown this far from the window edges
@@ -617,12 +614,7 @@ export function Select<T extends string | number = string>({
         returnKeyType="done"
         accessibilityLabel={searchPlaceholder}
         maxFontSizeMultiplier={FONT_CAP}
-        style={[
-          styles.searchInput,
-          ff,
-          { color: colors.foreground, fontSize: dense ? 15 : 16 },
-          webInput,
-        ]}
+        style={[styles.searchInput, typography.body, ff, { color: colors.foreground }, webInput]}
       />
       {query ? (
         <Pressable
@@ -709,13 +701,7 @@ export function Select<T extends string | number = string>({
             >
               <Icon name="search" size={dense ? 16 : 20} color={colors.mutedForeground} />
             </View>
-            <Text
-              style={[
-                styles.emptyTitle,
-                ff,
-                { color: colors.foreground, fontSize: dense ? 14 : 15 },
-              ]}
-            >
+            <Text style={[styles.emptyTitle, ff, { color: colors.foreground }]}>
               {q ? labels.noResults : labels.noOptions}
             </Text>
             {q ? (
@@ -747,7 +733,7 @@ export function Select<T extends string | number = string>({
             >
               <Text
                 maxFontSizeMultiplier={FONT_CAP}
-                style={[styles.footDenseText, ff, { color: colors.mutedForeground }]}
+                style={[styles.footText, ff, { color: colors.mutedForeground }]}
               >
                 {labels.clear}
               </Text>
@@ -769,7 +755,7 @@ export function Select<T extends string | number = string>({
             >
               <Text
                 maxFontSizeMultiplier={FONT_CAP}
-                style={[styles.footDenseText, styles.footStrong, ff, { color: readableOn(tint) }]}
+                style={[styles.footText, ff, { color: readableOn(tint) }]}
               >
                 {labels.done}
               </Text>
@@ -804,13 +790,7 @@ export function Select<T extends string | number = string>({
             >
               <Text
                 maxFontSizeMultiplier={FONT_CAP}
-                style={[
-                  styles.footText,
-                  styles.footStrong,
-                  styles.tabular,
-                  ff,
-                  { color: readableOn(tint) },
-                ]}
+                style={[styles.footText, styles.tabular, ff, { color: readableOn(tint) }]}
               >
                 {many.length ? labels.doneCount(many.length) : labels.done}
               </Text>
@@ -867,7 +847,6 @@ export function Select<T extends string | number = string>({
           style={[
             styles.topLabel,
             ff,
-            { fontSize: LABEL_ABOVE_FONT[size] },
             labelStyle,
             { color: topLabelColor, opacity: disabled ? 0.5 : 1 },
           ]}
@@ -966,7 +945,7 @@ export function Select<T extends string | number = string>({
                           <Text
                             numberOfLines={1}
                             maxFontSizeMultiplier={FONT_CAP}
-                            style={[styles.chipText, ff, { color: tint, fontSize: sz.chipFont }]}
+                            style={[styles.chipText, ff, { color: tint }]}
                           >
                             {item.option.label}
                           </Text>
@@ -1016,30 +995,21 @@ export function Select<T extends string | number = string>({
                           {maxChips > 0 ? (
                             <Text
                               maxFontSizeMultiplier={FONT_CAP}
-                              style={[
-                                styles.chipText,
-                                styles.tabular,
-                                ff,
-                                { color: tint, fontSize: sz.chipFont },
-                              ]}
+                              style={[styles.chipText, styles.tabular, ff, { color: tint }]}
                             >
                               +
                             </Text>
                           ) : null}
                           <RollingNumber
                             value={item.more}
-                            distance={sz.chipFont}
+                            distance={typography.label.lineHeight}
                             reduce={reduce}
-                            style={[styles.chipText, ff, { color: tint, fontSize: sz.chipFont }]}
+                            style={[styles.chipText, ff, { color: tint }]}
                           />
                           {maxChips > 0 ? null : (
                             <Text
                               maxFontSizeMultiplier={FONT_CAP}
-                              style={[
-                                styles.chipText,
-                                ff,
-                                { color: tint, fontSize: sz.chipFont, marginLeft: 3 },
-                              ]}
+                              style={[styles.chipText, ff, { color: tint, marginLeft: 3 }]}
                             >
                               {labels.selectedSuffix}
                             </Text>
@@ -1056,8 +1026,7 @@ export function Select<T extends string | number = string>({
                   style={[
                     ff,
                     {
-                      fontSize: sz.font,
-                      fontWeight: '400',
+                      ...typography.body,
                       color: current ? colors.foreground : colors.mutedForeground,
                       paddingLeft: textLeft,
                       paddingRight: sz.pad + sz.icon + 8,
@@ -1108,7 +1077,11 @@ export function Select<T extends string | number = string>({
                     style={[
                       styles.label,
                       ff,
-                      { fontSize: sz.font, backgroundColor: bg },
+                      {
+                        ...typography.body,
+                        fontWeight: typography.label.fontWeight,
+                        backgroundColor: bg,
+                      },
                       labelStyle,
                       { color: labelColor },
                     ]}
@@ -1420,7 +1393,7 @@ function OptionRow<T extends string | number>({
           style={[
             styles.rowLabel,
             ff,
-            { color: colors.foreground, fontSize: dense ? 15 : 16 },
+            { color: colors.foreground },
             selected && styles.rowLabelOn,
             textStyle,
           ]}
@@ -1430,11 +1403,7 @@ function OptionRow<T extends string | number>({
             text={option.description}
             query={query}
             tint={tint}
-            style={[
-              styles.rowDesc,
-              ff,
-              { color: colors.mutedForeground, fontSize: dense ? 12.5 : 13 },
-            ]}
+            style={[styles.rowDesc, ff, { color: colors.mutedForeground }]}
           />
         ) : null}
       </View>
@@ -1950,16 +1919,16 @@ const styles = StyleSheet.create({
   more: { gap: 0, paddingHorizontal: 9, flexShrink: 0 },
   chipIcon: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   chipText: {
-    fontWeight: '400',
+    ...typography.label,
     flexShrink: 1,
     includeFontPadding: false,
     textAlignVertical: 'center',
   },
-  tabular: { fontVariant: ['tabular-nums'], fontWeight: '400' },
+  tabular: { ...typography.label, fontVariant: ['tabular-nums'] },
   roll: { overflow: 'hidden' },
   rollPrev: { position: 'absolute', left: 0, top: 0 },
   badge: { flexDirection: 'row', alignItems: 'center', minHeight: 24, paddingHorizontal: 9 },
-  badgeText: { fontSize: 12.5, fontWeight: '400' },
+  badgeText: typography.label,
   badgeSuffix: { marginLeft: 3 },
   chipX: { alignItems: 'center', justifyContent: 'center' },
   labelWrap: {
@@ -1969,10 +1938,10 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     transformOrigin: 'left center',
   },
-  label: { fontWeight: '400', paddingHorizontal: 5, marginLeft: -5 },
-  topLabel: { fontWeight: '400', marginBottom: 7, marginHorizontal: 1, letterSpacing: 0.01 },
+  label: { ...typography.label, paddingHorizontal: 5, marginLeft: -5 },
+  topLabel: { ...typography.label, marginBottom: 7, marginHorizontal: 1 },
   message: { flexDirection: 'row', alignItems: 'flex-start', gap: 5, marginTop: 7, marginLeft: 2 },
-  helper: { flex: 1, fontSize: 12.5, lineHeight: 17 },
+  helper: { ...typography.body, flex: 1 },
   chevronWrap: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   sheetHost: { flex: 1, justifyContent: 'flex-end' },
   centered: { justifyContent: 'center', alignItems: 'center' },
@@ -1982,9 +1951,9 @@ const styles = StyleSheet.create({
   },
   sheetHeader: { alignItems: 'center', paddingTop: 10, paddingBottom: 12 },
   grabber: { width: 40, height: 5, borderRadius: 3, marginBottom: 12 },
-  title: { fontSize: 17, fontWeight: '400', letterSpacing: -0.2, marginTop: 4 },
+  title: { ...typography.title, marginTop: 4 },
   subtitleRow: { minHeight: 26, marginTop: 4, alignItems: 'center', justifyContent: 'center' },
-  subtitle: { fontSize: 13 },
+  subtitle: typography.body,
   search: {
     minHeight: 44,
     marginBottom: 8,
@@ -2016,14 +1985,7 @@ const styles = StyleSheet.create({
   listContent: { paddingBottom: 6 },
   listDense: { padding: PANEL_PAD },
   sep: { height: StyleSheet.hairlineWidth, marginVertical: 4, marginHorizontal: -PANEL_PAD },
-  groupTitle: {
-    fontSize: 12,
-    fontWeight: '400',
-    letterSpacing: 0.2,
-    paddingHorizontal: 14,
-    paddingTop: 10,
-    paddingBottom: 6,
-  },
+  groupTitle: { ...typography.label, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 6 },
   groupDense: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4 },
   empty: { alignItems: 'center', paddingVertical: 24, paddingHorizontal: 16 },
   emptyDense: { alignItems: 'center', paddingVertical: 18, paddingHorizontal: 12 },
@@ -2036,8 +1998,8 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   emptyIconDense: { width: 34, height: 34, borderRadius: 17, marginBottom: 8 },
-  emptyTitle: { fontWeight: '400', textAlign: 'center' },
-  emptyText: { fontSize: 13, marginTop: 3, textAlign: 'center' },
+  emptyTitle: { ...typography.title, textAlign: 'center' },
+  emptyText: { ...typography.body, marginTop: 3, textAlign: 'center' },
   footer: {
     flexDirection: 'row',
     gap: 8,
@@ -2047,8 +2009,7 @@ const styles = StyleSheet.create({
   },
   footBtn: { minHeight: 44, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
   footMain: { flex: 1 },
-  footText: { fontSize: 15, fontWeight: '400' },
-  footStrong: { fontWeight: '400' },
+  footText: typography.action,
   footDense: {
     minHeight: FOOT_H,
     flexDirection: 'row',
@@ -2070,7 +2031,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   footMid: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  footDenseText: { fontSize: 14, fontWeight: '400' },
   dropdown: {
     position: 'absolute',
     borderWidth: StyleSheet.hairlineWidth,
@@ -2092,10 +2052,10 @@ const styles = StyleSheet.create({
   },
   rowIcon: { minWidth: 24, alignItems: 'center' },
   rowText: { flex: 1, paddingVertical: 8 },
-  rowLabel: { fontWeight: '400' },
-  rowLabelOn: { fontWeight: '400' },
-  rowDesc: { marginTop: 1, fontWeight: '400' },
-  match: { fontWeight: '400' },
+  rowLabel: typography.body,
+  rowLabelOn: typography.action,
+  rowDesc: { ...typography.body, marginTop: 1 },
+  match: typography.action,
   checkWrap: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
   box: { borderWidth: 1.6, alignItems: 'center', justifyContent: 'center' },
   boxFill: {

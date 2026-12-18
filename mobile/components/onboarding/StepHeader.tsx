@@ -37,10 +37,5 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
   },
   progress: { flex: 1, maxWidth: 108 },
-  label: {
-    flexShrink: 1,
-    color: theme.colors.graphite,
-    fontSize: theme.typography.fontSize.sm,
-    fontWeight: theme.typography.fontWeight.semibold,
-  },
+  label: { ...theme.typography.label, flexShrink: 1, color: theme.colors.graphite },
 });

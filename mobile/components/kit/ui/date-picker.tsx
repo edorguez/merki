@@ -1,3 +1,4 @@
+import { typography } from '@/styles/typography';
 import React, {
   useEffect,
   useLayoutEffect,
@@ -158,14 +159,12 @@ type FlatProps = DatePickerBaseProps & {
 // Controls stop growing at iOS's largest standard text size (xxxL ≈ 1.35×) so they keep their shape;
 // content text scales all the way.
 const FONT_CAP = 1.35;
-const SIZES: Record<DatePickerSize, { h: number; font: number; pad: number; icon: number }> = {
-  sm: { h: 46, font: 15, pad: 12, icon: 17 },
-  md: { h: 56, font: 16, pad: 16, icon: 19 },
-  lg: { h: 66, font: 17.5, pad: 18, icon: 21 },
+const SIZES: Record<DatePickerSize, { h: number; pad: number; icon: number }> = {
+  sm: { h: 46, pad: 12, icon: 17 },
+  md: { h: 56, pad: 16, icon: 19 },
+  lg: { h: 66, pad: 18, icon: 21 },
 };
-const FLOAT_SCALE = 0.78;
-/** Font size of the static label used when `floatingLabel` is false. */
-const LABEL_ABOVE_FONT: Record<DatePickerSize, number> = { sm: 13, md: 14, lg: 14.5 };
+const FLOAT_SCALE = typography.label.fontSize / typography.body.fontSize;
 const EMPTY_RANGE: DateRange = { start: null, end: null };
 
 const isRange = (v: Picked): v is DateRange => !!v && !(v instanceof Date);
@@ -701,7 +700,6 @@ export function DatePicker(props: DatePickerProps) {
           style={[
             styles.topLabel,
             ff,
-            { fontSize: LABEL_ABOVE_FONT[size] },
             labelStyle,
             { color: topLabelColor, opacity: disabled ? 0.5 : 1 },
           ]}
@@ -753,7 +751,7 @@ export function DatePicker(props: DatePickerProps) {
               styles.value,
               ff,
               {
-                fontSize: sz.font,
+                ...typography.body,
                 color: text ? colors.foreground : colors.mutedForeground,
                 paddingLeft: sz.pad,
                 paddingRight: sz.icon + sz.pad + 8 + rightIcons,
@@ -800,7 +798,11 @@ export function DatePicker(props: DatePickerProps) {
                 style={[
                   styles.label,
                   ff,
-                  { fontSize: sz.font, backgroundColor: bg },
+                  {
+                    ...typography.body,
+                    fontWeight: typography.label.fontWeight,
+                    backgroundColor: bg,
+                  },
                   labelStyle,
                   { color: labelColor },
                 ]}
@@ -1128,8 +1130,8 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     transformOrigin: 'left center',
   },
-  label: { fontWeight: '400', paddingHorizontal: 5, marginLeft: -5 },
-  topLabel: { fontWeight: '400', marginBottom: 6, marginHorizontal: 2 },
+  label: { ...typography.label, paddingHorizontal: 5, marginLeft: -5 },
+  topLabel: { ...typography.label, marginBottom: 6, marginHorizontal: 2 },
   adorn: {
     position: 'absolute',
     top: 0,
@@ -1146,7 +1148,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   message: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6, marginLeft: 4 },
-  helper: { flex: 1, fontSize: 12.5 },
+  helper: { ...typography.body, flex: 1 },
   sheetHost: { flex: 1, justifyContent: 'flex-end' },
   centered: { justifyContent: 'center', alignItems: 'center' },
   sheet: {
@@ -1162,8 +1164,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   grabber: { width: 40, height: 5, borderRadius: 3, marginBottom: 12 },
-  title: { fontSize: 17, fontWeight: '400', letterSpacing: -0.2, marginTop: 4 },
-  subtitle: { fontSize: 13.5, fontWeight: '400', marginTop: 3, fontVariant: ['tabular-nums'] },
+  title: { ...typography.title, marginTop: 4 },
+  subtitle: { ...typography.body, marginTop: 3, fontVariant: ['tabular-nums'] },
   presetScroll: { flexGrow: 0, flexShrink: 0 },
   calendarScroll: { flexGrow: 0, flexShrink: 1 },
   presets: { gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
@@ -1174,12 +1176,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  presetText: {
-    fontSize: 13.5,
-    fontWeight: '400',
-    includeFontPadding: false,
-    textAlignVertical: 'center',
-  },
+  presetText: { ...typography.action, includeFontPadding: false, textAlignVertical: 'center' },
   calendar: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 6 },
   footer: {
     flexDirection: 'row',
@@ -1191,12 +1188,7 @@ const styles = StyleSheet.create({
   },
   footBtn: { minHeight: 46, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
   footMain: { flex: 1 },
-  footText: {
-    fontSize: 15,
-    fontWeight: '400',
-    includeFontPadding: false,
-    textAlignVertical: 'center',
-  },
+  footText: { ...typography.action, includeFontPadding: false, textAlignVertical: 'center' },
   popover: {
     position: 'absolute',
     paddingTop: 10,

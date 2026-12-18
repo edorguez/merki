@@ -1,3 +1,4 @@
+import { typography } from '@/styles/typography';
 import * as Haptics from 'expo-haptics';
 import React, { useEffect, useId, useState } from 'react';
 import {
@@ -311,8 +312,7 @@ export function Avatar({
               ff,
               {
                 color: ink,
-                fontSize: Math.max(9, px * (initials.length > 1 ? 0.37 : 0.42)),
-                letterSpacing: px >= 56 ? 0.4 : 0,
+                ...(px >= 56 ? typography.display : px >= 40 ? typography.title : typography.label),
               },
               ink === '#ffffff' && look !== 'soft' ? styles.inkShadow : null,
             ]}
@@ -493,11 +493,7 @@ export function Avatar({
           {badgeText ? (
             <Text
               allowFontScaling={false}
-              style={[
-                styles.badgeText,
-                ff,
-                { color: colors.dangerForeground, fontSize: Math.max(9, badgeH * 0.6) },
-              ]}
+              style={[styles.badgeText, ff, { color: colors.dangerForeground }]}
             >
               {badgeText}
             </Text>
@@ -822,10 +818,6 @@ export function AvatarGroup({
             ff,
             {
               color: colors.foreground,
-              fontSize: Math.max(
-                8,
-                px * (extraText.length <= 2 ? 0.34 : extraText.length === 3 ? 0.29 : 0.24)
-              ),
             },
           ]}
         >
@@ -928,7 +920,7 @@ const styles = StyleSheet.create({
   face: { overflow: 'visible' },
   clip: { flex: 1, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   initials: {
-    fontWeight: '400',
+    ...typography.label,
     includeFontPadding: false,
     textAlign: 'center',
     textAlignVertical: 'center',
@@ -941,20 +933,10 @@ const styles = StyleSheet.create({
   pulse: { position: 'absolute' },
   dot: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   badge: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
-  badgeText: {
-    fontWeight: '400',
-    letterSpacing: -0.2,
-    includeFontPadding: false,
-    textAlignVertical: 'center',
-  },
+  badgeText: { ...typography.caption, includeFontPadding: false, textAlignVertical: 'center' },
   group: { flexDirection: 'row', alignItems: 'center' },
   more: { alignItems: 'center', justifyContent: 'center' },
-  moreText: {
-    fontWeight: '400',
-    letterSpacing: -0.2,
-    includeFontPadding: false,
-    textAlignVertical: 'center',
-  },
+  moreText: { ...typography.caption, includeFontPadding: false, textAlignVertical: 'center' },
 });
 
 export type PortraitShape = 'pebble' | 'bloom' | 'stamp' | 'squircle' | 'halo';

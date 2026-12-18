@@ -23,5 +23,5 @@ export function PremiumBenefits() {
 const styles = StyleSheet.create({
   list: { gap: theme.spacing.xs },
   row: { flexDirection: 'row', gap: theme.spacing.xs, alignItems: 'center' },
-  text: { flex: 1, color: theme.colors.onPrimaryContainer, fontSize: theme.typography.fontSize.sm },
+  text: { ...theme.typography.body, flex: 1, color: theme.colors.onPrimaryContainer },
 });

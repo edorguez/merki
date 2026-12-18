@@ -1,3 +1,4 @@
+import { typography } from '@/styles/typography';
 import React, { useEffect, useId, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -70,13 +71,10 @@ export interface FabProps {
 // content text scales all the way.
 const FONT_CAP = 1.35;
 
-const SIZES: Record<
-  FabSize,
-  { main: number; mini: number; icon: number; font: number; pad: number }
-> = {
-  sm: { main: 40, mini: 36, icon: 20, font: 14, pad: 16 },
-  md: { main: 56, mini: 42, icon: 24, font: 15, pad: 20 },
-  lg: { main: 64, mini: 46, icon: 28, font: 16, pad: 22 },
+const SIZES: Record<FabSize, { main: number; mini: number; icon: number; pad: number }> = {
+  sm: { main: 40, mini: 36, icon: 20, pad: 16 },
+  md: { main: 56, mini: 42, icon: 24, pad: 20 },
+  lg: { main: 64, mini: 46, icon: 28, pad: 22 },
 };
 
 /**
@@ -680,7 +678,7 @@ export function Fab({
                         styles.label,
                         ff,
                         styles.noShrink,
-                        { color: look.fg, fontSize: s.font, paddingRight: s.pad, opacity: labelOp },
+                        { color: look.fg, paddingRight: s.pad, opacity: labelOp },
                       ]}
                     >
                       {label}
@@ -700,7 +698,7 @@ export function Fab({
               <Text
                 onLayout={e => setLabelW(Math.ceil(e.nativeEvent.layout.width))}
                 maxFontSizeMultiplier={FONT_CAP}
-                style={[styles.label, ff, styles.measure, { fontSize: s.font }]}
+                style={[styles.label, ff, styles.measure]}
               >
                 {label}
               </Text>
@@ -806,13 +804,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: StyleSheet.hairlineWidth,
   },
-  chipText: {
-    fontSize: 13.5,
-    fontWeight: '400',
-    letterSpacing: -0.1,
-    includeFontPadding: false,
-    textAlignVertical: 'center',
-  },
+  chipText: { ...typography.action, includeFontPadding: false, textAlignVertical: 'center' },
   mini: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -823,8 +815,7 @@ const styles = StyleSheet.create({
   content: { flexDirection: 'row', alignItems: 'center', height: '100%' },
   iconOver: { position: 'absolute' },
   label: {
-    fontWeight: '400',
-    letterSpacing: -0.1,
+    ...typography.action,
     marginLeft: -4,
     includeFontPadding: false,
     textAlignVertical: 'center',

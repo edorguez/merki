@@ -1,3 +1,4 @@
+import { typography } from '@/styles/typography';
 import * as Haptics from 'expo-haptics';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
@@ -55,10 +56,10 @@ export interface SegmentedControlProps {
 // content text scales all the way.
 const FONT_CAP = 1.35;
 
-const SIZES: Record<SegmentedControlSize, { h: number; font: number; px: number; icon: number }> = {
-  sm: { h: 32, font: 13, px: 12, icon: 14 },
-  md: { h: 40, font: 14.5, px: 16, icon: 16 },
-  lg: { h: 48, font: 16, px: 20, icon: 18 },
+const SIZES: Record<SegmentedControlSize, { h: number; px: number; icon: number }> = {
+  sm: { h: 32, px: 12, icon: 14 },
+  md: { h: 40, px: 16, icon: 16 },
+  lg: { h: 48, px: 20, icon: 18 },
 };
 
 const INSET = 3;
@@ -311,7 +312,7 @@ interface SegmentProps {
   onPressIn: (e: GestureResponderEvent) => void;
   onLayout: (e: LayoutChangeEvent) => void;
   fullWidth: boolean;
-  size: { h: number; font: number; px: number; icon: number };
+  size: { h: number; px: number; icon: number };
   height: number;
   activeFg: string;
   idleFg: string;
@@ -398,7 +399,7 @@ function Segment({
           <Animated.Text
             numberOfLines={1}
             maxFontSizeMultiplier={FONT_CAP}
-            style={[styles.label, ff, { fontSize: size.font, color }]}
+            style={[styles.label, ff, { color }]}
           >
             {option.label}
           </Animated.Text>
@@ -431,8 +432,7 @@ const styles = StyleSheet.create({
   segment: { alignItems: 'center', justifyContent: 'center', minWidth: 0 },
   content: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   label: {
-    fontWeight: '400',
-    letterSpacing: -0.1,
+    ...typography.label,
     userSelect: 'none',
     includeFontPadding: false,
     textAlignVertical: 'center',

@@ -103,28 +103,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xs,
   },
-  metaText: {
-    flex: 1,
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.medium,
-    color: colors.graphite,
-  },
+  metaText: { ...typography.caption, flex: 1, color: colors.graphite },
   totalRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'baseline',
     gap: spacing.xs,
   },
-  totalBs: {
-    fontVariant: ['tabular-nums'],
-    fontSize: 18,
-    fontWeight: typography.fontWeight.bold,
-    color: colors.pepper,
-  },
-  totalUsd: {
-    fontVariant: ['tabular-nums'],
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
-    color: colors.onSurfaceVariant,
-  },
+  totalBs: { ...typography.display, fontVariant: ['tabular-nums'], color: colors.pepper },
+  totalUsd: { ...typography.action, fontVariant: ['tabular-nums'], color: colors.onSurfaceVariant },
 });

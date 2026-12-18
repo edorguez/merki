@@ -25,7 +25,7 @@ export default function PagoMovilScreen() {
   const goBack = useBackOrReplace('/(tabs)/profile');
 
   const { user } = useAuth();
-  const { rate: bcvRate } = useBCV();
+  const { rate: bcvRate, isLoading: rateLoading } = useBCV();
 
   const { billing, usdPrice, periodLabel } = useLocalSearchParams<{
     billing: string;
@@ -163,6 +163,7 @@ export default function PagoMovilScreen() {
         <PaymentSummaryCard
           periodLabel={periodLabel}
           rate={rateUsd}
+          rateLoading={rateLoading}
           usd={usdValue}
           bs={bsValue}
           recipient={IS_PAGO_MOVIL_CONFIGURED ? PAGO_MOVIL_INFO : null}

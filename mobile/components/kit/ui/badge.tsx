@@ -1,3 +1,4 @@
+import { typography } from '@/styles/typography';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Platform,
@@ -5,6 +6,7 @@ import {
   Animated,
   Easing,
   StyleSheet,
+  useWindowDimensions,
   Text,
   View,
   type LayoutChangeEvent,
@@ -175,12 +177,12 @@ export interface BadgeProps {
   className?: string | undefined;
 }
 
-const SIZES: Record<BadgeSize, { h: number; px: number; font: number; dot: number; gap: number }> =
-  {
-    sm: { h: 20, px: 7, font: 11, dot: 6, gap: 4 },
-    md: { h: 24, px: 9, font: 12.5, dot: 7, gap: 5 },
-    lg: { h: 28, px: 11, font: 14, dot: 8, gap: 6 },
-  };
+const FONT_CAP = 1.35;
+const SIZES: Record<BadgeSize, { h: number; px: number; dot: number; gap: number }> = {
+  sm: { h: 20, px: 7, dot: 6, gap: 4 },
+  md: { h: 24, px: 9, dot: 7, gap: 5 },
+  lg: { h: 28, px: 11, dot: 8, gap: 6 },
+};
 
 function toneColor(colors: Colors, tone: BadgeTone) {
   return {
@@ -293,7 +295,6 @@ const easeLinear = Easing.linear;
 function RollingLabel({
   text,
   color,
-  fontSize,
   progress,
   out,
   perLetter,
@@ -301,7 +302,6 @@ function RollingLabel({
 }: {
   text: string;
   color: string;
-  fontSize: number;
   progress: Animated.Value;
   out: boolean;
   perLetter: boolean;
@@ -310,7 +310,8 @@ function RollingLabel({
   const { font } = useKit();
   const ff = font.family ? { fontFamily: font.family } : null;
   const pieces = perLetter ? [...text].map(ch => (ch === ' ' ? ' ' : ch)) : [text];
-  const distance = Math.ceil(fontSize * 1.35);
+  const distance =
+    typography.label.lineHeight * Math.min(useWindowDimensions().fontScale, FONT_CAP);
   return (
     <View pointerEvents="none" style={styles.roll}>
       {pieces.map((piece, i) => {
@@ -336,8 +337,8 @@ function RollingLabel({
           >
             <Text
               numberOfLines={1}
-              allowFontScaling={false}
-              style={[styles.label, ff, { color, fontSize }]}
+              maxFontSizeMultiplier={FONT_CAP}
+              style={[styles.label, ff, { color }]}
             >
               {piece}
             </Text>
@@ -538,11 +539,11 @@ export function Badge({
       <View style={roll ? styles.clip : undefined}>
         <Animated.Text
           numberOfLines={1}
-          allowFontScaling={false}
+          maxFontSizeMultiplier={FONT_CAP}
           style={[
             styles.label,
             ff,
-            { color: from && !roll ? mix(from.fg, fg) : fg, fontSize: s.font },
+            { color: from && !roll ? mix(from.fg, fg) : fg },
             roll ? styles.hidden : null,
           ]}
         >
@@ -553,7 +554,6 @@ export function Badge({
             <RollingLabel
               text={roll.from}
               color={roll.fg}
-              fontSize={s.font}
               progress={anim.roll}
               out
               perLetter={roll.perLetter}
@@ -562,7 +562,6 @@ export function Badge({
             <RollingLabel
               text={text}
               color={fg}
-              fontSize={s.font}
               progress={anim.roll}
               out={false}
               perLetter={roll.perLetter}
@@ -641,7 +640,7 @@ export function Badge({
       style={[
         styles.base,
         {
-          height: s.h,
+          minHeight: s.h,
           paddingHorizontal: s.px,
           gap: s.gap,
           backgroundColor: from ? mix(from.bg, bg) : bg,
@@ -753,7 +752,8 @@ export function NotificationBadge({
     prev.current = count;
   }, [count, visible, show, pop]);
 
-  const h = size === 'sm' ? 18 : 22; // includes the 2pt ring
+  const scale = Math.min(useWindowDimensions().fontScale, FONT_CAP);
+  const h = Math.ceil(typography.label.lineHeight * scale) + (size === 'sm' ? 4 : 8);
   const d = size === 'sm' ? 11 : 13;
   const text = shown > max ? `${max}+` : String(shown);
 
@@ -789,9 +789,9 @@ export function NotificationBadge({
     >
       {dot ? null : (
         <Text
-          allowFontScaling={false}
+          maxFontSizeMultiplier={FONT_CAP}
           numberOfLines={1}
-          style={[styles.count, ff, { color: fg, fontSize: size === 'sm' ? 10 : 11.5 }]}
+          style={[styles.count, ff, { color: fg }]}
         >
           {text}
         </Text>
@@ -832,12 +832,7 @@ function flattenView(style: StyleProp<ViewStyle>): ViewStyle {
 
 const styles = StyleSheet.create({
   base: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', borderWidth: 1 },
-  label: {
-    fontWeight: '400',
-    letterSpacing: 0.1,
-    includeFontPadding: false,
-    textAlignVertical: 'center',
-  },
+  label: { ...typography.label, includeFontPadding: false, textAlignVertical: 'center' },
   row: { flexDirection: 'row', alignItems: 'center' },
   // Clips the roll; the 2pt slack (cancelled by negative margins) keeps overshoot and unkerned letters whole.
   clip: { overflow: 'hidden', padding: 2, margin: -2 },
@@ -856,7 +851,7 @@ const styles = StyleSheet.create({
   anchor: { alignSelf: 'flex-start' },
   bubble: { alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
   count: {
-    fontWeight: '400',
+    ...typography.label,
     fontVariant: ['tabular-nums'],
     includeFontPadding: false,
     textAlignVertical: 'center',

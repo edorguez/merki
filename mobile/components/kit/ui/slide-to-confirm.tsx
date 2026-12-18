@@ -1,3 +1,4 @@
+import { typography } from '@/styles/typography';
 import React, {
   forwardRef,
   useEffect,
@@ -380,7 +381,6 @@ export const SlideToConfirm = forwardRef<SlideToConfirmHandle, SlideToConfirmPro
     const glowColor = gradient ? alpha('#ffffff', 0.5) : alpha(tint, 0.4);
     const hintColor = gradient ? onTint : tint;
 
-    const fontSize = compact ? 14 : 16;
     const windowW = 56;
     const sweep = shimmer.interpolate({
       inputRange: [0, 1],
@@ -392,7 +392,7 @@ export const SlideToConfirm = forwardRef<SlideToConfirmHandle, SlideToConfirmPro
       <Text
         numberOfLines={1}
         maxFontSizeMultiplier={FONT_CAP}
-        style={[styles.label, ff, { color: c, fontSize }]}
+        style={[styles.label, ff, { color: c }]}
       >
         {label}
       </Text>
@@ -582,7 +582,6 @@ export const SlideToConfirm = forwardRef<SlideToConfirmHandle, SlideToConfirmPro
               styles.label,
               ff,
               {
-                fontSize,
                 color: outline ? tint : onTint,
                 marginRight: THUMB,
                 transform: [
@@ -872,12 +871,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: {
-    fontWeight: '400',
-    letterSpacing: 0.1,
-    includeFontPadding: false,
-    textAlignVertical: 'center',
-  },
+  label: { ...typography.action, includeFontPadding: false, textAlignVertical: 'center' },
   window: { position: 'absolute', top: 0, bottom: 0, left: 0, overflow: 'hidden' },
   windowText: { position: 'absolute', top: 0, left: 0 },
   fill: { position: 'absolute', top: 0, bottom: 0, overflow: 'hidden' },

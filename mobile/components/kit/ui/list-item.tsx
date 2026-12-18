@@ -1,3 +1,4 @@
+import { typography } from '@/styles/typography';
 import React, { useState } from 'react';
 import {
   Animated,
@@ -107,14 +108,12 @@ const SIZES: Record<
     tile: number;
     glyph: number;
     avatar: number;
-    title: number;
-    sub: number;
     padY: number;
   }
 > = {
-  sm: { minH: 44, tile: 26, glyph: 15, avatar: 32, title: 15, sub: 13, padY: 8 },
-  md: { minH: 52, tile: 30, glyph: 18, avatar: 40, title: 16, sub: 13.5, padY: 11 },
-  lg: { minH: 68, tile: 38, glyph: 21, avatar: 48, title: 17, sub: 14, padY: 14 },
+  sm: { minH: 44, tile: 26, glyph: 15, avatar: 32, padY: 8 },
+  md: { minH: 52, tile: 30, glyph: 18, avatar: 40, padY: 11 },
+  lg: { minH: 68, tile: 38, glyph: 21, avatar: 48, padY: 14 },
 };
 
 // Controls stop growing at iOS's largest standard text size (xxxL ≈ 1.35×) so they keep their shape;
@@ -238,10 +237,7 @@ export function ListItem({
       ) : null}
       <View style={styles.body}>
         <View style={styles.titleRow}>
-          <Text
-            numberOfLines={1}
-            style={[styles.title, ff, { fontSize: s.title, color: titleColor }, titleStyle]}
-          >
+          <Text numberOfLines={1} style={[styles.title, ff, { color: titleColor }, titleStyle]}>
             {title}
           </Text>
           {meta ? (
@@ -249,21 +245,14 @@ export function ListItem({
           ) : null}
         </View>
         {subtitle ? (
-          <Text
-            numberOfLines={1}
-            style={[styles.sub, ff, { fontSize: s.sub, color: colors.mutedForeground }]}
-          >
+          <Text numberOfLines={1} style={[styles.sub, ff, { color: colors.mutedForeground }]}>
             {subtitle}
           </Text>
         ) : null}
         {description ? (
           <Text
             numberOfLines={numberOfLines}
-            style={[
-              styles.desc,
-              ff,
-              { fontSize: s.sub, lineHeight: s.sub * 1.36, color: colors.mutedForeground },
-            ]}
+            style={[styles.desc, ff, { color: colors.mutedForeground }]}
           >
             {description}
           </Text>
@@ -489,7 +478,7 @@ function AvatarCircle({
       >
         <Text
           maxFontSizeMultiplier={FONT_CAP}
-          style={[{ color: readableOn(bg), fontSize: size * 0.38, fontWeight: '400' }, ff]}
+          style={[{ color: readableOn(bg), ...typography.label }, ff]}
         >
           {initials}
         </Text>
@@ -684,12 +673,12 @@ const styles = StyleSheet.create({
   tile: { alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, minWidth: 0, justifyContent: 'center' },
   titleRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  title: { flex: 1, fontWeight: '400', letterSpacing: -0.2 },
-  meta: { fontSize: 12.5, fontVariant: ['tabular-nums'] },
-  sub: { marginTop: 2 },
-  desc: { marginTop: 2 },
+  title: { ...typography.action, flex: 1 },
+  meta: { ...typography.caption, fontVariant: ['tabular-nums'] },
+  sub: { ...typography.body, marginTop: 2 },
+  desc: { ...typography.body, marginTop: 2 },
   trailing: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0, maxWidth: '50%' },
-  value: { fontSize: 15, flexShrink: 1 },
+  value: { ...typography.body, flexShrink: 1 },
   dot: { width: 9, height: 9, borderRadius: 5 },
   badge: {
     minWidth: 22,
@@ -699,8 +688,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   badgeText: {
-    fontSize: 12,
-    fontWeight: '400',
+    ...typography.label,
     fontVariant: ['tabular-nums'],
     includeFontPadding: false,
     textAlignVertical: 'center',
@@ -709,21 +697,8 @@ const styles = StyleSheet.create({
   avatar: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   online: { position: 'absolute', right: -1, bottom: -1, borderWidth: 2 },
   group: { gap: 8, alignSelf: 'stretch' },
-  header: {
-    fontSize: 12.5,
-    fontWeight: '400',
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-    paddingHorizontal: 16,
-  },
+  header: { ...typography.label, textTransform: 'uppercase', paddingHorizontal: 16 },
   card: { overflow: 'hidden', borderWidth: 1 },
-  footer: { fontSize: 12.5, lineHeight: 17, paddingHorizontal: 16 },
-  sectionHeader: {
-    fontSize: 13,
-    fontWeight: '400',
-    letterSpacing: 0.3,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 4,
-  },
+  footer: { ...typography.caption, paddingHorizontal: 16 },
+  sectionHeader: { ...typography.title, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 },
 });

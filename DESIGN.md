@@ -251,6 +251,32 @@ Circular icon badge: background in brand color (Meadow Green for Receive, Flamin
 
 ## Mobile Surfaces & Interaction
 
+### Mobile typography
+
+Use the platform system font. Choose a role from `theme.typography` and spread the whole style before adding color or alignment. ExpoKit controls import the same roles directly from `mobile/styles/typography.ts`. Keep text scaling enabled and let content wrap or stack on narrow screens. Icon and illustration sizes are independent of the text scale.
+
+| Role | Use | Size / line height (pt) | Weight | Letter spacing |
+| --- | --- | --- | --- | --- |
+| `caption` | Metadata, timestamps, supporting hints | 12 / 16 | 400 | 0 |
+| `label` | Labels, navigation, badges | 13 / 18 | 500 | 0 |
+| `body` | Paragraphs, subtitles, field values, messages | 14 / 20 | 400 | 0 |
+| `action` | Button labels, links, toast titles | 14 / 20 | 600 | 0 |
+| `title` | Section, card, dialog and sheet titles | 16 / 22 | 600 | −0.2 |
+| `screen` | Screen headings and navigation titles | 18 / 24 | 600 | −0.2 |
+| `display` | Tour headlines and primary totals | 22 / 28 | 700 | −0.3 |
+
+### Mobile loading states
+
+Compose the local ExpoKit `Skeleton` in `mobile/components/shared/LoadingPlaceholders.tsx`. Match the shape of the pending content, expose a single Spanish loading announcement per region, and respect reduced motion. Keep cached values visible during a refresh. Once a request settles, show the data, empty state or error. Keep session checks and button progress separate from content loading.
+
+Use `AppLoadingScreen` while resolving a session at launch or on entry to the tabs. Keep the horizontal Merki logo centered on the warm canvas, with a small green ExpoKit ring and “Cargando…” below it. Expose one busy status to screen readers. Respect reduced motion. The OS splash retains the vertical logo. Login and other explicit submissions show progress in the initiating button.
+
+### Pull to refresh
+
+Use `AppRefreshControl` with `usePullToRefresh` in the scroll view or list. Keep the native pull gesture and one green platform indicator. On Android, forward the style and children that React Native supplies to the control. Identify the current account so a previous pull cannot clear a newer indicator. Only a manual pull starts the indicator. Focus updates and initial data loads keep their own feedback.
+
+Home refreshes recent carts and the BCV rate in parallel and waits for both. History refreshes the complete list. Keep available data visible during the request. Never carry rows across accounts.
+
 ### Mobile navigation and safe areas
 
 Use `mobile/components/shared/TopAppBar.tsx` above the scroll view or list. The warm canvas row starts below the system area and grows from 56 points. Equal 48-point side slots keep the middle centered. Pass `onBackPress` for an ExpoKit ghost arrow labeled “Volver”. Use `useBackOrReplace` with a local fallback when a screen can open without history.
@@ -272,7 +298,7 @@ The mobile app (Expo/React Native) implements the same token system (`styles/the
 - **Payment** separates recipient information from the payer’s details. Give the exact bolívar amount priority, with the plan price in USD and BCV rate alongside. Use ExpoKit `Select` for the identification prefix and searchable bank, and `DatePicker` with a Spanish calendar for the payment date. In `ProgressSteps`, “Revisión” remains active while approval is pending.
 - **Actions** use the shared `Button` wrapper for ExpoKit `Button` and `StatefulButton`. Use `CartEntryActions` for the scanner footer. It stacks the buttons on narrow screens or at larger font scales. Disable repeated actions during capture and submission.
 - **Cards**: white cards use a 1px `stoneSurface` CSS border plus `--shadow-soft` (instead of the web's inset-border technique); colorful/featured cards that clip decorative blobs (`overflow: hidden`) intentionally skip the outer shadow.
-- **Carousels**: horizontally scrolling chips/cards bleed to the screen edge via a negative-margin ScrollView; the content container carries the padding so the final item scrolls fully into view. Supermarket chips are 80px squares (10px radius) with 12px (`xxs`) semibold names and ~4px bottom clearance; the selected chip lifts with `--shadow-medium`.
+- **Carousels**: horizontally scrolling chips/cards bleed to the screen edge via a negative-margin ScrollView; the content container carries the padding so the final item scrolls fully into view. Use the searchable ExpoKit `Select` for supermarket selection.
 
 ## Do's and Don'ts
 

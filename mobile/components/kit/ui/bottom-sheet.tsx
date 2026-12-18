@@ -1,3 +1,4 @@
+import { typography } from '@/styles/typography';
 import * as Haptics from 'expo-haptics';
 import React, { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import {
@@ -741,7 +742,7 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   headerText: { flex: 1, minWidth: 0, gap: 2 },
-  title: { fontSize: 18, lineHeight: 24, fontWeight: '400', letterSpacing: -0.3 },
+  title: typography.title,
   close: {
     width: 30,
     height: 30,
@@ -751,7 +752,7 @@ const styles = StyleSheet.create({
   },
   closeBar: { position: 'absolute', width: 12, height: 1.8, borderRadius: 1 },
   contentEnd: { paddingBottom: 6 },
-  subtitle: { fontSize: 13.5, lineHeight: 18, fontWeight: '400' },
+  subtitle: typography.body,
   content: { paddingHorizontal: 20, paddingTop: 6 },
   footer: {
     position: 'absolute',

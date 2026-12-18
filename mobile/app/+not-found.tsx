@@ -8,17 +8,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.md,
   },
-  textHeading: {
-    fontSize: theme.typography.fontSize.xl,
-    fontWeight: theme.typography.fontWeight.semibold,
-    color: theme.colors.text,
-    letterSpacing: theme.typography.letterSpacing.xl,
-  },
-  textBody: {
-    fontSize: theme.typography.fontSize.md,
-    fontWeight: theme.typography.fontWeight.regular,
-    color: theme.colors.text,
-  },
+  textHeading: { ...theme.typography.screen, color: theme.colors.text },
+  textBody: { ...theme.typography.body, color: theme.colors.text },
 });
 
 export default function NotFoundScreen() {

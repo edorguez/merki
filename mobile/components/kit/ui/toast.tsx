@@ -1,3 +1,4 @@
+import { typography } from '@/styles/typography';
 import * as Haptics from 'expo-haptics';
 import React, {
   createContext,
@@ -1653,16 +1654,11 @@ const styles = StyleSheet.create({
   iconTop: { alignSelf: 'flex-start' },
   text: { flex: 1, gap: 2 },
   textMinimal: { flexShrink: 1 },
-  title: { fontSize: 14.5, fontWeight: '400', lineHeight: 20, letterSpacing: -0.1 },
-  desc: { fontSize: 13.5, fontWeight: '400', lineHeight: 19 },
-  descMinimal: { fontSize: 13, lineHeight: 17 },
+  title: typography.action,
+  desc: typography.body,
+  descMinimal: typography.body,
   action: { paddingHorizontal: 12, minHeight: 32, alignItems: 'center', justifyContent: 'center' },
-  actionText: {
-    fontSize: 13,
-    fontWeight: '400',
-    includeFontPadding: false,
-    textAlignVertical: 'center',
-  },
+  actionText: { ...typography.action, includeFontPadding: false, textAlignVertical: 'center' },
   close: { alignSelf: 'flex-start', padding: 2, marginRight: -4 },
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 2, transformOrigin: 'left' },
   abs: { position: 'absolute' },
@@ -1672,12 +1668,7 @@ const styles = StyleSheet.create({
   islandPad: { paddingVertical: 14, paddingHorizontal: 20 },
   islandPadIcon: { paddingTop: 13, paddingBottom: 15, paddingLeft: 14, paddingRight: 18 },
   islandChip: { paddingHorizontal: 10, minHeight: 24, justifyContent: 'center' },
-  islandChipText: {
-    fontSize: 12.5,
-    fontWeight: '400',
-    includeFontPadding: false,
-    textAlignVertical: 'center',
-  },
+  islandChipText: { ...typography.action, includeFontPadding: false, textAlignVertical: 'center' },
   islandActions: { paddingHorizontal: 14, paddingBottom: 16, marginTop: -2 },
   islandAction: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   islandTrack: {
