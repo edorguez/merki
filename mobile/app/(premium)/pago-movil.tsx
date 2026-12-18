@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { View, ScrollView, StyleSheet } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Dialog } from '@/components/kit/ui/dialog';
@@ -46,10 +46,24 @@ export default function PagoMovilScreen() {
   });
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof PaymentDetails, string>>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [pendingConfirm, setPendingConfirm] = useState<{ enteredBs: number; date: Date } | null>(
-    null
-  );
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    enteredBs: number;
+    date: Date;
+    rate: number;
+  } | null>(null);
   const isSubmittingRef = useRef(false);
+
+  const confirmationExpired = pendingConfirm !== null && pendingConfirm.rate !== rateUsd;
+
+  useEffect(() => {
+    if (!confirmationExpired) return;
+    setPendingConfirm(null);
+    showToast.warning(
+      rateUsd > 0
+        ? 'La tasa BCV cambió. Revisa el monto y vuelve a enviar el comprobante.'
+        : 'Tasa BCV no disponible. Verifica tu conexión e intenta de nuevo.'
+    );
+  }, [confirmationExpired, rateUsd]);
 
   function updateField<K extends keyof PaymentDetails>(key: K, next: PaymentDetails[K]) {
     setDetails(prev => ({ ...prev, [key]: next }));
@@ -128,7 +142,7 @@ export default function PagoMovilScreen() {
     // Compare in cents so a difference of exactly 5% needs no confirmation.
     const expectedCents = toCents(bsValue);
     if (expectedCents > 0 && Math.abs(toCents(enteredBs) - expectedCents) * 20 > expectedCents) {
-      setPendingConfirm({ enteredBs, date });
+      setPendingConfirm({ enteredBs, date, rate: rateUsd });
       return;
     }
 
@@ -168,7 +182,7 @@ export default function PagoMovilScreen() {
         />
       </View>
       <Dialog
-        open={Boolean(pendingConfirm)}
+        open={pendingConfirm !== null && !confirmationExpired}
         tone="warning"
         title="Monto diferente al esperado"
         description={
@@ -193,7 +207,7 @@ export default function PagoMovilScreen() {
             role: 'primary',
             disabled: isSubmitting,
             onPress: () => {
-              if (!pendingConfirm) return;
+              if (!pendingConfirm || confirmationExpired) return;
               const { enteredBs, date } = pendingConfirm;
               setPendingConfirm(null);
               void submitPayment(enteredBs, date);

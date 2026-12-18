@@ -6,6 +6,7 @@ import { Select } from '@/components/kit/ui/select';
 import { CurrencyAmountInput } from '@/components/shared/CurrencyAmountInput';
 import { floatingInputProps } from '@/styles/inputs';
 import { theme } from '@/styles/theme';
+import { stripAccents } from '@/utils/stripAccents';
 
 const CI_PREFIXES = ['V', 'E', 'P', 'J', 'G', 'R'];
 
@@ -36,8 +37,6 @@ const BANKS = [
   { code: '0178', name: 'N58 Banco Digital Banco Microfinanciero S A' },
   { code: '0191', name: 'Banco Nacional de Crédito' },
 ] as const;
-
-const stripAccents = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 const BANK_OPTIONS = BANKS.map(({ code, name }) => ({
   label: `${code} · ${name}`,

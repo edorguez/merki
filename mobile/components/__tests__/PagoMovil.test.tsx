@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import PagoMovil from '@/app/(premium)/pago-movil';
 import { MerkiKitProvider } from '@/components/shared/MerkiKitProvider';
 import { showToast } from '@/lib/toast';
@@ -23,7 +23,9 @@ jest.mock('@/store/bcvStore', () => ({
 jest.mock('@/services/paymentService', () => ({
   createPayment: (...args: unknown[]) => mockCreate(...args),
 }));
-jest.mock('@/lib/toast', () => ({ showToast: { error: jest.fn(), fromError: jest.fn() } }));
+jest.mock('@/lib/toast', () => ({
+  showToast: { error: jest.fn(), warning: jest.fn(), fromError: jest.fn() },
+}));
 jest.mock('@/lib/env', () => ({
   PAGO_MOVIL_INFO: { phone: '04120000000', identification: 'V00000000', bankName: 'Destino' },
 }));
@@ -45,7 +47,7 @@ function press(label: string) {
 async function submit() {
   await act(async () => press('Enviar comprobante'));
 }
-async function fill(amount = '63840') {
+async function fill(amount = '63840', bankCode = '0105', bankLabel = /Banco Mercantil/i) {
   render(<PagoMovil />, { wrapper: MerkiKitProvider });
   // RN's Jest view does not invoke the native dropdown measurement callback.
   for (const node of screen.UNSAFE_getAllByType(View)) {
@@ -57,9 +59,9 @@ async function fill(amount = '63840') {
   fireEvent.changeText(screen.getByLabelText('Cédula / RIF'), '00-1234');
   press('Banco de origen');
   const search = await screen.findByLabelText('Buscar por nombre o código');
-  fireEvent.changeText(search, '0105');
+  fireEvent.changeText(search, bankCode);
   expect(screen.queryByText(/Banesco/i)).toBeNull();
-  fireEvent.press(await screen.findByText(/Banco Mercantil/i));
+  fireEvent.press(await screen.findByText(bankLabel));
   press('Fecha de pago');
   fireEvent.press(await screen.findByLabelText(/16 de diciembre de 2026/));
   fireEvent.changeText(screen.getByLabelText('Monto pagado (Bs.)'), amount);
@@ -154,4 +156,37 @@ it('blocks repeated sends during a request and permits retry after a failure', a
   expect(mockReplace).not.toHaveBeenCalled();
   await submit();
   expect(mockReplace).toHaveBeenCalledWith('/(premium)/payment-pending');
+});
+
+it('submits the original unaccented bank value for an accented selection', async () => {
+  await fill('63840', '0191', /Banco Nacional de Crédito/i);
+  await submit();
+  expect(mockCreate).toHaveBeenCalledWith(
+    expect.objectContaining({ bankName: '0191 - BANCO NACIONAL DE CREDITO' }),
+    'user'
+  );
+});
+
+it.each([
+  [180, 'La tasa BCV cambió'],
+  [null, 'Tasa BCV no disponible'],
+] as const)('expires an open confirmation when the BCV rate becomes %s', async (rate, warning) => {
+  await fill('67033');
+  await submit();
+  expect(screen.getByText('Enviar de todas formas')).toBeTruthy();
+  mockRate = rate;
+  screen.rerender(<PagoMovil />);
+  await waitFor(() => expect(screen.queryByText('Enviar de todas formas')).toBeNull());
+  expect(showToast.warning).toHaveBeenCalledWith(expect.stringContaining(warning));
+  expect(mockCreate).not.toHaveBeenCalled();
+
+  mockRate = 180;
+  screen.rerender(<PagoMovil />);
+  await submit();
+  expect(mockCreate).not.toHaveBeenCalled();
+  await act(async () => fireEvent.press(screen.getByText('Enviar de todas formas')));
+  expect(mockCreate).toHaveBeenCalledWith(
+    expect.objectContaining({ priceBcv: 180, amountBs: 670.33, referenceNumber: '00123' }),
+    'user'
+  );
 });

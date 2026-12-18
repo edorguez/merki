@@ -29,12 +29,16 @@ import {
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { cnProps, alpha, motion, readableOn, useKit, useLayout, usePanResponder } from '@/lib/kit';
+import { stripAccents } from '@/utils/stripAccents';
 
-const normalizeSearch = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
+const normalizeSearch = (text: string) => stripAccents(text).toLowerCase();
+
+function filterOptions<T extends string | number>(items: SelectOption<T>[], query: string) {
+  if (!query) return items;
+  return items.filter(
+    o => !o.hideOnSearch && normalizeSearch(`${o.label} ${o.description ?? ''}`).includes(query)
+  );
+}
 
 export type SelectPresentation = 'dropdown' | 'sheet';
 /** @deprecated Use `SelectPresentation`. */
@@ -408,15 +412,7 @@ export function Select<T extends string | number = string>({
   }, [open, asSheet, winW, winH, kb, measure]);
 
   const q = normalizeSearch(query.trim());
-  const filtered = useMemo(
-    () =>
-      q
-        ? items.filter(
-            o => !o.hideOnSearch && normalizeSearch(`${o.label} ${o.description ?? ''}`).includes(q)
-          )
-        : items,
-    [items, q]
-  );
+  const filtered = useMemo(() => filterOptions(items, q), [items, q]);
   const sections = useMemo(() => sectionsOf(filtered), [filtered]);
   const flat = useMemo(() => sections.flatMap(s => s.rows), [sections]);
 
@@ -501,11 +497,7 @@ export function Select<T extends string | number = string>({
     setQuery(text);
     if (!isWeb) return;
     const t = normalizeSearch(text.trim());
-    const next = t
-      ? items.filter(
-          o => !o.hideOnSearch && normalizeSearch(`${o.label} ${o.description ?? ''}`).includes(t)
-        )
-      : items;
+    const next = filterOptions(items, t);
     setHi(t ? firstEnabled(sectionsOf(next).flatMap(x => x.rows)) : -1);
   };
 

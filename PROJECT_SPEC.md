@@ -476,7 +476,7 @@ RejectedStatusID = "a3333333-3333-4a33-9a33-333333333333"
 - **Premium benefits (source of truth — keep mobile copy in sync):**
   1. **Ad-free experience** — the only current premium benefit.
   2. **Access to future features** — planned premium-only features, not yet available.
-  The in-app copy in `mobile/components/profile/PremiumCard.tsx` and `mobile/app/(premium)/plans.tsx` (both list "Sin publicidad en la app" / "Acceso a futuras funciones") must match these two items exactly.
+  The profile and plan selector share `mobile/components/premium/PremiumBenefits.tsx`. Keep “Sin publicidad en la app” and “Acceso a futuras funciones” aligned with these two items.
 - Premium is an **entitlement flag, not a login level** — all users (email, Google, anonymous guests) can log in and use the app identically.
 - Premium status is stored in both the application `users` table (`is_premium`, `premium_until`) and the better-auth `"user"` table (`isPremium`, `premiumUntil`); both are kept in sync by the Go backend on payment approval/rejection.
 - **Grant path:** An admin/staff approves a pago-móvil payment in the web dashboard (`PUT /api/v1/payments/:paymentId` with `statusId` = approved). Inside a DB transaction (`FOR UPDATE` row lock), the Go backend sets `is_premium = true`, computes `premium_until` by extending `max(now, current premium_until)` by `numberOfMonths` calendar months (1 / 3 / 12), updates Postgres, and calls auth-server's `/api/auth/update-premium` (with `Authorization: Bearer <INTERNAL_API_KEY>`). If auth-server fails, the DB transaction rolls back so both stores stay consistent. Re-approving an already-approved payment is a no-op.

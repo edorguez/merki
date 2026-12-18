@@ -390,7 +390,6 @@ function findBestPriceBlock(
     text: string,
     fontHeight: number,
     idx: number,
-    price: number,
     currency: 'BS' | 'USD' | null
   ): number => {
     const realCurrency = hasRealCurrency(text, currency);
@@ -474,7 +473,7 @@ function findBestPriceBlock(
     const price = extractAnyPrice(text);
     if (price === null) return;
     const currency = detectCurrencyFromText(text);
-    const score = scoreCandidate(text, fontHeight, idx, price, currency);
+    const score = scoreCandidate(text, fontHeight, idx, currency);
     // On a tie the final price is the one printed in the largest font.
     if (score > bestPriceScore || (score === bestPriceScore && fontHeight > bestPriceHeight)) {
       bestPriceScore = score;

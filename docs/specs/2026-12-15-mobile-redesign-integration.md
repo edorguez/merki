@@ -334,6 +334,20 @@ Included behavior/design:
   `PaymentPending.test.tsx` cover the controls, payload, confirmation
   boundary, error recovery, missing configuration and navigation.
 
+### 16. Premium plan selection
+
+- `plans.tsx` starts with the monthly plan. Each `PlanOptionCard` shows
+  the total in USD. The quarterly and annual cards also show the monthly
+  equivalent and savings against monthly billing. The footer follows the
+  selection and preserves the existing Pago Móvil route parameters.
+- The profile and plan screen share `PremiumBenefits`. Only ad removal is
+  active today. Purchase remains unavailable on iOS.
+- If the BCV rate changes during amount confirmation, the user must review
+  the updated quote before submitting. Keep the entered fields intact.
+- The plan picker no longer needs the animated price counter. The shared
+  select and payment form use the same accent removal for searches and
+  bank payloads. Keep the original bank code and uppercase name on the wire.
+
 ## Verification
 
 Run before extending:
@@ -346,7 +360,7 @@ npm test -- --runInBand
 ```
 
 Last verified state: type-check passes, lint reports only the pre-existing
-`expo-env.d.ts` prettier warning, **38 test suites / 222 tests pass**, and
+`expo-env.d.ts` prettier warning, **39 test suites / 229 tests pass**, and
 Android, iOS and web (CI Metro) bundles export successfully. Web export
 warns about the existing missing favicon. Verify camera alignment and sheet
 gestures on devices before release. The native arm64 iOS simulator build
@@ -383,7 +397,7 @@ Still on commit `673bca5` on `feat/mobile-expokit`; evaluate and bring selective
   merged on `main`; `BudgetSummary` is migrated on `feat/expokit-create-cart`.
 - **History:** Migrated on `feat/expokit-create-cart` (`history.tsx`,
   `HeroSection`, `HistoryCard`, `EmptyCartsState`, `useCartHistory`).
-- **Premium/payment:** Review `mobile/app/(premium)/plans.tsx` and `_layout.tsx`.
+- **Premium/payment:** The existing `mobile/app/(premium)/_layout.tsx` still enforces the platform and network checks.
 - **Shared components:** Review `Skeleton`, `TopAppBar`, `MerkiLoader` and
   `WaveText`. Evaluate the remaining `Input.tsx` consumers for migration to
   `FloatingInput`.
