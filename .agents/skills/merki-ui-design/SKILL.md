@@ -48,9 +48,9 @@ Canonical design specification: [DESIGN.md](../../../DESIGN.md). Always check `D
 ## Mobile App (`mobile/` — Expo 55 + RN 0.83 + StyleSheet (`createStyleSheet.ts` + `theme.ts`) + Reanimated 4)
 
 ### Design Tokens & Layout
-- Always import tokens from `mobile/styles/theme.ts` (`theme`, `useAppTheme()`) and shared style helpers (`mobile/styles/buttons.ts`, `cards.ts`, `inputs.ts`) — never hardcode hex colors or magic spacing numbers.
+- Always import tokens from `mobile/styles/theme.ts` (`theme`, `useAppTheme()`) and use shared controls from `mobile/components/kit/ui/` with the field styles in `mobile/styles/inputs.ts`. Avoid hardcoded colors and spacing.
 - Use `react-native-safe-area-context` for top/bottom insets and `expo-image` for remote/cached images.
-- Reuse existing shared primitives (`components/shared/TopAppBar`, `BottomSheetModal`, `ActionSheetModal`, `AmountInput`, `Toast`, `Skeleton`, `EmptyCartsState`, `PressableScale`, `FadeIn`).
+- Reuse existing shared primitives (`components/shared/TopAppBar`, `BottomSheetModal`, `CurrencyAmountInput`, `CurrencyFields`, `AppToaster` / `lib/toast`, `Skeleton`, `EmptyCartsState`, `FadeIn`).
 
 ### Motion & Performance
 - Keep animations in `mobile/hooks/animations.ts` or Reanimated 4 shared values/worklets running on the UI thread.

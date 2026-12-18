@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import {
   useSharedValue,
@@ -173,76 +173,6 @@ export function useFloat(opts?: { distance?: number; duration?: number; enabled?
   }));
 
   return animatedStyle;
-}
-
-const COUNT_UP_FRAME_INTERVAL_MS = 34; // ~29fps to avoid excessive re-renders
-
-function formatAmount(value: number, decimals: number): string {
-  const safeValue = Math.abs(value) < Math.pow(10, -decimals) / 2 ? 0 : value;
-  const fixed = Math.abs(safeValue).toFixed(decimals);
-  const [intPart, decPart] = fixed.split('.');
-  const withDots = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  const sign = safeValue < 0 ? '-' : '';
-  return decimals > 0 ? `${sign}${withDots},${decPart}` : `${sign}${withDots}`;
-}
-
-export function useCountUp(opts: {
-  value: number;
-  decimals?: number;
-  prefix?: string;
-  suffix?: string;
-  duration?: number;
-}): string {
-  const { value, decimals = 2, prefix = '', suffix = '', duration = 750 } = opts;
-  const reduced = usePrefersReducedMotion();
-  const prevValueRef = useRef(value);
-  const lastFormattedRef = useRef(formatAmount(value, decimals));
-  const [display, setDisplay] = useState(() => lastFormattedRef.current);
-
-  useEffect(() => {
-    const targetFormatted = formatAmount(value, decimals);
-    const from = prevValueRef.current;
-
-    if (reduced || duration <= 0 || from === value) {
-      prevValueRef.current = value;
-      if (lastFormattedRef.current !== targetFormatted) {
-        lastFormattedRef.current = targetFormatted;
-        setDisplay(targetFormatted);
-      }
-      return;
-    }
-
-    let raf = 0;
-    const start = performance.now();
-    let lastEmit = 0;
-
-    const tick = (now: number) => {
-      const t = Math.min((now - start) / duration, 1);
-      const eased = 1 - Math.pow(1 - t, 3);
-      const current = from + (value - from) * eased;
-      prevValueRef.current = current;
-
-      if (t >= 1 || now - lastEmit >= COUNT_UP_FRAME_INTERVAL_MS) {
-        lastEmit = now;
-        const formatted = t >= 1 ? targetFormatted : formatAmount(current, decimals);
-        if (formatted !== lastFormattedRef.current) {
-          lastFormattedRef.current = formatted;
-          setDisplay(formatted);
-        }
-      }
-
-      if (t < 1) {
-        raf = requestAnimationFrame(tick);
-      } else {
-        prevValueRef.current = value;
-      }
-    };
-
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [value, decimals, duration, reduced]);
-
-  return `${prefix}${display}${suffix}`;
 }
 
 export function useHeartbeat(opts?: { to?: number; beat?: number; rest?: number }) {

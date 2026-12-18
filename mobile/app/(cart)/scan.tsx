@@ -8,7 +8,7 @@ import { createScanStyles } from '../../styles/scanStyles';
 import { TopAppBar } from '../../components/shared/TopAppBar';
 import { ProductScanResultModal } from '../../components/shared/ProductScanResultModal';
 import { ManualEntryModal } from '../../components/shared/ManualEntryModal';
-import { NoRecognitionModal } from '../../components/shared/NoRecognitionModal';
+import { NoRecognitionPrompt } from '../../components/shared/NoRecognitionPrompt';
 import { WaveText } from '../../components/shared/WaveText';
 import { usePulse } from '../../hooks/animations';
 import { useCartStore } from '../../store/cartStore';
@@ -19,7 +19,7 @@ import { showToast } from '../../lib/toast';
 import { scanImage, preprocessImage } from '../../lib/ocr';
 import { useInterstitialAd } from '../../components/ads/useInterstitialAd';
 import { safeGetItem, safeSetItem } from '../../utils/storage';
-import { MaterialIcons } from '@expo/vector-icons';
+import { ScannerControls } from '../../components/cart/ScannerControls';
 
 const SCAN_COUNT_KEY = '@merki/scan_count';
 const styles = createScanStyles(theme);
@@ -56,13 +56,12 @@ export default function ScanScreen() {
     name: string;
     priceBs: number;
     priceUsd: number;
-    confidence?: number;
     imageUri?: string;
     imageAspectRatio?: number;
   } | null>(null);
 
   const cameraRef = useRef<CameraView>(null);
-  const [showNoRecognition, setShowNoRecognition] = useState(false);
+  const [showRecovery, setShowRecovery] = useState(false);
   const [showManualEntry, setShowManualEntry] = useState(false);
 
   const cameraLayoutRef = useRef<{ width: number; height: number } | null>(null);
@@ -217,14 +216,14 @@ export default function ScanScreen() {
 
       const result = await scanImage(processedUri, { skipPreprocess: true });
 
-      if (result.warning || !result.productName || !result.price || result.price === 0) {
-        setShowNoRecognition(true);
+      if (result.warning || !result.productName || !result.price) {
+        setShowManualEntry(false);
+        setShowRecovery(true);
       } else {
         setScanResult({
           name: result.productName,
           priceBs: result.priceBs,
           priceUsd: result.priceUsd,
-          confidence: result.confidence,
           imageUri: processedUri,
           imageAspectRatio: scanW > 0 && scanH > 0 ? scanW / scanH : 1.8,
         });
@@ -233,7 +232,8 @@ export default function ScanScreen() {
       if (__DEV__) {
         console.error('OCR scanning failed:', error);
       }
-      setShowNoRecognition(true);
+      setShowManualEntry(false);
+      setShowRecovery(true);
     } finally {
       setIsScanning(false);
       scanCountRef.current += 1;
@@ -355,7 +355,7 @@ export default function ScanScreen() {
         productImageUrl: result.imageUrl || undefined,
       });
 
-      setShowManualEntry(false);
+      setShowRecovery(false);
       showToast.success('Producto agregado exitosamente');
     } catch (err) {
       showToast.fromError(err, 'Error al agregar producto');
@@ -389,7 +389,7 @@ export default function ScanScreen() {
     <View style={styles.container}>
       <TopAppBar logo onBackPress={() => router.back()} />
 
-      <View onLayout={handleCameraLayout} style={styles.cameraContainer}>
+      <View testID="scan-camera" onLayout={handleCameraLayout} style={styles.cameraContainer}>
         <CameraView
           ref={cameraRef}
           style={StyleSheet.absoluteFillObject}
@@ -399,12 +399,35 @@ export default function ScanScreen() {
         />
 
         <View style={styles.overlayPanels} pointerEvents="none">
-          <View style={[styles.overlayTint, { flex: 0.8 }]} />
+          <View style={[styles.overlayTint, { flex: 0.8 }]}>
+            <View style={styles.guidance}>
+              {isScanning ? (
+                <View style={styles.statusContainer}>
+                  <Animated.View
+                    style={[
+                      styles.statusDot,
+                      { backgroundColor: theme.colors.emberOrange },
+                      dotPulse,
+                    ]}
+                  />
+                  <WaveText text="Escaneando..." style={styles.statusText} />
+                </View>
+              ) : (
+                <Text style={styles.hintText}>
+                  Mantén el teléfono vertical y encuadra el nombre y el precio.
+                </Text>
+              )}
+            </View>
+          </View>
 
-          <View onLayout={handleMiddleRowLayout} style={styles.overlayMiddleRow}>
+          <View testID="scan-row" onLayout={handleMiddleRowLayout} style={styles.overlayMiddleRow}>
             <View style={[styles.overlayTint, { flex: 1 }]} />
 
-            <Animated.View onLayout={handleScanAreaLayout} style={[styles.scanArea, cornerPulse]}>
+            <Animated.View
+              testID="scan-frame"
+              onLayout={handleScanAreaLayout}
+              style={[styles.scanArea, cornerPulse]}
+            >
               <View style={[styles.cornerLine, styles.cornerVertical, { top: 0, left: 0 }]} />
               <View style={[styles.cornerLine, styles.cornerHorizontal, { top: 0, left: 0 }]} />
               <View style={[styles.cornerLine, styles.cornerVertical, { top: 0, right: 0 }]} />
@@ -421,43 +444,7 @@ export default function ScanScreen() {
           <View style={[styles.overlayTint, { flex: 1 }]} />
         </View>
 
-        {isScanning ? (
-          <View style={styles.statusContainer}>
-            <Animated.View
-              style={[styles.statusDot, { backgroundColor: theme.colors.emberOrange }, dotPulse]}
-            />
-            <WaveText text="Escaneando..." style={styles.statusText} />
-          </View>
-        ) : (
-          <Text style={styles.hintText}>
-            Apunta a la etiqueta del producto y mantén tu teléfono vertical
-          </Text>
-        )}
-
-        <Pressable
-          style={({ pressed }) => [
-            styles.floatingCameraButton,
-            { backgroundColor: theme.colors.emberOrange },
-            pressed ? { opacity: 0.8 } : null,
-            isScanning ? { opacity: 0.4 } : null,
-          ]}
-          onPress={startScanning}
-          disabled={isScanning}
-        >
-          <MaterialIcons name="photo-camera" size={40} color={theme.colors.white} />
-        </Pressable>
-
-        <Pressable
-          style={({ pressed }) => [
-            styles.flipCameraButton,
-            pressed ? { opacity: 0.6 } : null,
-            isScanning ? { opacity: 0.4 } : null,
-          ]}
-          onPress={toggleCameraType}
-          disabled={isScanning}
-        >
-          <MaterialIcons name="flip-camera-ios" size={28} color={theme.colors.white} />
-        </Pressable>
+        <ScannerControls busy={isScanning} onCapture={startScanning} onFlip={toggleCameraType} />
       </View>
 
       <ProductScanResultModal
@@ -471,18 +458,17 @@ export default function ScanScreen() {
         onAddToCart={handleAddToCart}
       />
 
-      <NoRecognitionModal
-        isVisible={showNoRecognition}
-        onClose={() => setShowNoRecognition(false)}
-        onManualEntry={() => {
-          setShowNoRecognition(false);
-          setShowManualEntry(true);
-        }}
-      />
-
       <ManualEntryModal
-        isVisible={showManualEntry}
-        onClose={() => setShowManualEntry(false)}
+        isVisible={showRecovery}
+        prompt={
+          !showManualEntry ? (
+            <NoRecognitionPrompt
+              onClose={() => setShowRecovery(false)}
+              onManualEntry={() => setShowManualEntry(true)}
+            />
+          ) : undefined
+        }
+        onClose={() => setShowRecovery(false)}
         onSubmit={handleManualSubmit}
       />
     </View>

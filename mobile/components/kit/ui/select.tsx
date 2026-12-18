@@ -29,6 +29,16 @@ import {
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { cnProps, alpha, motion, readableOn, useKit, useLayout, usePanResponder } from '@/lib/kit';
+import { stripAccents } from '@/utils/stripAccents';
+
+const normalizeSearch = (text: string) => stripAccents(text).toLowerCase();
+
+function filterOptions<T extends string | number>(items: SelectOption<T>[], query: string) {
+  if (!query) return items;
+  return items.filter(
+    o => !o.hideOnSearch && normalizeSearch(`${o.label} ${o.description ?? ''}`).includes(query)
+  );
+}
 
 export type SelectPresentation = 'dropdown' | 'sheet';
 /** @deprecated Use `SelectPresentation`. */
@@ -401,16 +411,8 @@ export function Select<T extends string | number = string>({
     };
   }, [open, asSheet, winW, winH, kb, measure]);
 
-  const q = query.trim().toLowerCase();
-  const filtered = useMemo(
-    () =>
-      q
-        ? items.filter(
-            o => !o.hideOnSearch && `${o.label} ${o.description ?? ''}`.toLowerCase().includes(q)
-          )
-        : items,
-    [items, q]
-  );
+  const q = normalizeSearch(query.trim());
+  const filtered = useMemo(() => filterOptions(items, q), [items, q]);
   const sections = useMemo(() => sectionsOf(filtered), [filtered]);
   const flat = useMemo(() => sections.flatMap(s => s.rows), [sections]);
 
@@ -494,12 +496,8 @@ export function Select<T extends string | number = string>({
   const onSearch = (text: string) => {
     setQuery(text);
     if (!isWeb) return;
-    const t = text.trim().toLowerCase();
-    const next = t
-      ? items.filter(
-          o => !o.hideOnSearch && `${o.label} ${o.description ?? ''}`.toLowerCase().includes(t)
-        )
-      : items;
+    const t = normalizeSearch(text.trim());
+    const next = filterOptions(items, t);
     setHi(t ? firstEnabled(sectionsOf(next).flatMap(x => x.rows)) : -1);
   };
 
@@ -727,7 +725,7 @@ export function Select<T extends string | number = string>({
             ) : null}
           </View>
         )}
-        {q && renderSearchAction && !flat.some(o => o.label.trim().toLowerCase() === q)
+        {q && renderSearchAction && !flat.some(o => normalizeSearch(o.label.trim()) === q)
           ? renderSearchAction(query.trim(), close)
           : null}
       </ScrollView>
@@ -1768,7 +1766,8 @@ function Highlight({
   tint: string;
   style: StyleProp<TextStyle>;
 }) {
-  const i = query ? text.toLowerCase().indexOf(query) : -1;
+  const nfcText = text.normalize('NFC');
+  const i = query ? normalizeSearch(nfcText).indexOf(query) : -1;
   if (i < 0) {
     return (
       <Text numberOfLines={1} style={style}>
@@ -1778,11 +1777,11 @@ function Highlight({
   }
   return (
     <Text numberOfLines={1} style={style}>
-      {text.slice(0, i)}
+      {nfcText.slice(0, i)}
       <Text style={[styles.match, { color: tint, backgroundColor: alpha(tint, 0.14) }]}>
-        {text.slice(i, i + query.length)}
+        {nfcText.slice(i, i + query.length)}
       </Text>
-      {text.slice(i + query.length)}
+      {nfcText.slice(i + query.length)}
     </Text>
   );
 }
