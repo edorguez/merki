@@ -34,12 +34,7 @@ export function createScanStyles(theme: AppTheme) {
       height: 12,
       borderRadius: 6,
     },
-    statusText: {
-      color: theme.colors.midnight,
-      fontSize: theme.typography.fontSize.sm,
-      fontWeight: theme.typography.fontWeight.semibold,
-      letterSpacing: 0.5,
-    },
+    statusText: { ...theme.typography.label, color: theme.colors.midnight },
     overlayPanels: {
       position: 'absolute',
       top: 0,
@@ -75,8 +70,8 @@ export function createScanStyles(theme: AppTheme) {
       height: 3,
     },
     hintText: {
+      ...theme.typography.body,
       color: theme.colors.white,
-      fontSize: theme.typography.fontSize.sm,
       textAlign: 'center',
       backgroundColor: alpha(theme.colors.midnight, 0.75),
       padding: theme.spacing.sm,

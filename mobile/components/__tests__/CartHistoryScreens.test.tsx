@@ -1,5 +1,7 @@
 import React from 'react';
 import { act, fireEvent, render } from '@testing-library/react-native';
+import HomeTab from '@/app/(tabs)/index';
+import { AppRefreshControl } from '@/components/shared/AppRefreshControl';
 import HistoryTab from '@/app/(tabs)/history';
 import {
   LatestCartsSection,
@@ -10,6 +12,12 @@ import { MerkiKitProvider } from '@/components/shared/MerkiKitProvider';
 import { getCarts, type GetCartsResult } from '@/services/historyService';
 import { historyCart } from './historyFixture';
 
+const mockRateRefresh = jest.fn();
+const mockLoadRate = jest.fn();
+jest.mock('@/store/bcvStore', () => ({
+  useBCV: () => ({ refresh: mockRateRefresh, loadRate: mockLoadRate }),
+}));
+jest.mock('@/components/home/CreateCartSection', () => ({ CreateCartSection: () => null }));
 const mockPush = jest.fn();
 const mockNavigate = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, navigate: mockNavigate }) }));
@@ -107,4 +115,48 @@ it('retries failed history and opens a cart from the full list', async () => {
     pathname: '/(cart)/[id]',
     params: { id: historyCart.id },
   });
+});
+
+it('keeps existing rows on a failed history pull and recovers on the next pull', async () => {
+  load
+    .mockResolvedValueOnce({ carts: [historyCart], isOffline: false })
+    .mockRejectedValueOnce(new Error('read failed'))
+    .mockResolvedValueOnce({ carts: [active], isOffline: false });
+  const ui = render(<HistoryTab />, config);
+  const control = () => ui.UNSAFE_getByType(AppRefreshControl).props;
+  expect(control().refreshing).toBe(false);
+  await ui.findByText(historyCart.supermarketName);
+  await act(async () => {
+    await control().onRefresh();
+  });
+  expect(ui.getByText(historyCart.supermarketName)).toBeTruthy();
+  expect(control().refreshing).toBe(false);
+  await act(async () => {
+    await control().onRefresh();
+  });
+  expect(ui.getByText(active.supermarketName)).toBeTruthy();
+});
+
+it('keeps a single Home pull active until both requests settle even if the rate fails', async () => {
+  const ui = render(<HomeTab />, config);
+  await ui.findByText('Crea un carrito con el formulario de arriba.');
+  const control = () => ui.UNSAFE_getByType(AppRefreshControl).props;
+  let resolve!: (value: GetCartsResult) => void;
+  load.mockImplementationOnce(
+    () =>
+      new Promise(done => {
+        resolve = done;
+      })
+  );
+  mockRateRefresh.mockRejectedValueOnce(new Error('offline'));
+  await act(async () => {
+    void control().onRefresh();
+    void control().onRefresh();
+  });
+  expect(control().refreshing).toBe(true);
+  expect(mockRateRefresh).toHaveBeenCalledTimes(1);
+  expect(load).toHaveBeenCalledTimes(2);
+  await act(async () => resolve({ carts: [active], isOffline: true }));
+  expect(ui.getByText(active.supermarketName)).toBeTruthy();
+  expect(control().refreshing).toBe(false);
 });

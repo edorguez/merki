@@ -113,22 +113,9 @@ const styles = StyleSheet.create({
   },
   emoji: { fontSize: sizes.cartProductTile / 2 },
   details: { flex: 1, minWidth: 0, gap: spacing.xxs },
-  name: {
-    color: colors.pepper,
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
-  },
-  bs: {
-    fontVariant: ['tabular-nums'],
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.semibold,
-    color: colors.onSurface,
-  },
-  usd: {
-    fontVariant: ['tabular-nums'],
-    fontSize: typography.fontSize.xxs,
-    color: colors.onSurfaceVariant,
-  },
+  name: { ...typography.title, color: colors.pepper },
+  bs: { ...typography.action, fontVariant: ['tabular-nums'], color: colors.onSurface },
+  usd: { ...typography.body, fontVariant: ['tabular-nums'], color: colors.onSurfaceVariant },
   actions: {
     alignItems: 'flex-end',
     top: -spacing.xxs,
@@ -142,5 +129,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  quantity: { color: colors.onSurface, fontSize: typography.fontSize.xs },
+  quantity: { ...typography.label, color: colors.onSurface },
 });

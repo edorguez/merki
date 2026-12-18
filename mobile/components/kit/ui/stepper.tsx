@@ -1,3 +1,4 @@
+import { typography } from '@/styles/typography';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -74,13 +75,12 @@ export interface StepperProps {
 const FONT_CAP = 1.35;
 
 /** Every dimension in one table so the sizes read clearly different. */
-const SIZES: Record<StepperSize | 'xs', { btn: number; font: number; icon: number; num: number }> =
-  {
-    xs: { btn: 28, font: 15, icon: 12, num: 26 },
-    sm: { btn: 32, font: 15, icon: 13, num: 30 },
-    md: { btn: 36, font: 17, icon: 15, num: 36 },
-    lg: { btn: 44, font: 20, icon: 17, num: 44 },
-  };
+const SIZES: Record<StepperSize | 'xs', { btn: number; icon: number; num: number }> = {
+  xs: { btn: 28, icon: 12, num: 26 },
+  sm: { btn: 32, icon: 13, num: 30 },
+  md: { btn: 36, icon: 15, num: 36 },
+  lg: { btn: 44, icon: 17, num: 44 },
+};
 
 const LEGACY: Record<StepperLegacyVariant, StepperVariant> = {
   default: 'outline',
@@ -218,10 +218,8 @@ export function Stepper({
   const fg = iconColor ?? (variant === 'outline' ? colors.foreground : isCart ? onCart : tint);
   const numColor = isCart ? onCart : colors.foreground;
   const flatValue = StyleSheet.flatten(valueStyle) ?? {};
-  const fontSize = flatValue.fontSize ?? s.font;
   const numStyle: TextStyle = {
-    fontSize,
-    lineHeight: Math.round(fontSize * 1.3),
+    ...typography.body,
     color: numColor,
     ...ff,
     ...flatValue,
@@ -289,10 +287,9 @@ export function Stepper({
           maxFontSizeMultiplier={FONT_CAP}
           style={[
             styles.num,
-            styles.suffix,
             numStyle,
+            styles.suffix,
             {
-              fontSize: fontSize * 0.82,
               color: isCart ? alpha(onCart, 0.8) : colors.mutedForeground,
             },
           ]}
@@ -423,7 +420,7 @@ function CartControl({
   onAddEnd,
   ...a11y
 }: {
-  s: { btn: number; font: number; icon: number; num: number };
+  s: { btn: number; icon: number; num: number };
   radius: number;
   bg: string;
   fg: string;
@@ -447,7 +444,10 @@ function CartControl({
   const [textW, setTextW] = useState(0);
   const [addW, setAddW] = useState(0);
   const estimate = Math.ceil(
-    [...text].length * s.font * 0.64 + (suffixText ? (suffixText.length + 1) * s.font * 0.5 : 0)
+    [...text].length * (numStyle.fontSize ?? typography.body.fontSize) * 0.64 +
+      (suffixText
+        ? (suffixText.length + 1) * (numStyle.fontSize ?? typography.body.fontSize) * 0.5
+        : 0)
   );
   const valueW = Math.max(s.num - 4, (textW || estimate) + 8);
   const openW = s.btn * 2 + valueW;
@@ -504,15 +504,7 @@ function CartControl({
             {text}
           </Text>
           {suffixText ? (
-            <Text
-              maxFontSizeMultiplier={FONT_CAP}
-              style={[
-                styles.num,
-                styles.suffix,
-                numStyle,
-                { fontSize: (numStyle.fontSize ?? s.font) * 0.82 },
-              ]}
-            >
+            <Text maxFontSizeMultiplier={FONT_CAP} style={[styles.num, numStyle, styles.suffix]}>
               {suffixText}
             </Text>
           ) : null}
@@ -582,10 +574,7 @@ function CartControl({
               ]}
             >
               <Glyph d={ICON.plus} size={s.icon} color={fg} reduce={reduce} />
-              <Text
-                maxFontSizeMultiplier={FONT_CAP}
-                style={[styles.addText, ff, { color: fg, fontSize: s.font - 2 }]}
-              >
+              <Text maxFontSizeMultiplier={FONT_CAP} style={[styles.addText, ff, { color: fg }]}>
                 {addLabel}
               </Text>
             </Pressable>
@@ -795,7 +784,7 @@ function RollingChar({
   const [t] = useState(() => new Animated.Value(1));
   // The digit window follows the text's own (capped) Dynamic Type scale, so a scaled digit isn't cropped.
   const { fontScale } = useWindowDimensions();
-  const h = ((style.lineHeight as number) ?? 24) * Math.min(fontScale, FONT_CAP);
+  const h = (style.lineHeight ?? typography.body.lineHeight) * Math.min(fontScale, FONT_CAP);
 
   // Each change rolls once (a Reduce Motion toggle alone doesn't replay it).
   const played = useRef(pair);
@@ -892,8 +881,8 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
   },
   texts: { flex: 1, gap: 2 },
-  label: { fontSize: 15, lineHeight: 20, fontWeight: '400' },
-  description: { fontSize: 13, lineHeight: 18 },
+  label: typography.label,
+  description: typography.body,
   control: { alignItems: 'center' },
   row: { flexDirection: 'row', alignItems: 'center' },
   column: { flexDirection: 'column' },
@@ -918,17 +907,12 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   add: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  addText: {
-    fontWeight: '400',
-    letterSpacing: 0.1,
-    includeFontPadding: false,
-    textAlignVertical: 'center',
-  },
+  addText: { ...typography.action, includeFontPadding: false, textAlignVertical: 'center' },
   roll: { flexDirection: 'row', alignItems: 'center' },
-  suffix: { fontWeight: '400', marginLeft: 4 },
+  suffix: { ...typography.label, marginLeft: 4 },
   charBox: { overflow: 'hidden', justifyContent: 'center' },
   num: {
-    fontWeight: '400',
+    ...typography.body,
     fontVariant: ['tabular-nums'],
     textAlign: 'center',
     includeFontPadding: false,

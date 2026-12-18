@@ -1,3 +1,4 @@
+import { typography } from '@/styles/typography';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Platform,
@@ -705,7 +706,7 @@ export function AnimatedText({
   className,
   textStyle,
 }: AnimatedTextProps) {
-  const { colors, font, text: type } = useKit();
+  const { colors, font } = useKit();
   const reduce = useReduceMotion();
   // Content text: it scales all the way with the user's text size, so the one-line clip windows,
   // roll distances and word gaps (all derived from the line height) scale with it.
@@ -714,8 +715,8 @@ export function AnimatedText({
   const mode = trigger ?? (variant === 'cascade' || variant === 'typewriter' ? 'change' : 'mount');
 
   const flat = StyleSheet.flatten(textStyle) ?? {};
-  const fontSize = flat.fontSize ?? type.md.fontSize ?? 16;
-  const lh = flat.lineHeight ?? Math.round(fontSize * 1.3);
+  const fontSize = flat.fontSize ?? typography.body.fontSize;
+  const lh = flat.lineHeight ?? typography.body.lineHeight;
   const tint = color ?? (typeof flat.color === 'string' ? flat.color : colors.foreground);
   const justify: ViewStyle['justifyContent'] =
     flat.textAlign === 'center' ? 'center' : flat.textAlign === 'right' ? 'flex-end' : 'flex-start';
@@ -734,6 +735,7 @@ export function AnimatedText({
   const ctx: Ctx = {
     glyph: [
       styles.glyph,
+      typography.body,
       { fontSize, fontFamily: font.family },
       textStyle,
       { lineHeight: lh, color: tint },

@@ -1,3 +1,4 @@
+import { typography } from '@/styles/typography';
 import React, {
   forwardRef,
   useEffect,
@@ -89,18 +90,16 @@ export interface FloatingInputProps extends Omit<TextInputProps, 'style' | 'plac
   className?: string | undefined;
 }
 
-/** Everything that scales with `size`: height, type, padding, icons and the floated label. */
+/** Everything that scales with `size`: height, padding and icons. */
 export const FLOATING_INPUT_SIZES = {
-  sm: { height: 44, font: 14, floated: 11, padX: 12, icon: 16, radius: -2 },
-  md: { height: 54, font: 16, floated: 12.5, padX: 16, icon: 18, radius: 0 },
-  lg: { height: 64, font: 18, floated: 13.5, padX: 18, icon: 20, radius: 4 },
+  sm: { height: 44, padX: 12, icon: 16, radius: -2 },
+  md: { height: 54, padX: 16, icon: 18, radius: 0 },
+  lg: { height: 64, padX: 18, icon: 20, radius: 4 },
 };
 // Controls stop growing at iOS's largest standard text size (xxxL ≈ 1.35×) so they keep their shape;
 // content text scales all the way.
 const FONT_CAP = 1.35;
 const HALO = 4;
-/** Font size of the static label used when `floatingLabel` is false. */
-const LABEL_ABOVE_FONT = { sm: 13, md: 14, lg: 14.5 };
 /** react-native-web draws its own focus rectangle; our border + halo is the focus indicator. */
 const NO_WEB_OUTLINE =
   Platform.OS === 'web' ? ({ outlineStyle: 'none', outlineWidth: 0 } as object) : null;
@@ -194,7 +193,7 @@ export const FloatingInput = forwardRef<ComponentRef<typeof TextInput>, Floating
     const userLabelColor = StyleSheet.flatten(labelStyleProp)?.color;
     const HEIGHT = typeof userField.height === 'number' ? userField.height : S.height;
     // Floated size stays relative to the resting size, so a bigger label floats bigger at the same ratio.
-    const FLOAT_SCALE = S.floated / S.font;
+    const FLOAT_SCALE = typography.label.fontSize / typography.body.fontSize;
     const corner =
       typeof userField.borderRadius === 'number'
         ? userField.borderRadius
@@ -383,7 +382,6 @@ export const FloatingInput = forwardRef<ComponentRef<typeof TextInput>, Floating
             style={[
               styles.topLabel,
               ff,
-              { fontSize: LABEL_ABOVE_FONT[size] },
               underline && styles.topLabelFlush,
               labelStyleProp,
               { color: topLabelColor },
@@ -451,7 +449,6 @@ export const FloatingInput = forwardRef<ComponentRef<typeof TextInput>, Floating
                       styles.affix,
                       styles.prefix,
                       ff,
-                      { fontSize: S.font },
                       { color: colors.mutedForeground },
                       prefixStyle,
                       { opacity: affixOpacity },
@@ -484,7 +481,7 @@ export const FloatingInput = forwardRef<ComponentRef<typeof TextInput>, Floating
                   style={[
                     styles.input,
                     ff,
-                    { color: colors.foreground, fontSize: S.font },
+                    { color: colors.foreground },
                     inputStyle,
                     NO_WEB_OUTLINE,
                   ]}
@@ -496,7 +493,6 @@ export const FloatingInput = forwardRef<ComponentRef<typeof TextInput>, Floating
                       styles.affix,
                       styles.suffix,
                       ff,
-                      { fontSize: S.font },
                       { color: colors.mutedForeground },
                       suffixStyle,
                       { opacity: affixOpacity },
@@ -527,7 +523,8 @@ export const FloatingInput = forwardRef<ComponentRef<typeof TextInput>, Floating
                       styles.label,
                       ff,
                       {
-                        fontSize: S.font,
+                        ...typography.body,
+                        fontWeight: typography.label.fontWeight,
                         // The notch: label paints the surface colour over the border line, so it is
                         // always exactly as wide as the rendered label.
                         backgroundColor: outlined ? bg : 'transparent',
@@ -794,8 +791,14 @@ const styles = StyleSheet.create({
   halo: { position: 'absolute', top: -HALO, left: -HALO, right: -HALO, bottom: -HALO },
   field: { justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', flexGrow: 1 },
-  input: { flex: 1, alignSelf: 'stretch', paddingVertical: 0, paddingHorizontal: 0 },
-  affix: { fontWeight: '400' },
+  input: {
+    ...typography.body,
+    flex: 1,
+    alignSelf: 'stretch',
+    paddingVertical: 0,
+    paddingHorizontal: 0,
+  },
+  affix: typography.body,
   prefix: { marginRight: 4 },
   suffix: { marginLeft: 6 },
   labelWrap: {
@@ -804,8 +807,8 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     transformOrigin: 'left center',
   },
-  label: { fontWeight: '400' },
-  topLabel: { fontWeight: '400', marginBottom: 6, marginHorizontal: 2 },
+  label: typography.label,
+  topLabel: { ...typography.label, marginBottom: 6, marginHorizontal: 2 },
   topLabelFlush: { marginHorizontal: 0 },
   left: { position: 'absolute', left: 14, top: 0, bottom: 0, justifyContent: 'center' },
   right: { position: 'absolute', right: 12, top: 0, bottom: 0, justifyContent: 'center' },
@@ -823,6 +826,6 @@ const styles = StyleSheet.create({
   messageSlot: { flex: 1 },
   message: { flexDirection: 'row', alignItems: 'flex-start', gap: 5 },
   messageIcon: { marginTop: 1.5 },
-  helper: { flexShrink: 1, fontSize: 12.5, lineHeight: 17 },
-  count: { fontSize: 12.5, lineHeight: 17, fontWeight: '400', fontVariant: ['tabular-nums'] },
+  helper: { ...typography.body, flexShrink: 1 },
+  count: { ...typography.caption, fontVariant: ['tabular-nums'] },
 });

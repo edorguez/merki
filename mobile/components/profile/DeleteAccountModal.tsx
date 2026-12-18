@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Platform, Text, View } from 'react-native';
 import { Dialog } from '../kit/ui/dialog';
-import { Input } from '../shared/Input';
+import { FloatingInput } from '@/components/kit/ui/floating-input';
+import { floatingInputProps } from '@/styles/inputs';
 import { useAppTheme } from '@/styles/theme';
 const CONFIRM_PHRASE = 'eliminar';
 
@@ -66,16 +67,14 @@ export function DeleteAccountModal({
     >
       <View style={{ gap: theme.spacing.sm }}>
         {WARNINGS.map(warning => (
-          <Text
-            key={warning}
-            style={{ color: theme.colors.text, fontSize: theme.typography.fontSize.xs }}
-          >
+          <Text key={warning} style={{ color: theme.colors.text, ...theme.typography.body }}>
             {'• ' + warning}
           </Text>
         ))}
-        <Input
+        <FloatingInput
+          {...floatingInputProps}
           label={'Escribe "eliminar" para confirmar'}
-          accessibilityLabel={'Escribe "eliminar" para confirmar'}
+          floatingLabel={false}
           value={phrase}
           onChangeText={setPhrase}
           autoCapitalize="none"

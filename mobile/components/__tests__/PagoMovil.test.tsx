@@ -7,6 +7,7 @@ import { showToast } from '@/lib/toast';
 
 const mockReplace = jest.fn();
 const mockCreate = jest.fn();
+let mockLoading = false;
 let mockRate: number | null;
 jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: mockReplace, canGoBack: () => false }),
@@ -18,7 +19,7 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('@/store/authStore', () => ({ useAuth: () => ({ user: { id: 'user' } }) }));
 jest.mock('@/store/bcvStore', () => ({
-  useBCV: () => ({ rate: mockRate ? { usdRate: mockRate } : null }),
+  useBCV: () => ({ isLoading: mockLoading, rate: mockRate ? { usdRate: mockRate } : null }),
 }));
 jest.mock('@/services/paymentService', () => ({
   createPayment: (...args: unknown[]) => mockCreate(...args),
@@ -34,6 +35,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   jest.setSystemTime(new Date(2026, 11, 17, 12));
   jest.clearAllMocks();
+  mockLoading = false;
   mockRate = 160;
 });
 afterEach(() => {
@@ -196,4 +198,24 @@ it('returns to profile when entering directly', () => {
   expect(screen.getByRole('header', { name: 'Pago Móvil' })).toBeVisible();
   fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
   expect(mockReplace).toHaveBeenCalledWith('/(tabs)/profile');
+});
+
+it('only masks BCV-dependent values while the initial rate loads', () => {
+  mockRate = null;
+  mockLoading = true;
+  const ui = render(<PagoMovil />, { wrapper: MerkiKitProvider });
+  expect(
+    ui.getByRole('progressbar', { name: 'Cargando monto en bolívares', busy: true })
+  ).toBeTruthy();
+  expect(ui.getByText('Destino')).toBeTruthy();
+  expect(ui.queryByText('Tasa no disponible')).toBeNull();
+  mockRate = 160;
+  ui.rerender(<PagoMovil />);
+  expect(ui.queryByLabelText('Cargando monto en bolívares')).toBeNull();
+  expect(ui.getByText(/638,40/)).toBeTruthy();
+  mockRate = null;
+  mockLoading = false;
+  ui.rerender(<PagoMovil />);
+  expect(ui.getByText('Tasa no disponible')).toBeTruthy();
+  expect(ui.getByText('Monto no disponible')).toBeTruthy();
 });

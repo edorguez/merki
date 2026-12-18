@@ -37,9 +37,7 @@ All changes below are integrated, tested and intentionally light-only.
   while keeping the existing props API used across the app.
 - `mobile/components/shared/Icon.tsx` is the Lucide wrapper copied from the
   source branch.
-- Shared `mobile/components/shared/Input.tsx` was intentionally left unchanged
-  (avoid a global form migration in this pass); the delete-account dialog passes
-  an explicit accessibility label.
+- Password recovery and account deletion now use shared ExpoKit fields.
 - `mobile/components/shared/AnimatedAmount.tsx` and `BrandLogo.tsx` were added
   from the source branch; `BrandLogo` was adapted to be light-only (no
   `useAppearance`).
@@ -252,8 +250,7 @@ Included behavior/design:
   off-screen steps pause floating animations via `useIsFocused()`, and disabled
   tour transitions (`animation: 'none'`) in `mobile/app/(onboarding)/_layout.tsx`
   when Reduce Motion is active.
-- Added typography tokens (`bodyLarge`, `headlineSmall`, `headline`) to
-  `mobile/styles/theme.ts`.
+- The tour uses the shared display and body roles from `mobile/styles/typography.ts`.
 - Removed unused legacy files left over from the redesign:
   `mobile/components/shared/ProgressBar.tsx` (trimmed `ProgressBar` tests and
   renamed `ToastAndProgressBar.test.tsx` → `Toast.test.tsx`),
@@ -329,7 +326,6 @@ Included behavior/design:
   review as active. Only the server can activate premium.
 - Removed the old `PickerField` and `AmountInput`, the platform date picker
   branches, their unused dependencies and the legacy quantity styles.
-  Keep `Input` for password recovery and account deletion.
 - `PagoMovil.test.tsx`, `PagoMovilUnconfigured.test.tsx` and
   `PaymentPending.test.tsx` cover the controls, payload, confirmation
   boundary, error recovery, missing configuration and navigation.
@@ -347,6 +343,16 @@ Included behavior/design:
 - The plan picker no longer needs the animated price counter. The shared
   select and payment form use the same accent removal for searches and
   bank payloads. Keep the original bank code and uppercase name on the wire.
+
+### 17. Compact typography and loading states
+
+- Screen styles and local ExpoKit controls share seven system-font roles. See the mobile typography table in `DESIGN.md`. Preserve these adaptations when updating kit sources.
+- The custom skeleton and legacy input were removed. Home, History, cart details and the payment summary use the installed ExpoKit skeleton. Cached data stays visible during refresh.
+
+### 18. Shared refresh and session loading
+
+- Home and History share a native pull gesture through `AppRefreshControl` and `usePullToRefresh`. The native indicator uses Merki green. Home waits for both the rate and recent carts.
+- Root and tab session checks share `AppLoadingScreen`, which combines the horizontal logo with ExpoKit’s ring spinner. Keep the native splash asset and the sign-in button’s progress state.
 
 ## Verification
 
@@ -377,7 +383,7 @@ remains blocked by the MLImage framework’s device-only arm64 slice.
   payments, ads and premium rules.
 - Keep the AdBanner mounted on profile; do not hide it behind redesign changes.
 - Don't blindly overwrite locally customized kit files (`bottom-nav.tsx`,
-  `card.tsx`, `list-item.tsx`, `carousel.tsx`, `select.tsx`, `toast.tsx`, and any
+  `card.tsx`, `list-item.tsx`, `carousel.tsx`, `select.tsx`, `toast.tsx`, `spinner.tsx`, and any
   source-branch component adaptions). `components.json` hashes may be stale.
 - For new ExpoKit controls use the ExpoKit MCP registry; imports use `@/`.
 
@@ -385,9 +391,6 @@ remains blocked by the MLImage framework’s device-only arm64 slice.
 
 Still on commit `673bca5` on `feat/mobile-expokit`; evaluate and bring selectively:
 
-- **Onboarding/auth screens:** `step-1`–`step-4`, `login-choice`, `login`, and
-  `register` are migrated; evaluate `forgot-password.tsx` and
-  `reset-password.tsx` against `feat/mobile-expokit`.
 - **Home:** `mobile/app/(tabs)/index.tsx` (Create Cart and Latest Carts sections
   are migrated on `feat/expokit-create-cart`; evaluate remaining
   BCV card / layout polish).
@@ -398,11 +401,8 @@ Still on commit `673bca5` on `feat/mobile-expokit`; evaluate and bring selective
 - **History:** Migrated on `feat/expokit-create-cart` (`history.tsx`,
   `HeroSection`, `HistoryCard`, `EmptyCartsState`, `useCartHistory`).
 - **Premium/payment:** The existing `mobile/app/(premium)/_layout.tsx` still enforces the platform and network checks.
-- **Shared components:** Review `Skeleton`, `TopAppBar`, `MerkiLoader` and
-  `WaveText`. Evaluate the remaining `Input.tsx` consumers for migration to
-  `FloatingInput`.
 - **Theme/dark mode:** `styles/theme.ts` `useAppearance`/dark palette/`kitOptions`,
-  `app/_layout.tsx` appearance + `MerkiLoader`, `app.json` automatic appearance,
+  `app/_layout.tsx` appearance, `app.json` automatic appearance,
   `KitProvider` labels already partly reproduced in `MerkiKitProvider`.
 - **Other branch tests:** `KitFields`, `KitOverlays`, `KitProvider`,
   `AuthForms`, `Onboarding`, `HistoryPrivacy`,

@@ -86,11 +86,7 @@ export function ProductScanResultModal({
 const styles = StyleSheet.create({
   content: { gap: theme.spacing.md, paddingVertical: theme.spacing.xs },
   preview: { width: '100%', borderRadius: theme.borderRadius.xl },
-  name: {
-    color: theme.colors.pepper,
-    fontSize: theme.typography.fontSize.lg,
-    fontWeight: theme.typography.fontWeight.semibold,
-  },
+  name: { ...theme.typography.title, color: theme.colors.pepper },
   prices: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -98,14 +94,6 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: theme.spacing.xs,
   },
-  bs: {
-    color: theme.colors.primaryText,
-    fontSize: theme.typography.fontSize.xl,
-    fontWeight: theme.typography.fontWeight.bold,
-  },
-  usd: {
-    color: theme.colors.onSurface,
-    fontSize: theme.typography.fontSize.bodyLarge,
-    fontWeight: theme.typography.fontWeight.semibold,
-  },
+  bs: { ...theme.typography.display, color: theme.colors.primaryText },
+  usd: { ...theme.typography.action, color: theme.colors.onSurface },
 });

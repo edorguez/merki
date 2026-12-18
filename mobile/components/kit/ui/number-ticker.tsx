@@ -1,3 +1,4 @@
+import { typography } from '@/styles/typography';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -27,7 +28,7 @@ export interface NumberTickerProps {
   /** 'thousands' groups in threes (1,234,567); 'indian' uses lakh / crore (12,34,567). Default 'thousands'. */
   grouping?: 'thousands' | 'indian' | undefined;
   decimalSeparator?: string | undefined;
-  /** 'sm' 18 · 'md' 28 · 'lg' 40 · 'xl' 56pt, or a font size. */
+  /** Use a preset size or an explicit font size. */
   size?: NumberTickerSize | number | undefined;
   fontWeight?: TextStyle['fontWeight'] | undefined;
   color?: string | undefined;
@@ -47,7 +48,12 @@ export interface NumberTickerProps {
 // content text scales all the way.
 const FONT_CAP = 1.35;
 
-const SIZES: Record<NumberTickerSize, number> = { sm: 18, md: 28, lg: 40, xl: 56 };
+const SIZES = {
+  sm: typography.body,
+  md: typography.title,
+  lg: typography.screen,
+  xl: typography.display,
+};
 // Three bands of 0–9 so a digit can always roll the right way (up when the number grows).
 const STRIP = Array.from({ length: 30 }, (_, i) => i % 10);
 const SPRING = { damping: 25, stiffness: 140, mass: 1 };
@@ -83,7 +89,7 @@ export function NumberTicker({
   grouping = 'thousands',
   decimalSeparator = '.',
   size = 'md',
-  fontWeight = '400',
+  fontWeight,
   color,
   flash = true,
   animateOnMount = true,
@@ -94,8 +100,11 @@ export function NumberTicker({
 }: NumberTickerProps) {
   const { colors, font } = useKit();
   const reduce = useReduceMotion();
-  const fontSize = typeof size === 'number' ? size : SIZES[size];
-  const lineHeight = Math.round(fontSize * 1.18);
+  const preset =
+    typeof size === 'number'
+      ? { ...typography.body, fontSize: size, lineHeight: Math.round(size * 1.3) }
+      : SIZES[size];
+  const lineHeight = StyleSheet.flatten(textStyle)?.lineHeight ?? preset.lineHeight;
   // The text scales its font and line height with the user's text size (up to FONT_CAP), but a
   // layout height doesn't — so the digit window and roll step use the same scaled line height.
   const { fontScale } = useWindowDimensions();
@@ -140,8 +149,9 @@ export function NumberTicker({
 
   const glyph: StyleProp<TextStyle> = [
     styles.glyph,
-    { fontSize, lineHeight, height: box, fontWeight, fontFamily: font.family },
+    { ...preset, fontWeight: fontWeight ?? preset.fontWeight, fontFamily: font.family },
     textStyle,
+    { lineHeight, height: box },
   ];
 
   return (
@@ -306,6 +316,5 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     includeFontPadding: false,
     textAlign: 'center',
-    letterSpacing: -0.5,
   },
 });

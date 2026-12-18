@@ -29,7 +29,14 @@ export function useCartHistory(userId?: string, limit?: number) {
       const result = await getCarts(userId, limit);
       if (id === request.current) setState({ ...result, userId, loading: false, failed: false });
     } catch {
-      if (id === request.current) setState({ ...empty, userId, failed: true });
+      if (id === request.current) {
+        setState(prev => ({
+          ...(prev.userId === userId ? prev : empty),
+          userId,
+          loading: false,
+          failed: true,
+        }));
+      }
     }
   }, [userId, limit]);
 

@@ -1,3 +1,4 @@
+import { typography } from '@/styles/typography';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -1664,7 +1665,7 @@ export function DotMatrix({
           style={[
             styles.label,
             font.family ? { fontFamily: font.family } : null,
-            { color: colors.mutedForeground, fontSize: Math.max(12, Math.min(15, px * 0.2)) },
+            { color: colors.mutedForeground },
           ]}
         />
       ) : null}
@@ -1677,6 +1678,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 10 },
   column: { flexDirection: 'column', gap: 10 },
   dot: { position: 'absolute' },
-  label: { fontWeight: '400', letterSpacing: 0.3, flexShrink: 1 },
+  label: { ...typography.label, flexShrink: 1 },
   ellipsis: { flexDirection: 'row', alignItems: 'baseline', flexShrink: 1 },
 });

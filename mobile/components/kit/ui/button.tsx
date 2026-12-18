@@ -1,3 +1,4 @@
+import { typography } from '@/styles/typography';
 import * as Haptics from 'expo-haptics';
 import React, { useEffect, useId, useState } from 'react';
 import {
@@ -62,11 +63,11 @@ export interface ButtonProps extends Omit<PressableProps, 'style' | 'children'> 
 // content text scales all the way.
 const FONT_CAP = 1.35;
 
-const SIZES: Record<ButtonSize, { h: number; px: number; font: number; gap: number }> = {
-  sm: { h: 36, px: 14, font: 14, gap: 6 },
-  md: { h: 46, px: 18, font: 15.5, gap: 8 },
-  lg: { h: 54, px: 22, font: 17, gap: 10 },
-  icon: { h: 44, px: 0, font: 15, gap: 0 },
+const SIZES: Record<ButtonSize, { h: number; px: number; gap: number }> = {
+  sm: { h: 36, px: 14, gap: 6 },
+  md: { h: 46, px: 18, gap: 8 },
+  lg: { h: 54, px: 22, gap: 10 },
+  icon: { h: 44, px: 0, gap: 0 },
 };
 
 /** Rotates a #rrggbb colour around the hue wheel by `deg` and nudges its lightness by `dl` (0–1). */
@@ -205,13 +206,7 @@ export function Button({
     <Text
       numberOfLines={1}
       maxFontSizeMultiplier={FONT_CAP}
-      style={[
-        styles.label,
-        ff,
-        { color: fg, fontSize: s.font },
-        variant === 'link' && styles.link,
-        textStyle,
-      ]}
+      style={[styles.label, ff, { color: fg }, variant === 'link' && styles.link, textStyle]}
     >
       {children}
     </Text>
@@ -311,7 +306,7 @@ export function Button({
                 {size !== 'icon' && isTextNode(children) ? (
                   <Text
                     maxFontSizeMultiplier={FONT_CAP}
-                    style={[styles.label, ff, { color: fg, fontSize: s.font, opacity: 0.85 }]}
+                    style={[styles.label, ff, { color: fg, opacity: 0.85 }]}
                   >
                     {children}
                   </Text>
@@ -351,11 +346,6 @@ const styles = StyleSheet.create({
   base: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   block: { alignSelf: 'stretch' },
-  label: {
-    fontWeight: '400',
-    letterSpacing: -0.1,
-    includeFontPadding: false,
-    textAlignVertical: 'center',
-  },
+  label: { ...typography.action, includeFontPadding: false, textAlignVertical: 'center' },
   link: { textDecorationLine: 'underline' },
 });

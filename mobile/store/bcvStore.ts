@@ -62,12 +62,17 @@ function getSnapshot(): BCVState {
   return state;
 }
 
-let fetching = false;
+let inFlight: Promise<void> | null = null;
+let forceRequested = false;
 
-export async function loadRate(force = false): Promise<void> {
-  if (fetching) return;
-  fetching = true;
+export function loadRate(force = false): Promise<void> {
+  // A pull during the cache read upgrades the same request to a network refresh.
+  forceRequested ||= force;
+  inFlight ??= readRate();
+  return inFlight;
+}
 
+async function readRate(): Promise<void> {
   try {
     const today = localDateStr();
     let cachedRate: BCVRateData | null = null;
@@ -93,7 +98,7 @@ export async function loadRate(force = false): Promise<void> {
       emit({ ...state, rate: cachedRate, lastFetched: cachedLastFetched });
     }
 
-    if (!force && state.rate && state.lastFetched === today) {
+    if (!forceRequested && state.rate && state.lastFetched === today) {
       if (state.isLoading) {
         emit({ ...state, isLoading: false, error: null });
       }
@@ -148,7 +153,8 @@ export async function loadRate(force = false): Promise<void> {
       });
     }
   } finally {
-    fetching = false;
+    inFlight = null;
+    forceRequested = false;
   }
 }
 
@@ -175,7 +181,8 @@ export function useBCV() {
 
 /** @internal Resets module state for deterministic unit tests. */
 export function __resetForTests(): void {
-  fetching = false;
+  inFlight = null;
+  forceRequested = false;
   state = {
     rate: null,
     lastFetched: null,

@@ -30,23 +30,14 @@ const stylesheet = StyleSheet.create(theme => ({
   textContainer: {
     flex: 1,
   },
-  title: {
-    fontSize: theme.typography.fontSize.sm,
-    fontWeight: '600',
-    color: theme.colors.onSurface,
-    letterSpacing: theme.typography.letterSpacing.lg,
-  },
+  title: { ...theme.typography.title, color: theme.colors.onSurface },
   statusRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: theme.spacing.xxs,
   },
-  subtitle: {
-    fontSize: theme.typography.fontSize.xxs,
-    fontWeight: '500',
-    color: theme.colors.onSurfaceVariant,
-  },
+  subtitle: { ...theme.typography.caption, color: theme.colors.onSurfaceVariant },
 }));
 
 export function SupermarketHeader({

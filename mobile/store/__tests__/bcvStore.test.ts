@@ -20,6 +20,35 @@ describe('bcvStore', () => {
     jest.useRealTimers();
   });
 
+  it('upgrades an in-progress cache lookup and waits for one shared network refresh', async () => {
+    const response = {
+      success: true,
+      data: { usdRate: 5000, eurRate: 6000, createdAt: '2026-12-13' },
+    };
+    mockedGetBCVRates.mockResolvedValueOnce(response);
+    await loadRate();
+    let finish!: (value: typeof response) => void;
+    mockedGetBCVRates.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          finish = resolve;
+        })
+    );
+    const cached = loadRate();
+    const pull = loadRate(true);
+    await waitFor(() => expect(mockedGetBCVRates).toHaveBeenCalledTimes(2));
+    const overlapping = loadRate(true);
+    const done = jest.fn();
+    void pull.then(done);
+    void overlapping.then(done);
+    await Promise.resolve();
+    expect(done).not.toHaveBeenCalled();
+    finish(response);
+    await Promise.all([cached, pull, overlapping]);
+    expect(done).toHaveBeenCalledTimes(2);
+    expect(mockedGetBCVRates).toHaveBeenCalledTimes(2);
+  });
+
   it('refreshes from the API when the calendar day changes', async () => {
     jest.useFakeTimers();
     jest.setSystemTime(new Date(2026, 11, 13, 10, 0, 0));

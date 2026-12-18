@@ -1,3 +1,4 @@
+import { typography } from '@/styles/typography';
 import * as Haptics from 'expo-haptics';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
@@ -705,9 +706,9 @@ const styles = StyleSheet.create({
   sheet: { width: '100%', gap: 8 },
   head: { paddingHorizontal: 24, paddingTop: 15, paddingBottom: 14, alignItems: 'center', gap: 4 },
   headLeft: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 10, gap: 4 },
-  title: { fontSize: 13.5, lineHeight: 18, fontWeight: '400', textAlign: 'center' },
-  titleLarge: { fontSize: 17, lineHeight: 22, fontWeight: '400', letterSpacing: -0.2 },
-  message: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
+  title: { ...typography.title, textAlign: 'center' },
+  titleLarge: typography.title,
+  message: typography.body,
   row: {
     minHeight: 56,
     flexDirection: 'row',
@@ -717,8 +718,8 @@ const styles = StyleSheet.create({
   },
   rowMenu: { justifyContent: 'space-between', gap: 12 },
   rowIcon: { width: 24, alignItems: 'center' },
-  rowLabel: { flexShrink: 1, fontSize: 18, lineHeight: 23, fontWeight: '400', letterSpacing: -0.3 },
-  rowLabelMenu: { flex: 1, fontSize: 17, letterSpacing: -0.2 },
+  rowLabel: { ...typography.action, flexShrink: 1 },
+  rowLabelMenu: { ...typography.action, flex: 1 },
   center: { textAlign: 'center' },
   grabber: { alignSelf: 'center', width: 36, height: 5, marginTop: 2, marginBottom: 2 },
   handle: { alignSelf: 'center', width: 32, height: 4, marginTop: 10, marginBottom: 14 },
@@ -735,12 +736,12 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   listIcon: { width: 24, alignItems: 'center' },
-  listLabel: { flex: 1, fontSize: 16, lineHeight: 22, fontWeight: '400', letterSpacing: -0.1 },
+  listLabel: { ...typography.action, flex: 1 },
   divider: { height: StyleSheet.hairlineWidth, marginVertical: 6, marginHorizontal: 16 },
   skirt: { position: 'absolute', left: 0, right: 0, top: '100%', height: 160 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 6, paddingVertical: 12 },
   tile: { width: '25%', alignItems: 'center', gap: 7, paddingHorizontal: 2, paddingVertical: 8 },
   tileIcon: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
-  tileLabel: { fontSize: 12, lineHeight: 15, fontWeight: '400', textAlign: 'center' },
+  tileLabel: { ...typography.label, textAlign: 'center' },
   disabled: { opacity: 0.38 },
 });

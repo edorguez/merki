@@ -1,3 +1,4 @@
+import { typography } from '@/styles/typography';
 import React, {
   createContext,
   useContext,
@@ -384,8 +385,8 @@ const styles = StyleSheet.create({
   ring: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderWidth: 1.5 },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   headerText: { flex: 1, gap: 4 },
-  title: { fontSize: 16, lineHeight: 22, fontWeight: '600', letterSpacing: -0.2 },
-  description: { fontSize: 14, lineHeight: 20 },
+  title: typography.title,
+  description: typography.body,
   footer: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 },
   media: { width: '100%', height: '100%' },
   mediaOverlay: {

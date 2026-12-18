@@ -38,11 +38,9 @@ export function createCartDetailStyles(theme: AppTheme) {
       gap: theme.spacing.xxs,
     },
     sectionHeader: {
-      fontSize: theme.typography.fontSize.sm,
-      fontWeight: '600',
+      ...theme.typography.title,
       color: theme.colors.onSurface,
       marginBottom: theme.spacing.md,
-      letterSpacing: theme.typography.letterSpacing.lg,
     },
     emptyState: {
       paddingVertical: theme.spacing.lg,
@@ -51,8 +49,7 @@ export function createCartDetailStyles(theme: AppTheme) {
       opacity: 0.4,
     },
     emptyStateText: {
-      fontSize: theme.typography.fontSize.sm,
-      fontWeight: theme.typography.fontWeight.medium,
+      ...theme.typography.body,
       color: theme.colors.onSurface,
       marginTop: theme.spacing.md,
     },

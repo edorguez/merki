@@ -20,25 +20,7 @@ export const floatingInputProps = {
     height: appTheme.spacing.xxl,
   },
   inputStyle: {
-    fontSize: appTheme.typography.fontSize.sm,
+    ...appTheme.typography.body,
     color: appTheme.colors.text,
   },
 } as const;
-
-export function createInputStyles(theme: AppTheme) {
-  return {
-    base: {
-      ...inputSurface(theme),
-      paddingHorizontal: theme.spacing.sm,
-      paddingVertical: theme.spacing.xs,
-      fontSize: theme.typography.fontSize.sm,
-      color: theme.colors.text,
-    },
-    error: {
-      borderColor: theme.colors.error,
-    },
-    focused: {
-      borderColor: theme.colors.focus,
-    },
-  };
-}

@@ -113,20 +113,12 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primaryContainer,
     borderColor: theme.colors.primary + '33',
   },
-  title: { fontSize: theme.typography.fontSize.xl, color: theme.colors.onPrimaryContainer },
-  heading: {
-    fontSize: theme.typography.fontSize.lg,
-    color: theme.colors.pepper,
-    fontWeight: theme.typography.fontWeight.semibold,
-  },
+  title: { ...theme.typography.title, color: theme.colors.onPrimaryContainer },
+  heading: { ...theme.typography.title, color: theme.colors.pepper },
   footer: {
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
     gap: theme.spacing.sm,
   },
-  note: {
-    textAlign: 'center',
-    color: theme.colors.onSurface,
-    fontSize: theme.typography.fontSize.xs,
-  },
+  note: { ...theme.typography.caption, textAlign: 'center', color: theme.colors.onSurface },
 });

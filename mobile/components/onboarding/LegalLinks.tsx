@@ -45,15 +45,11 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xxs,
   },
   privacy: { flexDirection: 'row', maxWidth: '100%' },
-  text: {
-    color: theme.colors.graphite,
-    fontSize: theme.typography.fontSize.xs,
-    textAlign: 'center',
-  },
+  text: { ...theme.typography.body, color: theme.colors.graphite, textAlign: 'center' },
   link: {
+    ...theme.typography.action,
     flexShrink: 1,
     textDecorationLine: 'underline',
-    fontWeight: theme.typography.fontWeight.semibold,
     color: theme.colors.secondaryText,
   },
 });

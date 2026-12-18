@@ -1,3 +1,4 @@
+import { typography } from '@/styles/typography';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import {
   Platform,
@@ -60,9 +61,9 @@ export interface ProgressProps {
 
 const BAR = { sm: 4, md: 8, lg: 12 };
 const RING = {
-  sm: { d: 44, w: 4, font: 11 },
-  md: { d: 72, w: 6, font: 16 },
-  lg: { d: 112, w: 9, font: 24 },
+  sm: { d: 44, w: 4, type: typography.caption },
+  md: { d: 72, w: 6, type: typography.title },
+  lg: { d: 112, w: 9, type: typography.display },
 };
 const WHITE = '#ffffff';
 // Controls stop growing at iOS's largest standard text size (xxxL ≈ 1.35×) so they keep their shape;
@@ -715,7 +716,7 @@ function Ring({
   done: boolean;
   reduce: boolean;
 }) {
-  const { d, w, font } = RING[size];
+  const { d, w, type } = RING[size];
   const kit = useKit();
   const ff = kit.font.family ? { fontFamily: kit.font.family } : null;
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
@@ -874,13 +875,13 @@ function Ring({
           >
             <Text
               maxFontSizeMultiplier={FONT_CAP}
-              style={[styles.ringValue, ff, { color: fg, fontSize: font }]}
+              style={[styles.ringValue, ff, { color: fg, ...type }]}
             >
               {format ? format() : <RingPercent fill={fill} initial={ratio} />}
               {format ? null : (
                 <Text
                   maxFontSizeMultiplier={FONT_CAP}
-                  style={{ fontSize: font * 0.6, color: alpha(fg, 0.55) }}
+                  style={{ ...typography.caption, color: alpha(fg, 0.55) }}
                 >
                   %
                 </Text>
@@ -889,7 +890,7 @@ function Ring({
           </Animated.View>
           {done ? (
             <Animated.View style={[StyleSheet.absoluteFill, styles.center, { opacity: morph }]}>
-              <DrawnCheck color={tint} size={Math.round(font * 1.7)} ring={false} />
+              <DrawnCheck color={tint} size={Math.round(type.fontSize * 1.7)} ring={false} />
             </Animated.View>
           ) : null}
         </View>
@@ -907,8 +908,8 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     minHeight: 18,
   },
-  label: { flexShrink: 1, fontSize: 14, fontWeight: '400' },
-  value: { fontSize: 13, fontWeight: '400', fontVariant: ['tabular-nums'] },
+  label: { ...typography.label, flexShrink: 1 },
+  value: { ...typography.label, fontVariant: ['tabular-nums'] },
   barWrap: { alignSelf: 'stretch' },
   track: { overflow: 'hidden', alignSelf: 'stretch' },
   fill: { overflow: 'hidden' },
@@ -918,13 +919,12 @@ const styles = StyleSheet.create({
   segment: { flex: 1, overflow: 'hidden' },
   segmentFill: { transformOrigin: 'left center' },
   ringRoot: { alignItems: 'center', alignSelf: 'flex-start', gap: 8 },
-  ringLabel: { fontSize: 13, fontWeight: '400' },
+  ringLabel: typography.label,
   ringDot: { position: 'absolute' },
   center: { alignItems: 'center', justifyContent: 'center' },
   startAtTop: { transform: [{ rotate: '-90deg' }] },
   ringValue: {
-    fontWeight: '400',
-    letterSpacing: -0.4,
+    ...typography.label,
     fontVariant: ['tabular-nums'],
     includeFontPadding: false,
     textAlignVertical: 'center',

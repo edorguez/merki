@@ -1,3 +1,4 @@
+import { typography } from '@/styles/typography';
 import { StyleSheet, Text, View } from 'react-native';
 import { Badge } from '@/components/kit/ui/badge';
 import { AnimatedAmount } from '@/components/shared/AnimatedAmount';
@@ -137,19 +138,9 @@ const styles = StyleSheet.create({
     minWidth: 0,
     gap: 2,
   },
-  caption: {
-    fontSize: 13,
-    fontWeight: '400',
-  },
-  convertedAmount: {
-    fontSize: 16,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
-  },
-  unavailableHint: {
-    fontSize: 13,
-    fontWeight: '400',
-  },
+  caption: typography.caption,
+  convertedAmount: { ...typography.title, fontVariant: ['tabular-nums'] },
+  unavailableHint: typography.body,
   totalRow: {
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingTop: 10,
@@ -158,13 +149,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
   },
-  totalLabel: {
-    fontSize: 13,
-    fontWeight: '400',
-  },
-  totalValue: {
-    fontSize: 13,
-    fontWeight: '500',
-    fontVariant: ['tabular-nums'],
-  },
+  totalLabel: typography.label,
+  totalValue: { ...typography.action, fontVariant: ['tabular-nums'] },
 });

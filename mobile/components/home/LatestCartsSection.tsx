@@ -94,9 +94,5 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     flexWrap: 'wrap',
   },
-  title: {
-    color: theme.colors.pepper,
-    fontSize: theme.typography.fontSize.lg,
-    fontWeight: theme.typography.fontWeight.bold,
-  },
+  title: { ...theme.typography.title, color: theme.colors.pepper },
 });

@@ -1,3 +1,5 @@
+import { typography } from './typography';
+
 const lightColors = {
   warmCanvas: '#fbfaf9',
   stoneSurface: '#f2f0ed',
@@ -69,42 +71,6 @@ const sharedSpacing = {
   xxl: 48,
 } as const;
 
-const sharedTypography = {
-  fontSize: {
-    xxxxs: 8,
-    xxxs: 10,
-    xxs: 12,
-    xs: 13,
-    sm: 14,
-    md: 15,
-    bodyLarge: 17,
-    lg: 19,
-    xl: 23,
-    headlineSmall: 28,
-    headline: 32,
-    xxl: 44,
-  },
-  fontWeight: {
-    regular: '400' as const,
-    medium: '500' as const,
-    semibold: '600' as const,
-    bold: '700' as const,
-  },
-  fontFamily: {
-    inter: 'Inter',
-    system: undefined as string | undefined,
-  },
-  letterSpacing: {
-    xxs: -0.14,
-    xs: -0.17,
-    sm: -0.18,
-    md: -0.2,
-    lg: -0.25,
-    xl: -0.44,
-    xxl: -1.14,
-  },
-} as const;
-
 const sharedBorderRadius = {
   sm: 6,
   md: 10,
@@ -146,7 +112,7 @@ const sharedShadows = {
 export const theme = {
   colors: lightColors,
   spacing: sharedSpacing,
-  typography: sharedTypography,
+  typography,
   borderRadius: sharedBorderRadius,
   iconSize: sharedIconSize,
   sizes: sharedSizes,

@@ -43,9 +43,7 @@ export function BudgetSummary({
     <Card padding={spacing.sm} gap={spacing.xs} style={styles.container}>
       {budgetAvailable ? (
         <View style={styles.row}>
-          <Text style={styles.limitLabel} numberOfLines={1}>
-            {`LÍMITE: ${formatBs(budgetBs)}`}
-          </Text>
+          <Text style={styles.limitLabel}>{`LÍMITE: ${formatBs(budgetBs)}`}</Text>
           <Text style={styles.limitUsd}>{`(${formatUsd(budgetUsd)})`}</Text>
         </View>
       ) : null}
@@ -71,7 +69,7 @@ export function BudgetSummary({
             <View style={styles.warningContainer}>
               <View style={styles.warningLeft}>
                 <Icon name="warning" size={iconSize.sm} color={colors.error} />
-                <Text style={styles.warningText} numberOfLines={1}>
+                <Text style={styles.warningText}>
                   {`Excedido por ${formatBs(overBudgetAmount)}`}
                 </Text>
               </View>
@@ -81,9 +79,7 @@ export function BudgetSummary({
             </View>
           ) : (
             <View style={styles.row}>
-              <Text style={styles.remainingLabel} numberOfLines={1}>
-                {`Disponible: ${formatBs(remainingBs)}`}
-              </Text>
+              <Text style={styles.remainingLabel}>{`Disponible: ${formatBs(remainingBs)}`}</Text>
               <Text style={styles.remainingUsd}>{`(${formatUsd(remainingUsd)})`}</Text>
             </View>
           )}
@@ -100,73 +96,54 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    rowGap: spacing.xxs,
     alignItems: 'center',
-    gap: spacing.xs,
+    columnGap: spacing.xs,
   },
   limitLabel: {
-    fontSize: typography.fontSize.xxs,
-    fontWeight: typography.fontWeight.semibold,
+    ...typography.label,
     textTransform: 'uppercase',
-    letterSpacing: 1,
     color: colors.onSurfaceVariant,
     flexShrink: 1,
   },
   limitUsd: {
+    ...typography.action,
     fontVariant: ['tabular-nums'],
-    fontSize: typography.fontSize.xxs,
-    fontWeight: typography.fontWeight.semibold,
     color: colors.onSurfaceVariant,
-    flexShrink: 0,
+    maxWidth: '100%',
   },
   totalBlock: {
     gap: 2,
   },
-  totalLabel: {
-    fontSize: typography.fontSize.xxs,
-    fontWeight: typography.fontWeight.bold,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    color: colors.onSurface,
-  },
+  totalLabel: { ...typography.label, textTransform: 'uppercase', color: colors.onSurface },
   totalAmountRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    rowGap: spacing.xxs,
     alignItems: 'baseline',
-    gap: spacing.xs,
+    columnGap: spacing.xs,
   },
-  totalBs: {
-    fontVariant: ['tabular-nums'],
-    fontSize: 22,
-    fontWeight: typography.fontWeight.bold,
-    color: colors.onSurface,
-  },
-  totalUsd: {
-    fontVariant: ['tabular-nums'],
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
-    color: colors.onSurfaceVariant,
-  },
+  totalBs: { ...typography.display, fontVariant: ['tabular-nums'], color: colors.onSurface },
+  totalUsd: { ...typography.action, fontVariant: ['tabular-nums'], color: colors.onSurfaceVariant },
   budgetFooter: {
     gap: 6,
   },
-  remainingLabel: {
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.medium,
-    color: colors.graphite,
-    flexShrink: 1,
-  },
+  remainingLabel: { ...typography.label, color: colors.graphite, flexShrink: 1 },
   remainingUsd: {
+    ...typography.action,
     fontVariant: ['tabular-nums'],
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.medium,
     color: colors.graphite,
-    flexShrink: 0,
+    maxWidth: '100%',
   },
   warningContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    rowGap: spacing.xxs,
     alignItems: 'center',
-    gap: spacing.xs,
+    columnGap: spacing.xs,
     paddingVertical: 6,
     paddingHorizontal: spacing.xs,
     backgroundColor: colors.coralRed + '08',
@@ -180,14 +157,9 @@ const styles = StyleSheet.create({
     gap: spacing.xxs,
     flexShrink: 1,
   },
-  warningText: {
-    fontSize: 11,
-    fontWeight: typography.fontWeight.semibold,
-    color: colors.error,
-    flexShrink: 1,
-  },
+  warningText: { ...typography.body, color: colors.error, flexShrink: 1 },
   usdRight: {
     fontVariant: ['tabular-nums'],
-    flexShrink: 0,
+    maxWidth: '100%',
   },
 });

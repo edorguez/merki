@@ -1,3 +1,4 @@
+import { typography } from '@/styles/typography';
 import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import React, { useEffect, useId, useRef, useState } from 'react';
@@ -717,9 +718,7 @@ function FolioDock({
                   maxFontSizeMultiplier={1.2}
                   style={{
                     fontFamily: font.family,
-                    fontSize: 12,
-                    lineHeight: 15,
-                    fontWeight: '500',
+                    ...typography.label,
                     color: '#fff',
                     maxWidth: '100%',
                   }}
@@ -1460,10 +1459,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   label: {
-    fontSize: 10,
-    fontWeight: '400',
+    ...typography.label,
     marginTop: 4,
-    letterSpacing: 0.1,
     includeFontPadding: false,
     textAlignVertical: 'center',
   },
@@ -1480,13 +1477,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     height: PILL_H,
   },
-  pillLabel: {
-    fontSize: 13.5,
-    fontWeight: '400',
-    letterSpacing: -0.1,
-    includeFontPadding: false,
-    textAlignVertical: 'center',
-  },
+  pillLabel: { ...typography.label, includeFontPadding: false, textAlignVertical: 'center' },
   measure: {
     position: 'absolute',
     width: 400,
@@ -1516,15 +1507,13 @@ const styles = StyleSheet.create({
     top: -6,
     right: -11,
     minWidth: 19,
-    minHeight: 19,
+    minHeight: typography.label.lineHeight + 4,
     paddingHorizontal: 4,
     alignItems: 'center',
     justifyContent: 'center',
   },
   badgeText: {
-    fontSize: 10,
-    fontWeight: '400',
-    lineHeight: 12,
+    ...typography.label,
     fontVariant: ['tabular-nums'],
     includeFontPadding: false,
     textAlignVertical: 'center',

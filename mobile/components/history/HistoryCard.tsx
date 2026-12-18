@@ -158,19 +158,8 @@ const styles = StyleSheet.create({
   row: { ...row, justifyContent: 'space-between' },
   // Reserve the longer status width so the date has the same room in both states.
   badge: { alignSelf: 'center', minWidth: 104, justifyContent: 'center' },
-  caption: {
-    fontSize: typography.fontSize.xs,
-    lineHeight: spacing.md,
-    color: colors.graphite,
-    flexShrink: 1,
-  },
-  title: {
-    fontSize: 16,
-    lineHeight: 22,
-    fontWeight: typography.fontWeight.semibold,
-    color: colors.pepper,
-    letterSpacing: -0.2,
-  },
+  caption: { ...typography.caption, color: colors.graphite, flexShrink: 1 },
+  title: { ...typography.title, color: colors.pepper },
   history: { width: '100%' },
   details: { flex: 1, minWidth: 0 },
   totals: {
@@ -181,22 +170,11 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.lg,
   },
   totalColumn: { flexGrow: 1, maxWidth: '100%' },
-  amount: {
-    fontVariant: ['tabular-nums'],
-    fontSize: typography.fontSize.md,
-    fontWeight: typography.fontWeight.bold,
-    color: colors.pepper,
-  },
+  amount: { ...typography.title, fontVariant: ['tabular-nums'], color: colors.pepper },
   // Match the height of a caption plus the 8pt progress track and 4pt gap.
   noBudget: { ...row, paddingVertical: spacing.sm / 2 },
   budget: { gap: spacing.xxs },
-  percent: {
-    lineHeight: spacing.md,
-    flexShrink: 1,
-    fontWeight: typography.fontWeight.bold,
-    fontSize: typography.fontSize.xs,
-    color: colors.pepper,
-  },
+  percent: { ...typography.label, flexShrink: 1, color: colors.pepper },
   warning: { color: colors.secondaryText },
   recent: { width: '100%' },
   active: { backgroundColor: colors.primaryContainer, borderColor: colors.primary + '33' },
@@ -216,10 +194,6 @@ const styles = StyleSheet.create({
     marginTop: 'auto',
     paddingTop: spacing.xs,
   },
-  actionLabel: {
-    fontSize: typography.fontSize.md,
-    fontWeight: typography.fontWeight.semibold,
-    flexShrink: 1,
-  },
+  actionLabel: { ...typography.action, flexShrink: 1 },
   activeDivider: { borderTopColor: colors.primary + '33' },
 });

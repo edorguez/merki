@@ -42,7 +42,7 @@ export function PremiumActiveCard({
   return (
     <Card padding={theme.spacing.md} gap={theme.spacing.sm}>
       <Badge tone="success">Premium activo</Badge>
-      <AnimatedAmount style={{ fontSize: 16, fontWeight: '600', color: theme.colors.pepper }}>
+      <AnimatedAmount style={{ ...theme.typography.title, color: theme.colors.pepper }}>
         {'Te quedan ' + days + (days === 1 ? ' día' : ' días') + ' de Premium'}
       </AnimatedAmount>
       <CardDescription>Tu suscripción vence el {expires}</CardDescription>

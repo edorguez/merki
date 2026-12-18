@@ -65,11 +65,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   title: {
-    fontSize: theme.typography.fontSize.lg,
-    fontWeight: theme.typography.fontWeight.semibold,
+    ...theme.typography.screen,
     color: theme.colors.charcoalPrimary,
     textAlign: 'center',
-    letterSpacing: theme.typography.letterSpacing.lg,
   },
   logo: {
     height: theme.sizes.appBarLogo,

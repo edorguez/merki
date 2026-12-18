@@ -5,7 +5,7 @@ import { Button } from '@/components/kit/ui/button';
 import { FloatingInput } from '@/components/kit/ui/floating-input';
 import { Icon } from '@/components/shared/Icon';
 import { floatingInputProps } from '@/styles/inputs';
-import { useAppTheme } from '@/styles/theme';
+import { theme } from '@/styles/theme';
 
 export interface CurrencyAmountInputProps {
   label?: string;
@@ -47,8 +47,6 @@ export const CurrencyAmountInput = memo(
     },
     ref
   ) {
-    const theme = useAppTheme();
-
     const handleChange = (raw: string) => {
       const next = parseCurrencyValue(raw);
       if (next === null || next <= maxValue) {
@@ -94,13 +92,11 @@ export const CurrencyAmountInput = memo(
 
 const styles = StyleSheet.create({
   symbol: {
-    fontSize: 14,
-    fontWeight: '400',
+    ...theme.typography.body,
   },
   input: {
     textAlign: 'right',
-    fontSize: 14,
-    fontWeight: '400',
+    ...theme.typography.body,
     fontVariant: ['tabular-nums'],
   },
 });

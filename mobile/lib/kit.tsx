@@ -16,6 +16,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import { typography } from '@/styles/typography';
 
 /**
  * ExpoKit design tokens. Every component reads them through useKit(), so one
@@ -459,12 +460,12 @@ function build(scheme: ColorScheme, overrides?: ThemeOverrides): Theme {
       })!,
     },
     text: {
-      xs: { fontSize: 12, lineHeight: 16 },
-      sm: { fontSize: 14, lineHeight: 20 },
-      md: { fontSize: 16, lineHeight: 22 },
-      lg: { fontSize: 18, lineHeight: 24, fontWeight: '400' },
-      xl: { fontSize: 22, lineHeight: 28, fontWeight: '400', letterSpacing: -0.3 },
-      xxl: { fontSize: 30, lineHeight: 36, fontWeight: '400', letterSpacing: -0.8 },
+      xs: typography.caption,
+      sm: typography.label,
+      md: typography.body,
+      lg: typography.title,
+      xl: typography.screen,
+      xxl: typography.display,
     },
     labels: overrides?.labels ? { ...defaultLabels, ...overrides.labels } : defaultLabels,
   };

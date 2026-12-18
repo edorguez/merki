@@ -1,3 +1,4 @@
+import { typography } from '@/styles/typography';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Platform,
@@ -65,13 +66,10 @@ export interface StatefulButtonProps {
   className?: string | undefined;
 }
 
-const SIZES: Record<
-  StatefulButtonSize,
-  { h: number; px: number; font: number; icon: number; gap: number }
-> = {
-  sm: { h: 36, px: 14, font: 14, icon: 16, gap: 6 },
-  md: { h: 46, px: 18, font: 15.5, icon: 18, gap: 8 },
-  lg: { h: 54, px: 22, font: 17, icon: 20, gap: 9 },
+const SIZES: Record<StatefulButtonSize, { h: number; px: number; icon: number; gap: number }> = {
+  sm: { h: 36, px: 14, icon: 16, gap: 6 },
+  md: { h: 46, px: 18, icon: 18, gap: 8 },
+  lg: { h: 54, px: 22, icon: 20, gap: 9 },
 };
 const STAGGER = 22;
 // Controls stop growing at iOS's largest standard text size (xxxL ≈ 1.35×) so they keep their shape;
@@ -336,10 +334,10 @@ export function StatefulButton({
   const errorText = errorTextProp ?? kitLabels.failed;
   const reduce = useReduceMotion();
   const s = SIZES[size];
-  const fontSize = StyleSheet.flatten(textStyle)?.fontSize ?? s.font;
+  const fontSize = StyleSheet.flatten(textStyle)?.fontSize ?? typography.action.fontSize;
   // Letter boxes clip to one line, so they grow with the (capped) text size; the Text's own lineHeight scales itself.
   const textScale = Math.min(Math.max(useWindowDimensions().fontScale || 1, 1), FONT_CAP);
-  const lineHeight = Math.round(fontSize * 1.3);
+  const lineHeight = StyleSheet.flatten(textStyle)?.lineHeight ?? typography.action.lineHeight;
   const lh = Math.ceil(lineHeight * textScale);
   const space = fontSize * 0.28 * textScale;
 
@@ -579,7 +577,7 @@ export function StatefulButton({
 
   const textBase: StyleProp<TextStyle> = [
     styles.label,
-    { fontSize: s.font, fontFamily: font.family },
+    { fontFamily: font.family },
     textStyle,
     { lineHeight },
   ];
@@ -766,7 +764,7 @@ const styles = StyleSheet.create({
   slot: { justifyContent: 'center' },
   icon: { position: 'absolute', left: 0 },
   letters: { flexDirection: 'row', alignItems: 'flex-start' },
-  label: { fontWeight: '400', letterSpacing: -0.1, includeFontPadding: false },
+  label: { ...typography.action, includeFontPadding: false },
   prev: { position: 'absolute', top: 0 },
   measure: {
     position: 'absolute',

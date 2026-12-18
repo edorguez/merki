@@ -10,7 +10,7 @@ import { Icon } from '@/components/shared/Icon';
 import { floatingInputProps } from '@/styles/inputs';
 import { useAppTheme } from '../../styles/theme';
 import { Button } from '../Button';
-import { Skeleton } from '../shared/Skeleton';
+import { CreateCartPlaceholder } from '@/components/shared/LoadingPlaceholders';
 import { useCartStore } from '../../store/cartStore';
 import { getAllSupermarkets } from '../../services/supermarketService';
 import { createCart } from '../../services/cartService';
@@ -255,11 +255,7 @@ export function CreateCartSection({ userId, onCartCreated }: CreateCartSectionPr
         <CardTitle>Nuevo carrito</CardTitle>
       </View>
       {isLoading ? (
-        <>
-          <Skeleton height={spacing.xxl} radius={theme.borderRadius.md} />
-          <Skeleton height={spacing.xxl} radius={theme.borderRadius.md} />
-          <Skeleton height={spacing.xxl} radius={theme.borderRadius.md} />
-        </>
+        <CreateCartPlaceholder />
       ) : (
         <>
           <Select

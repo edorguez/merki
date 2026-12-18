@@ -1,10 +1,10 @@
 import { TopAppBar } from '@/components/shared/TopAppBar';
 import { useBackOrReplace } from '@/hooks/useBackOrReplace';
 import { useEffect, useRef, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useAppTheme } from '../../styles/theme';
-import { Input } from '../../components/shared/Input';
+import { AuthPassword } from '@/components/onboarding/AuthPassword';
 import { Button } from '../../components/Button';
 import { resetPassword } from '../../lib/auth-client';
 import { showToast } from '../../lib/toast';
@@ -19,8 +19,6 @@ export default function ResetPasswordScreen() {
   const theme = useAppTheme();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const redirectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -99,17 +97,8 @@ export default function ResetPasswordScreen() {
       gap: theme.spacing.sm,
       marginBottom: theme.spacing.md,
     },
-    title: {
-      fontSize: theme.typography.fontSize.xl,
-      fontWeight: theme.typography.fontWeight.semibold,
-      color: theme.colors.text,
-      letterSpacing: theme.typography.letterSpacing.xl,
-    },
-    subtitle: {
-      fontSize: theme.typography.fontSize.sm,
-      color: theme.colors.textSecondary,
-      textAlign: 'center',
-    },
+    title: { ...theme.typography.screen, color: theme.colors.text },
+    subtitle: { ...theme.typography.body, color: theme.colors.textSecondary, textAlign: 'center' },
     form: {
       gap: theme.spacing.md,
     },
@@ -119,7 +108,7 @@ export default function ResetPasswordScreen() {
       paddingVertical: theme.spacing.lg,
     },
     invalidText: {
-      fontSize: theme.typography.fontSize.sm,
+      ...theme.typography.body,
       color: theme.colors.textSecondary,
       textAlign: 'center',
     },
@@ -167,58 +156,19 @@ export default function ResetPasswordScreen() {
           </View>
 
           <View style={styles.form}>
-            <Input
-              leadingIcon={
-                <MaterialIcons name="lock-outline" size={20} color={theme.colors.textSecondary} />
-              }
-              trailingAction={
-                <Pressable
-                  onPress={() => setShowPassword(!showPassword)}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                >
-                  <MaterialIcons
-                    name={showPassword ? 'visibility-off' : 'visibility'}
-                    size={20}
-                    color={theme.colors.textSecondary}
-                  />
-                </Pressable>
-              }
-              placeholder="Nueva contraseña (mín. 8 caracteres)"
+            <AuthPassword
+              label="Nueva contraseña"
+              newPassword
               value={password}
               onChangeText={setPassword}
-              secureTextEntry={!showPassword}
-              autoCapitalize="none"
               editable={!isLoading}
-              maxLength={128}
             />
-
-            <Input
-              leadingIcon={
-                <MaterialIcons name="lock-outline" size={20} color={theme.colors.textSecondary} />
-              }
-              trailingAction={
-                <Pressable
-                  onPress={() => setShowConfirm(!showConfirm)}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel={showConfirm ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                >
-                  <MaterialIcons
-                    name={showConfirm ? 'visibility-off' : 'visibility'}
-                    size={20}
-                    color={theme.colors.textSecondary}
-                  />
-                </Pressable>
-              }
-              placeholder="Confirmar contraseña"
+            <AuthPassword
+              label="Confirmar contraseña"
+              confirmOf={password}
               value={confirmPassword}
               onChangeText={setConfirmPassword}
-              secureTextEntry={!showConfirm}
-              autoCapitalize="none"
               editable={!isLoading}
-              maxLength={128}
             />
 
             <Button

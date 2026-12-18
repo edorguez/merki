@@ -84,17 +84,8 @@ export default function LoginScreen() {
       gap: theme.spacing.sm,
       marginBottom: theme.spacing.md,
     },
-    title: {
-      fontSize: theme.typography.fontSize.xl,
-      fontWeight: theme.typography.fontWeight.semibold,
-      color: theme.colors.text,
-      letterSpacing: theme.typography.letterSpacing.xl,
-    },
-    subtitle: {
-      fontSize: theme.typography.fontSize.sm,
-      color: theme.colors.textSecondary,
-      textAlign: 'center',
-    },
+    title: { ...theme.typography.screen, color: theme.colors.text },
+    subtitle: { ...theme.typography.body, color: theme.colors.textSecondary, textAlign: 'center' },
 
     forgotPassword: {
       alignSelf: 'flex-end',
@@ -104,14 +95,8 @@ export default function LoginScreen() {
       alignItems: 'center',
       paddingVertical: theme.spacing.lg,
     },
-    footerText: {
-      fontSize: theme.typography.fontSize.sm,
-      color: theme.colors.textSecondary,
-    },
-    link: {
-      color: theme.colors.secondaryText,
-      fontWeight: theme.typography.fontWeight.semibold,
-    },
+    footerText: { ...theme.typography.body, color: theme.colors.textSecondary },
+    link: { ...theme.typography.action, color: theme.colors.secondaryText },
   });
 
   return (
