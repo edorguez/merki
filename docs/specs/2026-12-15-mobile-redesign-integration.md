@@ -268,8 +268,8 @@ Included behavior/design:
 ### 13. Standardized ExpoKit Toast System (in progress on `feat/expokit-toast`)
 
 - Standardized all app toast notifications onto ExpoKit `Toast`
-  (`mobile/components/kit/ui/toast.tsx`) with `variant="default"` (light white
-  card surface, tone icon, draining timer) and `position="top"` + `safeArea` so
+  (`mobile/components/kit/ui/toast.tsx`) with `variant="rich"` (solid tone-filled
+  card surface with auto-contrasted text/icon and draining timer) and `position="top"` + `safeArea` so
   toasts never collide with the floating bottom nav bars, sheets, footer CTAs,
   or the keyboard.
 - Mapped `success`, `warning`, and `danger` tone tokens in
@@ -278,6 +278,10 @@ Included behavior/design:
   mounted once in `mobile/app/_layout.tsx`) and `mobile/lib/toast.ts`
   (`showToast.success`, `error`, `warning`, `info`, `fromError`, `unexpected`,
   `dismiss` with tone+title deduplication).
+- Locally customized `mobile/components/kit/ui/toast.tsx` (do not overwrite
+  blindly): replaced the nested `<GestureHandlerRootView>` host with a
+  `pointerEvents="box-none"` `<View>` and returned `null` when no toasts are
+  active so the root overlay never intercepts screen touches.
 - Added `mobile/hooks/useUnexpectedErrorToast.ts` (mounted in
   `mobile/app/_layout.tsx`) to surface a generic Spanish error toast via
   `ErrorUtils` for uncaught, non-fatal JS errors while handing off to the
@@ -305,7 +309,7 @@ npm test -- --runInBand
 ```
 
 Last verified state: type-check passes, lint reports only the pre-existing
-`expo-env.d.ts` prettier warning, **34 test suites / 204 tests pass**, and both
+`expo-env.d.ts` prettier warning, **34 test suites / 205 tests pass**, and both
 iOS and web (CI Metro) `expo export` builds succeed.
 
 ## Rules and decisions for future sessions
@@ -319,7 +323,7 @@ iOS and web (CI Metro) `expo export` builds succeed.
   payments, ads and premium rules.
 - Keep the AdBanner mounted on profile; do not hide it behind redesign changes.
 - Don't blindly overwrite locally customized kit files (`bottom-nav.tsx`,
-  `card.tsx`, `list-item.tsx`, `carousel.tsx`, `select.tsx`, and any
+  `card.tsx`, `list-item.tsx`, `carousel.tsx`, `select.tsx`, `toast.tsx`, and any
   source-branch component adaptions). `components.json` hashes may be stale.
 - For new ExpoKit controls use the ExpoKit MCP registry; imports use `@/`.
 

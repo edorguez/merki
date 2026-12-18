@@ -26,14 +26,27 @@ afterEach(() => {
 });
 
 describe('AppToaster & showToast', () => {
-  it('mounts ExpoKit Toaster at the top with the default card variant and safe area', async () => {
+  it('mounts ExpoKit Toaster at the top with the rich card variant and safe area', async () => {
     const ui = await renderWithToaster();
     const toaster = ui.UNSAFE_getByType(Toaster);
     expect(toaster.props.position).toBe('top');
-    expect(toaster.props.variant).toBe('default');
+    expect(toaster.props.variant).toBe('rich');
     expect(toaster.props.safeArea).toBe(true);
     expect(toaster.props.duration).toBe(TOAST_DURATION_MS);
     expect(toaster.props.visibleToasts).toBe(3);
+  });
+
+  it('renders nothing when idle and uses a box-none View (no nested GestureHandlerRootView) when active', async () => {
+    const ui = await renderWithToaster();
+    expect(ui.toJSON()).toBeNull();
+
+    act(() => {
+      showToast.info('Probando');
+    });
+
+    expect(ui.UNSAFE_getAllByProps({ pointerEvents: 'box-none' }).length).toBeGreaterThan(0);
+    const tree = ui.toJSON() as { props?: { pointerEvents?: string } } | null;
+    expect(tree?.props?.pointerEvents).toBe('box-none');
   });
 
   it('shows success, error, warning and info toasts and deduplicates identical repeats', async () => {

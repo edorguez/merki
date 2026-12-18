@@ -3,7 +3,7 @@ import { toast, type ToastOptions } from '@/components/kit/ui/toast';
 /**
  * Merki's single toast API. Every screen, hook and service shows feedback through
  * `showToast` and the one `<AppToaster />` mounted in the root layout, so toasts look
- * and behave the same everywhere (ExpoKit `Toast`, `default` variant, top of screen).
+ * and behave the same everywhere (ExpoKit `Toast`, `rich` variant, top of screen).
  */
 
 export const UNEXPECTED_ERROR_MESSAGE = 'Ocurrió un error inesperado. Inténtalo de nuevo.';
