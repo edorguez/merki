@@ -1,10 +1,11 @@
+import { createStyleSheet } from '@/styles/createStyleSheet';
 import { TopAppBar } from '@/components/shared/TopAppBar';
 import { useBackOrReplace } from '@/hooks/useBackOrReplace';
 import { useIsFocused } from '@react-navigation/native';
 import * as Network from 'expo-network';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, ScrollView, View } from 'react-native';
 import { AccountActions } from '../../components/onboarding/AccountActions';
 import {
   IllustratedHero,
@@ -17,9 +18,12 @@ import { showToast } from '../../lib/toast';
 import { signIn } from '../../lib/auth-client';
 import { getWebBaseUrl } from '../../lib/env';
 import { clearSessionTokenCache, waitForSessionToken } from '../../services/api';
-import { theme } from '../../styles/theme';
+import { useAppTheme } from '../../styles/theme';
 
 export default function LoginChoiceScreen() {
+  const theme = useAppTheme();
+  const styles = getStyles(theme);
+
   const router = useRouter();
   const goBack = useBackOrReplace('/(onboarding)/step-4');
   const [isGuestLoading, setIsGuestLoading] = useState(false);
@@ -89,7 +93,7 @@ export default function LoginChoiceScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = createStyleSheet(theme => ({
   screen: { flex: 1, backgroundColor: theme.colors.background },
   body: {
     flexGrow: 1,
@@ -105,4 +109,4 @@ const styles = StyleSheet.create({
     paddingVertical: theme.spacing.xxs,
     paddingHorizontal: theme.spacing.md,
   },
-});
+}));

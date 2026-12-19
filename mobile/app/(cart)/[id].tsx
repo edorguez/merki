@@ -2,7 +2,7 @@ import { useBackOrReplace } from '@/hooks/useBackOrReplace';
 import { View, Text, FlatList, type ListRenderItem } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCartStore, type Cart, type CartProduct } from '../../store/cartStore';
-import { theme } from '../../styles/theme';
+import { theme, useAppTheme } from '../../styles/theme';
 import { createCartDetailStyles } from '../../styles/cartDetailStyles';
 import { CartProductCard } from '../../components/cart/CartProductCard';
 import { BudgetSummary } from '../../components/cart/BudgetSummary';
@@ -31,12 +31,14 @@ import { useInterstitialAd } from '../../components/ads/useInterstitialAd';
 import { AdBanner } from '../../components/ads/AdBanner';
 import type { ApiCartDetailResponse } from '../../types';
 
-const styles = createCartDetailStyles(theme);
 const productKeyExtractor = (item: CartProduct) => item.localId ?? item.id;
 const productSeparatorStyle = { height: theme.spacing.xs };
 const ProductSeparator = () => <View style={productSeparatorStyle} />;
 
 export default function CartDetailScreen() {
+  const theme = useAppTheme();
+  const styles = createCartDetailStyles(theme);
+
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const goBack = useBackOrReplace('/(tabs)');
@@ -378,13 +380,13 @@ export default function CartDetailScreen() {
 
   const listHeader = useMemo(
     () => <Text style={styles.sectionHeader}>Productos en Carrito</Text>,
-    []
+    [styles]
   );
 
   const listEmpty = useMemo(
     () => (
       <View style={styles.emptyState}>
-        <View style={{ width: 96, height: 96 }}>
+        <View style={styles.emptyStateIllustration}>
           <View
             style={{
               width: '100%',
@@ -405,7 +407,7 @@ export default function CartDetailScreen() {
         <Text style={styles.emptyStateText}>Sin productos</Text>
       </View>
     ),
-    []
+    [styles, theme]
   );
 
   const header = <TopAppBar title="Carrito" onBackPress={goBack} />;

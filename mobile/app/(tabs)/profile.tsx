@@ -11,7 +11,8 @@ import { AnonymousPromptCard } from '../../components/profile/AnonymousPromptCar
 import { DeleteAccountModal } from '../../components/profile/DeleteAccountModal';
 import { showToast } from '../../lib/toast';
 import { FadeIn } from '../../components/shared/FadeIn';
-import { ListItem, ListGroup } from '@/components/kit/ui/list-item';
+import { useAppearance } from '@/store/appearanceStore';
+import { ListGroup } from '@/components/kit/ui/list-item';
 import { Switch } from '@/components/kit/ui/switch';
 import { useAppTheme } from '../../styles/theme';
 import { useAuth, useIsPremium } from '../../store/authStore';
@@ -22,11 +23,9 @@ import { useNetwork } from '../../hooks/useNetwork';
 import { AdBanner } from '../../components/ads/AdBanner';
 import { launchTestSuite } from '../../lib/levelplay';
 
-// Kept ready for when dark appearance lands; light-only for now.
-const SHOW_APPEARANCE_SETTING = false;
-
 export default function ProfileTab() {
   const theme = useAppTheme();
+  const setDark = useAppearance(state => state.setDark);
   const router = useRouter();
   const { user, logout, deleteAccount, refreshProfile } = useAuth();
   const { isPremium, isResolved: isPremiumResolved } = useIsPremium();
@@ -150,14 +149,13 @@ export default function ProfileTab() {
           </FadeIn>
 
           <ListGroup>
-            {SHOW_APPEARANCE_SETTING ? (
-              <ListItem
-                title="Modo oscuro"
-                trailing={
-                  <Switch value={false} onValueChange={() => {}} accessibilityLabel="Modo oscuro" />
-                }
-              />
-            ) : null}
+            <Switch
+              label="Modo oscuro"
+              accent={theme.colors.primary}
+              value={theme.dark}
+              onValueChange={setDark}
+              style={styles.appearance}
+            />
             {!user?.isAnonymous ? (
               <SettingItem
                 title="Cerrar Sesión"

@@ -1,13 +1,14 @@
+import { createStyleSheet } from '@/styles/createStyleSheet';
 import { useEffect, useRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { SlideToConfirm, type SlideToConfirmHandle } from '@/components/kit/ui/slide-to-confirm';
 import { BottomSheetModal } from '@/components/shared/BottomSheetModal';
 import { Icon } from '@/components/shared/Icon';
-import { theme } from '@/styles/theme';
+import { theme, useAppTheme } from '@/styles/theme';
 import { formatBs, formatUsd } from '@/utils/currency';
 
-const { colors, spacing, typography, borderRadius, iconSize } = theme;
+const { spacing, typography, borderRadius, iconSize } = theme;
 const AUTO_SNAP_POINTS: never[] = [];
 
 export interface CompleteCartSheetProps {
@@ -31,6 +32,10 @@ export function CompleteCartSheet({
   isSubmitting = false,
   onConfirm,
 }: CompleteCartSheetProps) {
+  const theme = useAppTheme();
+  const { colors } = theme;
+  const styles = getStyles(theme);
+
   const sliderRef = useRef<SlideToConfirmHandle>(null);
 
   useEffect(() => {
@@ -86,7 +91,7 @@ export function CompleteCartSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = createStyleSheet(({ colors }) => ({
   content: {
     gap: spacing.md,
     paddingTop: spacing.xs,
@@ -112,4 +117,4 @@ const styles = StyleSheet.create({
   },
   totalBs: { ...typography.display, fontVariant: ['tabular-nums'], color: colors.pepper },
   totalUsd: { ...typography.action, fontVariant: ['tabular-nums'], color: colors.onSurfaceVariant },
-});
+}));

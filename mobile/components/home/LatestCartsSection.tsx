@@ -1,5 +1,6 @@
+import { createStyleSheet } from '@/styles/createStyleSheet';
 import { forwardRef, useCallback, useImperativeHandle } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Button } from '@/components/Button';
 import { HistoryCard } from '@/components/history/HistoryCard';
@@ -7,7 +8,7 @@ import { Carousel } from '@/components/kit/ui/carousel';
 import { EmptyCartsState } from '@/components/shared/EmptyCartsState';
 import { Icon } from '@/components/shared/Icon';
 import { useCartHistory } from '@/hooks/useCartHistory';
-import { theme } from '@/styles/theme';
+import { useAppTheme } from '@/styles/theme';
 import type { ApiCartResponse } from '@/types';
 
 export interface LatestCartsSectionRef {
@@ -21,6 +22,9 @@ const keyExtractor = (cart: ApiCartResponse) => cart.id;
 
 export const LatestCartsSection = forwardRef<LatestCartsSectionRef, LatestCartsSectionProps>(
   ({ userId }, ref) => {
+    const theme = useAppTheme();
+    const styles = getStyles(theme);
+
     const router = useRouter();
     const { carts, loading, failed, isOffline, refresh } = useCartHistory(userId, 5);
     useImperativeHandle(ref, () => ({ refresh }), [refresh]);
@@ -86,7 +90,7 @@ export const LatestCartsSection = forwardRef<LatestCartsSectionRef, LatestCartsS
   }
 );
 LatestCartsSection.displayName = 'LatestCartsSection';
-const styles = StyleSheet.create({
+const getStyles = createStyleSheet(theme => ({
   section: { gap: theme.spacing.xs },
   header: {
     flexDirection: 'row',
@@ -95,4 +99,4 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   title: { ...theme.typography.title, color: theme.colors.pepper },
-});
+}));

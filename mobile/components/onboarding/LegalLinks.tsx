@@ -1,13 +1,17 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { createStyleSheet } from '@/styles/createStyleSheet';
+import { Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useFadeSlideIn } from '../../hooks/animations';
-import { theme } from '../../styles/theme';
+import { useAppTheme } from '../../styles/theme';
 
 interface LegalLinksProps {
   onOpen: (path: '/terms' | '/privacy') => void;
 }
 
 export function LegalLinks({ onOpen }: LegalLinksProps) {
+  const theme = useAppTheme();
+  const styles = getStyles(theme);
+
   const enter = useFadeSlideIn({ delay: 520 });
   return (
     <Animated.View style={[styles.footer, enter]}>
@@ -36,7 +40,7 @@ export function LegalLinks({ onOpen }: LegalLinksProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = createStyleSheet(theme => ({
   footer: { alignItems: 'center', gap: theme.spacing.xxs },
   links: {
     flexDirection: 'row',
@@ -52,4 +56,4 @@ const styles = StyleSheet.create({
     textDecorationLine: 'underline',
     color: theme.colors.secondaryText,
   },
-});
+}));

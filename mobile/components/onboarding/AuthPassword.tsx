@@ -1,4 +1,4 @@
-import { floatingInputProps } from '@/styles/inputs';
+import { useFloatingInputProps } from '@/styles/inputs';
 import { PasswordInput, type PasswordInputProps } from '@/components/kit/ui/password-input';
 
 export const MIN_PASSWORD_LENGTH = 8;
@@ -14,6 +14,8 @@ export function AuthPassword({
   newPassword,
   ...props
 }: PasswordInputProps & { newPassword?: boolean }) {
+  const floatingInputProps = useFloatingInputProps();
+
   return (
     <PasswordInput
       {...floatingInputProps}

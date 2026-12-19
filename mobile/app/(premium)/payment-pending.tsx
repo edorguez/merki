@@ -1,3 +1,4 @@
+import { createStyleSheet } from '@/styles/createStyleSheet';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Clock3 } from 'lucide-react-native';
@@ -5,11 +6,14 @@ import { Button } from '@/components/Button';
 import { Card, CardDescription } from '@/components/kit/ui/card';
 import { ProgressSteps } from '@/components/kit/ui/progress-steps';
 import { BrandLogo } from '@/components/shared/BrandLogo';
-import { theme } from '@/styles/theme';
+import { useAppTheme } from '@/styles/theme';
 
 const STEPS = ['Plan', 'Pago', 'Revisión'];
 
 export default function PaymentPendingScreen() {
+  const theme = useAppTheme();
+  const styles = getStyles(theme);
+
   const router = useRouter();
 
   return (
@@ -47,10 +51,10 @@ export default function PaymentPendingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = createStyleSheet(theme => ({
   container: { flex: 1, backgroundColor: theme.colors.background },
   content: { flexGrow: 1, paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.lg },
-  logo: { height: theme.sizes.iconButton, width: '100%' },
+  logo: { height: theme.sizes.iconButton, aspectRatio: 1300 / 500, alignSelf: 'center' },
   message: {
     flexGrow: 1,
     justifyContent: 'center',
@@ -74,4 +78,4 @@ const styles = StyleSheet.create({
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: theme.colors.outlineVariant },
   note: { textAlign: 'center', color: theme.colors.onSurface },
   footer: { paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.sm },
-});
+}));

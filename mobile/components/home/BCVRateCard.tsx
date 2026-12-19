@@ -1,4 +1,5 @@
-import { View, Text, AppState, StyleSheet } from 'react-native';
+import { createStyleSheet } from '@/styles/createStyleSheet';
+import { View, Text, AppState } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from 'react';
 import { Badge } from '@/components/kit/ui/badge';
@@ -6,14 +7,18 @@ import { Card } from '@/components/kit/ui/card';
 import { AnimatedAmount } from '@/components/shared/AnimatedAmount';
 import { RatePlaceholder } from '@/components/shared/LoadingPlaceholders';
 import { Button } from '@/components/Button';
-import { theme } from '@/styles/theme';
+import { theme, useAppTheme } from '@/styles/theme';
 import { useBCV, type BCVRateRef } from '@/store/bcvStore';
 import { formatBs } from '@/utils/currency';
 import { formatDate } from '@/utils/dateUtils';
 
-const { colors, spacing, typography, borderRadius } = theme;
+const { spacing, typography, borderRadius } = theme;
 
 export const BCVRateCard = forwardRef<BCVRateRef, object>((_props, ref) => {
+  const theme = useAppTheme();
+  const { colors } = theme;
+  const styles = getStyles(theme);
+
   const { rate, isLoading, error, refresh, loadRate } = useBCV();
   const appStateRef = useRef(AppState.currentState);
 
@@ -89,7 +94,7 @@ export const BCVRateCard = forwardRef<BCVRateRef, object>((_props, ref) => {
 
 BCVRateCard.displayName = 'BCVRateCard';
 
-const styles = StyleSheet.create({
+const getStyles = createStyleSheet(({ colors }) => ({
   card: {
     borderLeftWidth: 4,
     borderLeftColor: colors.meadowGreen,
@@ -129,8 +134,8 @@ const styles = StyleSheet.create({
   currencyLabel: { ...typography.label, color: colors.graphite },
   usdValue: { ...typography.title, fontVariant: ['tabular-nums'], color: colors.primaryText },
   eurValue: { ...typography.title, fontVariant: ['tabular-nums'], color: colors.graphite },
-  errorText: { ...typography.body, color: colors.emberOrange },
+  errorText: { ...typography.body, color: colors.alertText },
   retryRow: {
     alignSelf: 'flex-start',
   },
-});
+}));

@@ -1,11 +1,12 @@
+import { createStyleSheet } from '@/styles/createStyleSheet';
 import { useBackOrReplace } from '@/hooks/useBackOrReplace';
 import { useEffect, useState, useRef } from 'react';
-import { View, ScrollView, StyleSheet } from 'react-native';
+import { View, ScrollView } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Dialog } from '@/components/kit/ui/dialog';
 import { PaymentSummaryCard } from '@/components/premium/PaymentSummaryCard';
 import { PaymentDetailsForm, type PaymentDetails } from '@/components/premium/PaymentDetailsForm';
-import { theme } from '@/styles/theme';
+import { useAppTheme } from '@/styles/theme';
 import { Button } from '@/components/Button';
 import { TopAppBar } from '@/components/shared/TopAppBar';
 import { showToast } from '@/lib/toast';
@@ -21,6 +22,9 @@ const IS_PAGO_MOVIL_CONFIGURED = Boolean(
 );
 
 export default function PagoMovilScreen() {
+  const theme = useAppTheme();
+  const styles = getStyles(theme);
+
   const router = useRouter();
   const goBack = useBackOrReplace('/(tabs)/profile');
 
@@ -223,8 +227,8 @@ export default function PagoMovilScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = createStyleSheet(theme => ({
   container: { flex: 1, backgroundColor: theme.colors.background },
   scrollContent: { padding: theme.spacing.md, gap: theme.spacing.md },
   footer: { paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.sm },
-});
+}));

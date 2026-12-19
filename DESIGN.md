@@ -1,7 +1,7 @@
 # Family — Style Reference
 > Pixar storyboard on cream paper — playful illustrated characters inhabit a warm off-white world where fintech feels like an adventure game.
 
-**Theme:** light
+**Theme** — Light on web. Mobile supports Claro (default) and Oscuro.
 
 Family lands like a children's book dropped into a fintech dashboard — warm off-white canvas (#fbfaf9) littered with expressive flat-illustrated characters in vivid primary colors (electric orange, grass green, sky blue, bright yellow) while the typography stays grounded and authoritative. Fraunces Bold at 68px with tight -0.031em tracking carries the hero weight, while Inter handles everything else with progressively tighter letter-spacing as sizes increase. Cards use an inset warm-stone border (a single 1px shadow at #f2f0ed) instead of drop shadows, keeping surfaces flat and tactile. The only dark surface is the 'Get Started' pill button in near-black #121212 against the warm cream background — a single moment of contrast in an otherwise light, airy layout. The illustration vocabulary — wobbly blob creatures with stick legs and expressive faces — is the real identity system, not the color palette alone.
 
@@ -251,6 +251,23 @@ Circular icon badge: background in brand color (Meadow Green for Receive, Flamin
 
 ## Mobile Surfaces & Interaction
 
+### Mobile appearance
+
+Use `useAppTheme()` for colors. Pass that theme to cached style factories and use the root `MerkiKitProvider` for ExpoKit controls. Static imports are suitable for shared dimensions and typography. Keep foreground and background pairs together, including pressed, selected and error states.
+
+| Role | Claro | Oscuro |
+| --- | --- | --- |
+| Canvas | `#FBFAF9` | `#191816` |
+| Card | `#FFFFFF` | `#272522` |
+| Field | `#F8F7F4` | `#302E2B` |
+| Text | `#474645` | `#F6F3EF` |
+| Secondary text | `#848281` | `#C4BFB8` |
+| Green text | `#287A28` | `#8EDD89` |
+
+For new screens, prefer semantic roles such as `textSecondary`, `alertText`, `primaryText` and `surfaceContainerLowest`. Let ExpoKit inherit `focus` for selected labels and field accents. Use `primary` with `onPrimary` for solid actions. Define new color pairs in both palettes before using them in a component.
+
+Use `BrandLogo` for horizontal logos in headers, loading states and payment screens. It selects transparent artwork with black lettering in Claro and white lettering in Oscuro. Keep the canvas visible behind the logo. Use the green illustration backdrop for the onboarding mascot. Preserve the camera overlay’s own contrast independently of the page. The native splash uses the vertical logo on `#E5F2E5` in both modes.
+
 ### Mobile typography
 
 Use the platform system font. Choose a role from `theme.typography` and spread the whole style before adding color or alignment. ExpoKit controls import the same roles directly from `mobile/styles/typography.ts`. Keep text scaling enabled and let content wrap or stack on narrow screens. Icon and illustration sizes are independent of the text scale.
@@ -269,7 +286,7 @@ Use the platform system font. Choose a role from `theme.typography` and spread t
 
 Compose the local ExpoKit `Skeleton` in `mobile/components/shared/LoadingPlaceholders.tsx`. Match the shape of the pending content, expose a single Spanish loading announcement per region, and respect reduced motion. Keep cached values visible during a refresh. Once a request settles, show the data, empty state or error. Keep session checks and button progress separate from content loading.
 
-Use `AppLoadingScreen` while resolving a session at launch or on entry to the tabs. Keep the horizontal Merki logo centered on the warm canvas, with a small green ExpoKit ring and “Cargando…” below it. Expose one busy status to screen readers. Respect reduced motion. The OS splash retains the vertical logo. Login and other explicit submissions show progress in the initiating button.
+Use `AppLoadingScreen` while resolving a session at launch or on entry to the tabs. Keep the horizontal Merki logo centered on the active canvas, with a small green ExpoKit ring and “Cargando…” below it. Expose one busy status to screen readers. Respect reduced motion. The OS splash retains the vertical logo. Login and other explicit submissions show progress in the initiating button.
 
 ### Pull to refresh
 
@@ -279,7 +296,7 @@ Home refreshes recent carts and the BCV rate in parallel and waits for both. His
 
 ### Mobile navigation and safe areas
 
-Use `mobile/components/shared/TopAppBar.tsx` above the scroll view or list. The warm canvas row starts below the system area and grows from 56 points. Equal 48-point side slots keep the middle centered. Pass `onBackPress` for an ExpoKit ghost arrow labeled “Volver”. Use `useBackOrReplace` with a local fallback when a screen can open without history.
+Use `mobile/components/shared/TopAppBar.tsx` above the scroll view or list. The themed canvas row starts below the system area and grows from 56 points. Equal 48-point side slots keep the middle centered. Pass `onBackPress` for an ExpoKit ghost arrow labeled “Volver”. Use `useBackOrReplace` with a local fallback when a screen can open without history.
 
 - Tabs use `logo` for the 32-point horizontal Merki mark.
 - Cart, scanner and Premium screens use `title`, including loading and permission states.
@@ -291,7 +308,7 @@ The root `SafeAreaView` protects all four edges of the navigation stack. Keep or
 
 The mobile app (Expo/React Native) implements the same token system (`styles/theme.ts`) and maps those tokens into the local ExpoKit components through `MerkiKitProvider`. Use the existing shared field styles in `styles/inputs.ts`.
 
-- **Fields** use ExpoKit `FloatingInput` with `floatingInputProps` from `mobile/styles/inputs.ts` for the 48 pt product and payment fields. Use `ProductNameField` for product names, `CurrencyAmountInput` for a single amount and `CurrencyFields` for product prices with currency switching and a conversion preview. Keep labels and validation messages in Spanish.
+- **Fields** use ExpoKit `FloatingInput` with `useFloatingInputProps()` from `mobile/styles/inputs.ts` for the 48 pt product and payment fields. Use `ProductNameField` for product names, `CurrencyAmountInput` for a single amount and `CurrencyFields` for product prices with currency switching and a conversion preview. Keep labels and validation messages in Spanish.
 - **Quantity** uses `components/shared/QuantityField.tsx` with a filled, small ExpoKit `Stepper`. The minimum is one. `ProductForm` sets its existing 9,999 limit. Scanner results and manual entry leave the maximum unset. Keep the cart list’s removal stepper separate.
 - **Scanner** keeps the camera and measured overlay in the same coordinate system. The frame is 80% wide up to 380 pt and 180 pt tall. Keep the pulsing white corners clear. Place guidance above the frame and `ScannerControls` below it. The recovery prompt and manual form share one keyboard-aware sheet.
 - **Premium plans** show all three prices together. Use `PremiumBenefits` on the profile and plan picker. Give each plan a selectable card with an accessible checked state. Show the total prominently and the monthly equivalent and savings for longer periods. Keep the selected price visible in the payment button and allow the cards to scroll on small screens.
@@ -347,7 +364,7 @@ Exclusively custom flat illustration — no photography anywhere on the page. Ch
 
 ## Layout
 
-Max-width ~1200px centered on the warm canvas. Hero is full-viewport with centered headline text (Fraunces Bold), flanked by illustration characters positioned left and right of the text column — not a split layout but a 'headline-surrounded-by-friends' composition. Below hero: alternating sections with generous vertical gaps (120-180px). Feature section uses a 3-column card grid (white cards with inset borders). Phone mockup sections show 2-3 device frames side by side on white or cream bands. Social proof section ('Friends of Family') uses a horizontal scrolling card row. Navigation is a fixed top bar with logo left, links center, actions right. Footer is minimal — link grid on canvas background. No sidebar, no mega-menu. Page is text-dominant with illustrations as punctuation, not wallpaper.
+Max-width ~1200px centered on the active canvas. Hero is full-viewport with centered headline text (Fraunces Bold), flanked by illustration characters positioned left and right of the text column — not a split layout but a 'headline-surrounded-by-friends' composition. Below hero: alternating sections with generous vertical gaps (120-180px). Feature section uses a 3-column card grid (white cards with inset borders). Phone mockup sections show 2-3 device frames side by side on white or cream bands. Social proof section ('Friends of Family') uses a horizontal scrolling card row. Navigation is a fixed top bar with logo left, links center, actions right. Footer is minimal — link grid on canvas background. No sidebar, no mega-menu. Page is text-dominant with illustrations as punctuation, not wallpaper.
 
 ## Agent Prompt Guide
 

@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { createStyleSheet } from '@/styles/createStyleSheet';
+import { Text, View } from 'react-native';
 import { Icon } from '@/components/shared/Icon';
-import { theme } from '@/styles/theme';
+import { useAppTheme } from '@/styles/theme';
 
 const benefits = [
   { icon: 'check-circle', label: 'Sin publicidad en la app' },
@@ -8,6 +9,9 @@ const benefits = [
 ];
 
 export function PremiumBenefits() {
+  const theme = useAppTheme();
+  const styles = getStyles(theme);
+
   return (
     <View style={styles.list}>
       {benefits.map(({ icon, label }) => (
@@ -20,8 +24,8 @@ export function PremiumBenefits() {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = createStyleSheet(theme => ({
   list: { gap: theme.spacing.xs },
   row: { flexDirection: 'row', gap: theme.spacing.xs, alignItems: 'center' },
   text: { ...theme.typography.body, flex: 1, color: theme.colors.onPrimaryContainer },
-});
+}));

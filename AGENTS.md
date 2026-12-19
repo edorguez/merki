@@ -45,7 +45,9 @@ being asked.
    offline-guest fallback. The session is cached in SecureStore afterward.
 7. **Styling.** Mobile uses the shared design tokens in `mobile/styles/`
    (`theme.ts`, `createStyleSheet.ts`, `buttons.ts`, `cards.ts`, `inputs.ts`).
-   Light theme only — no dark mode, no `useColorScheme()`. Primary brand color
+   Use `useAppTheme()` for colors and the shared ExpoKit provider for controls.
+   Perfil → Modo oscuro sets the installation preference (Claro by default).
+   Never derive app colors from the system scheme. Primary brand color
    `#339933`; secondary accent `#F4A261` (sparingly). Typography: mobile uses
    system fonts; custom fonts (Display Fraunces Bold, UI Inter, logo Poppins
    Bold) are bundled on `web/` (`DESIGN.md` remains the target spec).
@@ -138,8 +140,9 @@ Load these only when the task needs them — they are large.
 - `docs/release-android.md`, `docs/release-ios.md` — release runbooks.
 - `docs/specs/2026-12-15-mobile-redesign-integration.md` — living status of the
   ExpoKit redesign integration on `feat/integration-expokit`: what was brought
-  from `feat/mobile-expokit`, local kit customizations, the hidden Modo oscuro
+  from `feat/mobile-expokit`, local kit customizations, the Modo oscuro
   option, preserved profile AdBanner, and remaining work for future sessions.
+- `docs/specs/2026-12-19-mobile-dark-mode.md` — appearance storage, launch and verification.
 - `docs/sdd-workflow.md` — Spec-Driven Development (SDD) Software Factory guide for Antigravity.
 
 ## SDD Workflow (Default for Features, Bug Fixes & Audits)

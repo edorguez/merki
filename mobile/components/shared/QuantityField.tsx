@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { Stepper } from '@/components/kit/ui/stepper';
 import { Icon } from './Icon';
-import { theme } from '@/styles/theme';
+import { theme, useAppTheme } from '@/styles/theme';
 
 interface QuantityFieldProps {
   value: number;
@@ -11,6 +11,8 @@ interface QuantityFieldProps {
 }
 
 export function QuantityField({ value, onValueChange, max, disabled }: QuantityFieldProps) {
+  const theme = useAppTheme();
+
   return (
     <View
       style={[

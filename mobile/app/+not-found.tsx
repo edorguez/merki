@@ -1,7 +1,8 @@
-import { View, Text, StyleSheet } from 'react-native';
-import { theme } from '../styles/theme';
+import { createStyleSheet } from '@/styles/createStyleSheet';
+import { View, Text } from 'react-native';
+import { useAppTheme } from '../styles/theme';
 
-const styles = StyleSheet.create({
+const getStyles = createStyleSheet(theme => ({
   container: {
     flex: 1,
     backgroundColor: theme.colors.background,
@@ -10,9 +11,12 @@ const styles = StyleSheet.create({
   },
   textHeading: { ...theme.typography.screen, color: theme.colors.text },
   textBody: { ...theme.typography.body, color: theme.colors.text },
-});
+}));
 
 export default function NotFoundScreen() {
+  const theme = useAppTheme();
+  const styles = getStyles(theme);
+
   return (
     <View style={styles.container}>
       <Text style={styles.textHeading}>404 - Página no encontrada</Text>

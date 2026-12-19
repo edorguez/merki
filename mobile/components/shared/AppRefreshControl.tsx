@@ -1,9 +1,11 @@
 import { RefreshControl, type RefreshControlProps } from 'react-native';
-import { theme } from '@/styles/theme';
+import { theme, useAppTheme } from '@/styles/theme';
 
 const colors = [theme.colors.primary];
 
 export function AppRefreshControl(props: RefreshControlProps) {
+  const theme = useAppTheme();
+
   // ScrollView injects its own style and children into the control on Android.
   return (
     <RefreshControl

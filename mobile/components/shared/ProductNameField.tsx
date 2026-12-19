@@ -1,6 +1,6 @@
 import { FloatingInput } from '@/components/kit/ui/floating-input';
-import { floatingInputProps } from '@/styles/inputs';
-import { theme } from '@/styles/theme';
+import { useFloatingInputProps } from '@/styles/inputs';
+import { useAppTheme } from '@/styles/theme';
 import { Icon } from './Icon';
 
 interface ProductNameFieldProps {
@@ -11,6 +11,9 @@ interface ProductNameFieldProps {
 }
 
 export function ProductNameField({ value, onChangeText, disabled, error }: ProductNameFieldProps) {
+  const theme = useAppTheme();
+  const floatingInputProps = useFloatingInputProps();
+
   return (
     <FloatingInput
       {...floatingInputProps}

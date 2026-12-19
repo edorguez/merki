@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { theme } from '../../styles/theme';
+import { theme, useAppTheme } from '../../styles/theme';
 import { Button as KitButton } from '../kit/ui/button';
 import { BrandLogo } from './BrandLogo';
 import { Icon } from './Icon';
@@ -13,8 +13,9 @@ interface TopAppBarProps {
 }
 
 export function TopAppBar({ title, logo, children, onBackPress }: TopAppBarProps) {
+  const { colors } = useAppTheme();
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.side}>
         {onBackPress && (
           <KitButton
@@ -25,7 +26,7 @@ export function TopAppBar({ title, logo, children, onBackPress }: TopAppBarProps
             style={styles.side}
             hitSlop={theme.spacing.xxs}
           >
-            <Icon name="arrow-back" size={theme.iconSize.lg} color={theme.colors.pepper} />
+            <Icon name="arrow-back" size={theme.iconSize.lg} color={colors.pepper} />
           </KitButton>
         )}
       </View>
@@ -33,7 +34,10 @@ export function TopAppBar({ title, logo, children, onBackPress }: TopAppBarProps
         {logo ? (
           <BrandLogo style={styles.logo} />
         ) : title ? (
-          <Text accessibilityRole="header" style={styles.title}>
+          <Text
+            accessibilityRole="header"
+            style={[styles.title, { color: colors.charcoalPrimary }]}
+          >
             {title}
           </Text>
         ) : (
@@ -52,7 +56,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.xxs,
-    backgroundColor: theme.colors.background,
   },
   side: {
     width: theme.sizes.appBarAction,
@@ -66,7 +69,6 @@ const styles = StyleSheet.create({
   },
   title: {
     ...theme.typography.screen,
-    color: theme.colors.charcoalPrimary,
     textAlign: 'center',
   },
   logo: {

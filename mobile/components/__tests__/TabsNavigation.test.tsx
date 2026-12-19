@@ -1,9 +1,11 @@
+import { useAppearance } from '@/store/appearanceStore';
+import { darkTheme, theme } from '@/styles/theme';
 import React from 'react';
-import { render, fireEvent } from '@testing-library/react-native';
+import { act, render, fireEvent } from '@testing-library/react-native';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { TabsNavigation } from '../shared/TabsNavigation';
 
-it('preserves tab press prevention, navigation and long press behavior', () => {
+it('preserves tab press prevention, navigation and long press behavior', async () => {
   const emit = jest.fn(() => ({ defaultPrevented: false }));
   const navigate = jest.fn();
   const routes = ['index', 'history', 'profile'].map(name => ({ key: name, name }));
@@ -18,6 +20,11 @@ it('preserves tab press prevention, navigation and long press behavior', () => {
   } as unknown as BottomTabBarProps;
 
   const ui = render(<TabsNavigation {...props} />);
+
+  expect(ui.root).toHaveStyle({ backgroundColor: theme.colors.background });
+  await act(async () => useAppearance.getState().setDark(true));
+  expect(ui.root).toHaveStyle({ backgroundColor: darkTheme.colors.background });
+  await act(async () => useAppearance.getState().setDark(false));
 
   // The bar must occupy its own row so content clears it even at larger text sizes.
   expect(ui.root).not.toHaveStyle({ position: 'absolute' });

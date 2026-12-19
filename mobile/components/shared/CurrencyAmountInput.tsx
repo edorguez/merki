@@ -4,8 +4,8 @@ import { formatNumber } from 'react-native-currency-input';
 import { Button } from '@/components/kit/ui/button';
 import { FloatingInput } from '@/components/kit/ui/floating-input';
 import { Icon } from '@/components/shared/Icon';
-import { floatingInputProps } from '@/styles/inputs';
-import { theme } from '@/styles/theme';
+import { useFloatingInputProps } from '@/styles/inputs';
+import { theme, useAppTheme } from '@/styles/theme';
 
 export interface CurrencyAmountInputProps {
   label?: string;
@@ -47,6 +47,9 @@ export const CurrencyAmountInput = memo(
     },
     ref
   ) {
+    const theme = useAppTheme();
+    const floatingInputProps = useFloatingInputProps();
+
     const handleChange = (raw: string) => {
       const next = parseCurrencyValue(raw);
       if (next === null || next <= maxValue) {

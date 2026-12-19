@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Platform, Text, View } from 'react-native';
 import { Dialog } from '../kit/ui/dialog';
 import { FloatingInput } from '@/components/kit/ui/floating-input';
-import { floatingInputProps } from '@/styles/inputs';
+import { useFloatingInputProps } from '@/styles/inputs';
 import { useAppTheme } from '@/styles/theme';
 const CONFIRM_PHRASE = 'eliminar';
 
@@ -28,6 +28,8 @@ export function DeleteAccountModal({
   onClose,
   onConfirm,
 }: DeleteAccountModalProps) {
+  const floatingInputProps = useFloatingInputProps();
+
   const theme = useAppTheme();
 
   const [phrase, setPhrase] = useState('');

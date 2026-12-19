@@ -16,13 +16,14 @@ import {
 import { TipCard } from '../../components/home/TipCard';
 import { FadeIn } from '../../components/shared/FadeIn';
 import { AdBanner } from '../../components/ads/AdBanner';
-import { theme } from '../../styles/theme';
+import { useAppTheme } from '../../styles/theme';
 import { useAuth } from '../../store/authStore';
 import { savingsTips } from '../../utils/tips';
 
-const styles = createHomeStyles(theme);
-
 export default function HomeTab() {
+  const theme = useAppTheme();
+  const styles = createHomeStyles(theme);
+
   const { user } = useAuth();
   const router = useRouter();
   const cartsRef = useRef<LatestCartsSectionRef>(null);

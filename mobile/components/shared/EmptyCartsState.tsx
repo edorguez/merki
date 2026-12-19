@@ -1,9 +1,10 @@
-import { StyleSheet, Text } from 'react-native';
+import { createStyleSheet } from '@/styles/createStyleSheet';
+import { Text } from 'react-native';
 import { Button } from '@/components/Button';
 import { Card, CardTitle } from '@/components/kit/ui/card';
 import { Icon } from '@/components/shared/Icon';
 import { CartsPlaceholder } from '@/components/shared/LoadingPlaceholders';
-import { theme } from '@/styles/theme';
+import { useAppTheme } from '@/styles/theme';
 
 interface EmptyCartsStateProps {
   loading: boolean;
@@ -20,6 +21,9 @@ export function EmptyCartsState({
   onRetry,
   onGoHome,
 }: EmptyCartsStateProps) {
+  const theme = useAppTheme();
+  const styles = getStyles(theme);
+
   if (loading) return <CartsPlaceholder />;
   const title = failed
     ? 'No pudimos cargar los carritos'
@@ -45,6 +49,6 @@ export function EmptyCartsState({
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = createStyleSheet(theme => ({
   hint: { ...theme.typography.body, color: theme.colors.graphite },
-});
+}));

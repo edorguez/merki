@@ -1,7 +1,8 @@
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { createStyleSheet } from '@/styles/createStyleSheet';
+import { useWindowDimensions, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useFadeSlideIn, usePrefersReducedMotion } from '../../hooks/animations';
-import { theme } from '../../styles/theme';
+import { useAppTheme } from '../../styles/theme';
 import { Button } from '../Button';
 import { Button as KitButton } from '../kit/ui/button';
 import { StatefulButton } from '../kit/ui/stateful-button';
@@ -21,6 +22,9 @@ export function AccountActions({
   onGuest,
   isGuestLoading,
 }: AccountActionsProps) {
+  const theme = useAppTheme();
+  const styles = getStyles(theme);
+
   const login = useFadeSlideIn({ delay: 340 });
   const register = useFadeSlideIn({ delay: 400 });
   const guest = useFadeSlideIn({ delay: 460 });
@@ -92,8 +96,11 @@ export function AccountActions({
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = createStyleSheet(theme => ({
   actions: { width: '100%', maxWidth: 400, gap: theme.spacing.sm },
   compact: { gap: theme.spacing.xs },
-  outline: { backgroundColor: theme.colors.white, borderRadius: theme.borderRadius.xl },
-});
+  outline: {
+    backgroundColor: theme.colors.surfaceContainerLowest,
+    borderRadius: theme.borderRadius.xl,
+  },
+}));

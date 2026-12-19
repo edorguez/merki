@@ -60,7 +60,6 @@ export function CurrencyFields({
     <View style={{ gap: theme.spacing.fieldGap }}>
       <SegmentedControl
         variant="outline"
-        accent={theme.colors.primary}
         fullWidth
         accessibilityLabel={isPrice ? 'Moneda del precio' : 'Moneda del presupuesto'}
         disabled={disabled}

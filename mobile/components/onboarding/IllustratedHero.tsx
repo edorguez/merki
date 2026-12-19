@@ -2,7 +2,7 @@ import { Image, type ImageProps } from 'expo-image';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useFloat, useScaleIn } from '../../hooks/animations';
-import { theme } from '../../styles/theme';
+import { theme, useAppTheme } from '../../styles/theme';
 import wavingImage from '../../assets/onboarding/merki.png';
 import { Sparkle } from './Sparkle';
 
@@ -57,6 +57,7 @@ export function IllustratedHero({
   const entrance = useScaleIn({ delay: 50, from: 0.84 });
   const float = useFloat({ enabled: active, distance: 7, duration: 2000 });
 
+  const { colors } = useAppTheme();
   return (
     <View
       style={[styles.hero, { width: frame, height: frame }]}
@@ -64,7 +65,9 @@ export function IllustratedHero({
       importantForAccessibility="no-hide-descendants"
       pointerEvents="none"
     >
-      <Animated.View style={[styles.backdrop, backdrop]}>
+      <Animated.View
+        style={[styles.backdrop, { backgroundColor: colors.artworkBackdrop }, backdrop]}
+      >
         <View style={[styles.shadow, compactBackdrop && styles.compactShadow]} />
       </Animated.View>
       <Animated.View style={[artwork, entrance]}>
@@ -118,7 +121,6 @@ const styles = StyleSheet.create({
     height: '90%',
     alignItems: 'center',
     borderRadius: theme.borderRadius.full,
-    backgroundColor: theme.colors.primaryContainer,
   },
   shadow: {
     position: 'absolute',

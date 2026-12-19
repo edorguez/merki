@@ -1,34 +1,38 @@
 import type { ReactNode } from 'react';
 import { KitProvider, type ThemeOverrides } from '@/lib/kit';
-import { theme } from '../../styles/theme';
+import { theme, darkTheme, useAppTheme, type AppTheme } from '../../styles/theme';
 
-const c = theme.colors;
+function kitColors({ colors: c, dark }: AppTheme) {
+  return {
+    background: c.background,
+    foreground: c.text,
+    card: c.surfaceContainerLowest,
+    cardForeground: c.pepper,
+    popover: c.surfaceContainerLowest,
+    muted: c.surfaceContainerLow,
+    mutedForeground: c.onSurfaceVariant,
+    border: c.outlineVariant,
+    input: c.outline,
+    primary: c.primary,
+    primaryForeground: c.onPrimary,
+    accent: c.focus,
+    accentForeground: c.black,
+    secondary: c.surfaceContainer,
+    secondaryForeground: c.text,
+    ring: c.focus,
+    success: c.success,
+    warning: c.warning,
+    danger: c.error,
+    dangerForeground: dark ? c.black : c.white,
+  };
+}
 
 export const merkiKitOptions: ThemeOverrides = {
-  accent: c.primary,
+  accent: theme.colors.primary,
   radius: 16,
   colors: {
-    light: {
-      background: c.background,
-      foreground: c.text,
-      card: c.surfaceContainerLowest,
-      cardForeground: c.pepper,
-      popover: c.surfaceContainerLowest,
-      muted: c.surfaceContainerLow,
-      mutedForeground: c.onSurfaceVariant,
-      border: c.outlineVariant,
-      input: c.outline,
-      primary: c.primary,
-      primaryForeground: c.onPrimary,
-      accent: c.primary,
-      accentForeground: c.black,
-      secondary: c.surfaceContainer,
-      secondaryForeground: c.text,
-      ring: c.focus,
-      success: c.success,
-      warning: c.warning,
-      danger: c.error,
-    },
+    light: kitColors(theme),
+    dark: kitColors(darkTheme),
   },
   labels: {
     clearSearch: 'Borrar búsqueda',
@@ -87,8 +91,9 @@ export const merkiKitOptions: ThemeOverrides = {
 };
 
 export function MerkiKitProvider({ children }: { children: ReactNode }) {
+  const { dark } = useAppTheme();
   return (
-    <KitProvider scheme="light" {...merkiKitOptions}>
+    <KitProvider scheme={dark ? 'dark' : 'light'} {...merkiKitOptions}>
       {children}
     </KitProvider>
   );

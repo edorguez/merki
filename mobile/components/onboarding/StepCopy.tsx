@@ -1,7 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { createStyleSheet } from '@/styles/createStyleSheet';
+import { Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useFadeSlideIn } from '../../hooks/animations';
-import { theme } from '../../styles/theme';
+import { useAppTheme } from '../../styles/theme';
 
 export interface StepCopyProps {
   title: string;
@@ -12,6 +13,9 @@ export interface StepCopyProps {
 }
 
 export function StepCopy({ title, titleAccent, subtitle, inline, compact }: StepCopyProps) {
+  const theme = useAppTheme();
+  const styles = getStyles(theme);
+
   const heading = useFadeSlideIn({ delay: 130 });
   const accent = useFadeSlideIn({ delay: 220 });
   const description = useFadeSlideIn({ delay: 290 });
@@ -39,7 +43,7 @@ export function StepCopy({ title, titleAccent, subtitle, inline, compact }: Step
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = createStyleSheet(theme => ({
   compact: { gap: theme.spacing.xs },
   copy: { alignItems: 'center', gap: theme.spacing.md },
   heading: { ...theme.typography.display, textAlign: 'center', color: theme.colors.pepper },
@@ -50,4 +54,4 @@ const styles = StyleSheet.create({
     maxWidth: 310,
     color: theme.colors.graphite,
   },
-});
+}));

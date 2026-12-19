@@ -4,7 +4,7 @@ import { DatePicker } from '@/components/kit/ui/date-picker';
 import { FloatingInput } from '@/components/kit/ui/floating-input';
 import { Select } from '@/components/kit/ui/select';
 import { CurrencyAmountInput } from '@/components/shared/CurrencyAmountInput';
-import { floatingInputProps } from '@/styles/inputs';
+import { useFloatingInputProps } from '@/styles/inputs';
 import { theme } from '@/styles/theme';
 import { stripAccents } from '@/utils/stripAccents';
 
@@ -60,6 +60,8 @@ interface PaymentDetailsFormProps {
 }
 
 export function PaymentDetailsForm({ value, onChange, errors, disabled }: PaymentDetailsFormProps) {
+  const floatingInputProps = useFloatingInputProps();
+
   return (
     <Card gap={theme.spacing.md}>
       <CardTitle>Datos de tu pago</CardTitle>

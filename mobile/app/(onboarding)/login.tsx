@@ -8,7 +8,7 @@ import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAppTheme } from '../../styles/theme';
 import { FloatingInput } from '@/components/kit/ui/floating-input';
-import { floatingInputProps } from '@/styles/inputs';
+import { useFloatingInputProps } from '@/styles/inputs';
 import { Button } from '../../components/Button';
 import { signIn } from '../../lib/auth-client';
 import { clearSessionTokenCache, waitForSessionToken } from '../../services/api';
@@ -17,6 +17,8 @@ import { Icon } from '@/components/shared/Icon';
 import * as Network from 'expo-network';
 
 export default function LoginScreen() {
+  const floatingInputProps = useFloatingInputProps();
+
   const router = useRouter();
   const goBack = useBackOrReplace('/(onboarding)/login-choice');
   const theme = useAppTheme();
