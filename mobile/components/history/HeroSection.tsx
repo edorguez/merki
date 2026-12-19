@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { Card, CardDescription, CardTitle } from '@/components/kit/ui/card';
 import { Icon } from '@/components/shared/Icon';
-import { theme } from '@/styles/theme';
+import { theme, useAppTheme } from '@/styles/theme';
 
 interface HeroSectionProps {
   title: string;
@@ -9,6 +9,8 @@ interface HeroSectionProps {
 }
 
 export function HeroSection({ title, subtitle }: HeroSectionProps) {
+  const theme = useAppTheme();
+
   return (
     <Card padding={theme.spacing.md} gap={0}>
       <View style={styles.row}>

@@ -10,7 +10,7 @@ branch wholesale. Review this document and the current branch before continuing.
 
 ## Current state
 
-All changes below are integrated, tested and intentionally light-only.
+The original light-only rollout now supports [both mobile themes](2026-12-19-mobile-dark-mode.md).
 
 ### 1. ExpoKit installation and configuration
 
@@ -26,12 +26,12 @@ All changes below are integrated, tested and intentionally light-only.
 - Added `web-build/` to `mobile/.eslintignore`.
 - Added `opencode.json` registering the ExpoKit MCP server
   (`npx -y @expokit/cli@latest mcp`).
-- `mobile/app.json` intentionally remains `userInterfaceStyle: "light"`.
+- `mobile/app.json` allows native appearance changes while the app explicitly selects Claro or Oscuro.
 
 ### 2. Kit provider / shared controls
 
-- Added `mobile/components/shared/MerkiKitProvider.tsx`: light-only Merki kit
-  palette, accent `#339933`, primary button foreground white, radius 16, and
+- Added `mobile/components/shared/MerkiKitProvider.tsx`: Merki kit
+  palettes, primary `#339933`, radius 16, and
   Spanish kit labels. Root `mobile/app/_layout.tsx` wraps the app in it.
 - `mobile/components/Button.tsx` now wraps ExpoKit `Button` / `StatefulButton`
   while keeping the existing props API used across the app.
@@ -39,8 +39,7 @@ All changes below are integrated, tested and intentionally light-only.
   source branch.
 - Password recovery and account deletion now use shared ExpoKit fields.
 - `mobile/components/shared/AnimatedAmount.tsx` and `BrandLogo.tsx` were added
-  from the source branch; `BrandLogo` was adapted to be light-only (no
-  `useAppearance`).
+  from the source branch; `BrandLogo` was adapted for both themes.
 
 ### 3. Local `BottomNav` customizations
 
@@ -60,9 +59,9 @@ overwrite it blindly):
 ### 4. Floating tab navbar
 
 - Added `mobile/components/shared/TabsNavigation.tsx`: ExpoKit `BottomNav`
-  `variant="floating"` for **Inicio / Historial / Perfil**, transparent absolute
-  overlay (`pointerEvents="box-none"`), side padding 16, max width 432, light-only
-  `KitProvider` colors.
+  `variant="floating"` for **Inicio / Historial / Perfil**, in-flow
+  wrapper (`pointerEvents="box-none"`), side padding 16, max width 432, shared
+  `MerkiKitProvider` colors.
 - Preserves tab behavior: `tabPress` with `canPreventDefault`, navigate only when
   unfocused and not prevented, `tabLongPress`, accessibility labels/selected
   state. Session loading/redirect logic in `mobile/app/(tabs)/_layout.tsx` is
@@ -94,9 +93,7 @@ Included behavior/design:
   `Eliminar cuenta`), kit `Dialog` delete-account confirmation with exact
   `"eliminar"` phrase, and animated premium days via `AnimatedAmount`.
 - Double-submit guards `loggingOut` and `checking` from the source branch.
-- **Modo oscuro option is present but hidden** (`SHOW_APPEARANCE_SETTING = false`
-  in `profile.tsx`) with a no-op `Switch`. Dark-mode store/theme/root changes
-  were not brought; app stays light-only. Enable once dark mode is implemented.
+- **Modo oscuro** uses the ExpoKit switch and the shared appearance store.
 - **AdBanner is preserved and visible**:
   `<AdBanner screen="profile" style={{ marginVertical: theme.spacing.md }} />`
   remains rendered after the settings group; its internal premium/readiness
@@ -146,7 +143,7 @@ Included behavior/design:
   `snapPoints`, `initialSnap`, `footer`, `headerRight`, `dismissible`, and
   `showClose` when reused.
 - Redesigned `mobile/components/cart/ProductForm.tsx` with ExpoKit
-  `FloatingInput` (`floatingInputProps`), `Stepper` (`variant="filled"`,
+  `FloatingInput` (`useFloatingInputProps()`), `Stepper` (`variant="filled"`,
   `size="sm"`, leading `numbers` / `Hash` icon in `Icon.tsx`),
   `SegmentedControl` (`variant="outline"`, accent `#339933`), a single numeric
   `mobile/components/shared/CurrencyAmountInput.tsx` (digits-only `0,00`
@@ -233,7 +230,7 @@ Included behavior/design:
 ### 12. Onboarding Tour & Login Choice Redesign (merged on `main`, PR #13)
 
 - Redesigned `mobile/app/(onboarding)/step-1.tsx`–`step-4.tsx` and
-  `mobile/app/(onboarding)/login-choice.tsx` around modular, light-only ExpoKit
+  `mobile/app/(onboarding)/login-choice.tsx` around modular ExpoKit
   components under `mobile/components/onboarding/`:
   - `OnboardingChrome.tsx`, `StepHeader.tsx` (ExpoKit `Progress`
     `variant="steps"` + back `KitButton` on steps 2–4), and `NextButton.tsx`
@@ -376,8 +373,7 @@ remains blocked by the MLImage framework’s device-only arm64 slice.
 
 - Every change must be verified with targeted tests plus `type-check`, `lint`, and
   the full Jest suite. Do not break existing functionality while restyling.
-- **Light theme only**: `AGENTS.md` forbids `useColorScheme()` / dark mode for now;
-  keep `MerkiKitProvider` and nav providers pinned to `scheme="light"`.
+- Use `useAppTheme()` and inherit the shared ExpoKit scheme in navigation.
 - Bring changes from `feat/mobile-expokit` selectively by file/hunk. Preserve
   existing callbacks, navigation, auth/session, offline SQLite/queue, sync,
   payments, ads and premium rules.
@@ -401,13 +397,6 @@ Still on commit `673bca5` on `feat/mobile-expokit`; evaluate and bring selective
 - **History:** Migrated on `feat/expokit-create-cart` (`history.tsx`,
   `HeroSection`, `HistoryCard`, `EmptyCartsState`, `useCartHistory`).
 - **Premium/payment:** The existing `mobile/app/(premium)/_layout.tsx` still enforces the platform and network checks.
-- **Theme/dark mode:** `styles/theme.ts` `useAppearance`/dark palette/`kitOptions`,
-  `app/_layout.tsx` appearance, `app.json` automatic appearance,
-  `KitProvider` labels already partly reproduced in `MerkiKitProvider`.
 - **Other branch tests:** `KitFields`, `KitOverlays`, `KitProvider`,
   `AuthForms`, `Onboarding`, `HistoryPrivacy`,
   `Checkout`, `ProductForm`, `RecentCarts`, etc.
-- **Docs:** branch `AGENTS.md`/`DESIGN.md`/`docs/specs/2026-12-15-mobile-expokit.md`
-  changes (not brought; current `AGENTS.md` light-only rule wins).
-- **Not yet reviewed:** branch `app/(tabs)/profile.tsx` original included dark-mode
-  switch and `profileStyles` etc. — already integrated/adjusted here minus dark mode.

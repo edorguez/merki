@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
 import { Button } from '@/components/Button';
-import { theme } from '@/styles/theme';
+import { useAppTheme } from '@/styles/theme';
 
 interface NoRecognitionPromptProps {
   onClose: () => void;
@@ -8,6 +8,8 @@ interface NoRecognitionPromptProps {
 }
 
 export function NoRecognitionPrompt({ onClose, onManualEntry }: NoRecognitionPromptProps) {
+  const theme = useAppTheme();
+
   return (
     <View style={{ gap: theme.spacing.sm, paddingVertical: theme.spacing.md }}>
       <Text style={{ color: theme.colors.onSurface, ...theme.typography.body }}>

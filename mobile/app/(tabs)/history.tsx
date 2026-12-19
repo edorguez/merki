@@ -9,17 +9,19 @@ import { useCartHistory } from '@/hooks/useCartHistory';
 import { createHistoryStyles } from '../../styles/historyStyles';
 import { HeroSection } from '../../components/history/HeroSection';
 import { HistoryCard } from '../../components/history/HistoryCard';
-import { theme } from '../../styles/theme';
+import { useAppTheme } from '../../styles/theme';
 import { useAuth } from '../../store/authStore';
 import type { ApiCartResponse } from '../../types';
 import { EmptyCartsState } from '../../components/shared/EmptyCartsState';
 import { FadeIn } from '../../components/shared/FadeIn';
 import { AdBanner } from '../../components/ads/AdBanner';
 
-const styles = createHistoryStyles(theme);
 const keyExtractor = (item: ApiCartResponse) => item.id;
 
 export default function HistoryTab() {
+  const theme = useAppTheme();
+  const styles = createHistoryStyles(theme);
+
   const router = useRouter();
   const { user, isLoading: isAuthLoading } = useAuth();
 
@@ -72,7 +74,7 @@ export default function HistoryTab() {
         )}
       </View>
     ),
-    [isOffline]
+    [isOffline, styles, theme]
   );
 
   return (

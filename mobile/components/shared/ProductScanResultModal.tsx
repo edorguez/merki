@@ -1,7 +1,8 @@
+import { createStyleSheet } from '@/styles/createStyleSheet';
 import { useState, useEffect } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text } from 'react-native';
 import { Image } from 'expo-image';
-import { theme } from '@/styles/theme';
+import { useAppTheme } from '@/styles/theme';
 import { formatBs, formatUsd } from '@/utils/currency';
 import { BottomSheetModal } from './BottomSheetModal';
 import { CartEntryActions } from './CartEntryActions';
@@ -28,6 +29,9 @@ export function ProductScanResultModal({
   imageAspectRatio,
   onAddToCart,
 }: ProductScanResultModalProps) {
+  const theme = useAppTheme();
+  const styles = getStyles(theme);
+
   const [quantity, setQuantity] = useState(1);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -83,7 +87,7 @@ export function ProductScanResultModal({
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = createStyleSheet(theme => ({
   content: { gap: theme.spacing.md, paddingVertical: theme.spacing.xs },
   preview: { width: '100%', borderRadius: theme.borderRadius.xl },
   name: { ...theme.typography.title, color: theme.colors.pepper },
@@ -96,4 +100,4 @@ const styles = StyleSheet.create({
   },
   bs: { ...theme.typography.display, color: theme.colors.primaryText },
   usd: { ...theme.typography.action, color: theme.colors.onSurface },
-});
+}));

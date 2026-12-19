@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import React from 'react';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
 import { Platform } from 'react-native';
@@ -95,3 +96,22 @@ it('keeps premium purchases hidden on iOS', () => {
   const ui = render(<Profile />, { wrapper: ToastTestProvider });
   expect(ui.queryByText('Hazte Premium')).toBeNull();
 });
+
+it.each([true, false])(
+  'switches themes offline without leaving profile (guest=%s)',
+  async guest => {
+    mockGuest = guest;
+    mockOnline = false;
+    const ui = render(<Profile />, { wrapper: ToastTestProvider });
+    const toggle = () => ui.getByRole('switch', { name: 'Modo oscuro' });
+    expect(toggle()).not.toBeChecked();
+    fireEvent.press(toggle());
+    expect(toggle()).toBeChecked();
+    await waitFor(async () => expect(await AsyncStorage.getItem('merki-appearance')).toBe('dark'));
+    fireEvent.press(toggle());
+    expect(toggle()).not.toBeChecked();
+    await waitFor(async () => expect(await AsyncStorage.getItem('merki-appearance')).toBe('light'));
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
+  }
+);

@@ -1,13 +1,14 @@
+import { createStyleSheet } from '@/styles/createStyleSheet';
 import { useBackOrReplace } from '@/hooks/useBackOrReplace';
 import { useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Button } from '@/components/Button';
 import { Card, CardTitle } from '@/components/kit/ui/card';
 import { PlanOptionCard } from '@/components/premium/PlanOptionCard';
 import { PremiumBenefits } from '@/components/premium/PremiumBenefits';
 import { TopAppBar } from '@/components/shared/TopAppBar';
-import { theme } from '@/styles/theme';
+import { useAppTheme } from '@/styles/theme';
 import { formatUsd } from '@/utils/currency';
 import { fromCents } from '@/utils/priceUtils';
 
@@ -39,6 +40,9 @@ const plans = [
 ] as const;
 
 export default function PlansScreen() {
+  const theme = useAppTheme();
+  const styles = getStyles(theme);
+
   const router = useRouter();
   const goBack = useBackOrReplace('/(tabs)/profile');
   const [selected, setSelected] = useState<(typeof plans)[number]>(plans[0]);
@@ -105,7 +109,7 @@ export default function PlansScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = createStyleSheet(theme => ({
   container: { flex: 1, backgroundColor: theme.colors.background },
   content: { padding: theme.spacing.md, gap: theme.spacing.lg },
   options: { gap: theme.spacing.sm },
@@ -121,4 +125,4 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
   },
   note: { ...theme.typography.caption, textAlign: 'center', color: theme.colors.onSurface },
-});
+}));

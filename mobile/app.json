@@ -5,11 +5,11 @@
     "version": "1.0.5",
     "orientation": "portrait",
     "icon": "./assets/system/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "splash": {
       "image": "./assets/system/merki_logo_text_vertical.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#E5F2E5"
     },
     "scheme": "merki",
     "platforms": [
@@ -290,7 +290,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#ffffff",
+          "backgroundColor": "#E5F2E5",
           "image": "./assets/system/merki_logo_text_vertical.png",
           "resizeMode": "contain"
         }

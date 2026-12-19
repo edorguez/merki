@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Platform, type LayoutChangeEvent } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { CameraView, Camera } from 'expo-camera';
-import { theme } from '../../styles/theme';
+import { useAppTheme } from '../../styles/theme';
 import { createScanStyles } from '../../styles/scanStyles';
 import { TopAppBar } from '../../components/shared/TopAppBar';
 import { ProductScanResultModal } from '../../components/shared/ProductScanResultModal';
@@ -22,7 +22,6 @@ import { safeGetItem, safeSetItem } from '../../utils/storage';
 import { ScannerControls } from '../../components/cart/ScannerControls';
 
 const SCAN_COUNT_KEY = '@merki/scan_count';
-const styles = createScanStyles(theme);
 
 // Clamps a crop rectangle to the photo bounds.
 function clampCrop(
@@ -41,6 +40,9 @@ function clampCrop(
 }
 
 export default function ScanScreen() {
+  const theme = useAppTheme();
+  const styles = createScanStyles(theme);
+
   const { activeCartId, carts, addProductToCart } = useCartStore();
   const { user } = useAuth();
   const { rate: exchangeRate } = useBCV();

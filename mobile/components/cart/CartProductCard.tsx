@@ -1,10 +1,11 @@
+import { createStyleSheet } from '@/styles/createStyleSheet';
 import { memo, useCallback } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Card } from '@/components/kit/ui/card';
 import { Stepper } from '@/components/kit/ui/stepper';
 import { Icon } from '@/components/shared/Icon';
 import type { CartProduct } from '@/store/cartStore';
-import { theme } from '@/styles/theme';
+import { theme, useAppTheme } from '@/styles/theme';
 import { formatBs, formatUsd } from '@/utils/currency';
 
 interface CartProductCardProps extends Pick<
@@ -32,6 +33,9 @@ export const CartProductCard = memo(function CartProductCard({
   onMenuPress,
   onQuantityChange,
 }: CartProductCardProps) {
+  const theme = useAppTheme();
+  const styles = getStyles(theme);
+
   const openMenu = useCallback(() => onMenuPress(id), [id, onMenuPress]);
   const changeQuantity = useCallback(
     (next: number) => {
@@ -93,11 +97,11 @@ export const CartProductCard = memo(function CartProductCard({
   );
 });
 
-const { colors, spacing, sizes, typography } = theme;
+const { spacing, sizes, typography } = theme;
 // Grow inward from the right edge, using only the gap above the stepper.
 const menuHitSlop = { left: spacing.sm, top: spacing.xs, bottom: spacing.xxs, right: 0 };
 
-const styles = StyleSheet.create({
+const getStyles = createStyleSheet(({ colors }) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -130,4 +134,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   quantity: { ...typography.label, color: colors.onSurface },
-});
+}));

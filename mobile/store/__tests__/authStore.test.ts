@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Network from 'expo-network';
 import * as SecureStore from 'expo-secure-store';
 import { useAuth, useAuthProfileStore, useIsPremium } from '../authStore';
+import { createAppearanceStore } from '../appearanceStore';
 import { useCartStore } from '../cartStore';
 import { useSession, signOut } from '../../lib/auth-client';
 import { apiGet, clearSessionTokenCache } from '../../services/api';
@@ -116,7 +117,7 @@ describe('authStore', () => {
       expect(useCartStore.getState().carts).toHaveLength(1);
     });
 
-    it('flushes sync and clears SQLite, cartStore, AsyncStorage, SecureStore, and interstitial when online', async () => {
+    it('flushes sync and clears account data while preserving appearance when online', async () => {
       mockedUseSession.mockReturnValue({
         data: { user: { id: 'ba-user-2', email: 'test2@merki.app', isAnonymous: false } },
         isPending: false,
@@ -163,10 +164,14 @@ describe('authStore', () => {
         mockedUseSession.mockReturnValue({ data: null, isPending: false });
       });
 
+      await createAppearanceStore().getState().setDark(true);
       await act(async () => {
         await result.current.logout();
       });
 
+      const relaunched = createAppearanceStore();
+      await relaunched.getState().hydrate();
+      expect(relaunched.getState().dark).toBe(true);
       expect(mockedSyncAll).toHaveBeenCalledWith('ba-user-2');
       expect(mockedSignOut).toHaveBeenCalledTimes(1);
       expect(mockedClearTokenCache).toHaveBeenCalled();

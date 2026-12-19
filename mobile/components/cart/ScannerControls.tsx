@@ -1,7 +1,8 @@
-import { StyleSheet, View } from 'react-native';
+import { createStyleSheet } from '@/styles/createStyleSheet';
+import { View } from 'react-native';
 import { Button } from '@/components/kit/ui/button';
 import { Icon } from '@/components/shared/Icon';
-import { theme } from '@/styles/theme';
+import { useAppTheme } from '@/styles/theme';
 
 interface ScannerControlsProps {
   busy: boolean;
@@ -10,6 +11,9 @@ interface ScannerControlsProps {
 }
 
 export function ScannerControls({ busy, onCapture, onFlip }: ScannerControlsProps) {
+  const theme = useAppTheme();
+  const styles = getStyles(theme);
+
   return (
     <View style={styles.dock}>
       <Button
@@ -42,7 +46,7 @@ export function ScannerControls({ busy, onCapture, onFlip }: ScannerControlsProp
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = createStyleSheet(theme => ({
   dock: {
     bottom: theme.spacing.md,
     position: 'absolute',
@@ -56,4 +60,4 @@ const styles = StyleSheet.create({
   },
   capture: { flex: 1 },
   label: { color: theme.colors.onPrimary },
-});
+}));

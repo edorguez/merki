@@ -1,16 +1,17 @@
+import { createStyleSheet } from '@/styles/createStyleSheet';
 import { memo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Badge } from '@/components/kit/ui/badge';
 import { Card } from '@/components/kit/ui/card';
 import { Progress } from '@/components/kit/ui/progress';
 import { Icon } from '@/components/shared/Icon';
-import { theme } from '@/styles/theme';
+import { theme, useAppTheme } from '@/styles/theme';
 import type { ApiCartResponse } from '@/types';
 import { formatAmount, formatUsd } from '@/utils/currency';
 import { formatDate } from '@/utils/dateUtils';
 import { toCents } from '@/utils/priceUtils';
 
-const { colors, spacing, typography, borderRadius, iconSize } = theme;
+const { spacing, typography, borderRadius, iconSize } = theme;
 
 interface HistoryCardProps {
   cart: ApiCartResponse;
@@ -19,6 +20,10 @@ interface HistoryCardProps {
 }
 
 function CartStatus({ active }: { active: boolean }) {
+  const theme = useAppTheme();
+  const { colors } = theme;
+  const styles = getStyles(theme);
+
   const color = active ? colors.primaryPressed : colors.completedBlue;
   return (
     <Badge
@@ -36,6 +41,9 @@ function CartStatus({ active }: { active: boolean }) {
 }
 
 function CartTotals({ cart }: { cart: ApiCartResponse }) {
+  const theme = useAppTheme();
+  const styles = getStyles(theme);
+
   return (
     <View style={styles.totals}>
       <View style={styles.totalColumn}>
@@ -67,6 +75,10 @@ function budgetUsage(cart: ApiCartResponse) {
 }
 
 function CartBudget({ cart }: { cart: ApiCartResponse }) {
+  const theme = useAppTheme();
+  const { colors } = theme;
+  const styles = getStyles(theme);
+
   if (!cart.hasBudget)
     return (
       <View style={styles.noBudget}>
@@ -97,6 +109,10 @@ function CartBudget({ cart }: { cart: ApiCartResponse }) {
 }
 
 export const HistoryCard = memo(function HistoryCard({ cart, variant, onPress }: HistoryCardProps) {
+  const theme = useAppTheme();
+  const { colors } = theme;
+  const styles = getStyles(theme);
+
   const active = cart.isActive;
   const date = formatDate(cart.createdAt) || '\u00A0';
   const open = () => onPress(cart.id);
@@ -154,7 +170,7 @@ export const HistoryCard = memo(function HistoryCard({ cart, variant, onPress }:
 });
 
 const row = { flexDirection: 'row', alignItems: 'center', gap: spacing.xs } as const;
-const styles = StyleSheet.create({
+const getStyles = createStyleSheet(({ colors }) => ({
   row: { ...row, justifyContent: 'space-between' },
   // Reserve the longer status width so the date has the same room in both states.
   badge: { alignSelf: 'center', minWidth: 104, justifyContent: 'center' },
@@ -184,7 +200,7 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.md,
     backgroundColor: colors.parchmentCard,
   },
-  activeIcon: { backgroundColor: colors.white },
+  activeIcon: { backgroundColor: colors.surfaceContainerLowest },
   recentTitle: { flex: 1, minWidth: 0 },
   action: {
     ...row,
@@ -196,4 +212,4 @@ const styles = StyleSheet.create({
   },
   actionLabel: { ...typography.action, flexShrink: 1 },
   activeDivider: { borderTopColor: colors.primary + '33' },
-});
+}));

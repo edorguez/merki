@@ -1,3 +1,5 @@
+import { useAppearance } from '@/store/appearanceStore';
+import { darkTheme, theme } from '@/styles/theme';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import Login from '@/app/(onboarding)/login';
 import Register from '@/app/(onboarding)/register';
@@ -177,4 +179,16 @@ describe.each([
     await ui.findByText('No se pudo verificar la sesión. Inténtalo de nuevo.');
     expect(mockReplace).not.toHaveBeenCalled();
   });
+});
+
+it('updates mounted ExpoKit fields without resetting the entered email', async () => {
+  const ui = await openForm(Login);
+  const input = () => ui.getByLabelText(emailLabel);
+  ui.fill(emailLabel, 'ana@example.com');
+  expect(input()).toHaveStyle({ color: theme.colors.text });
+  await act(async () => useAppearance.getState().setDark(true));
+  expect(input()).toHaveStyle({ color: darkTheme.colors.text });
+  expect(input().props.value).toBe('ana@example.com');
+  await act(async () => useAppearance.getState().setDark(false));
+  expect(input()).toHaveStyle({ color: theme.colors.text });
 });

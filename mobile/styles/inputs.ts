@@ -1,4 +1,4 @@
-import { theme as appTheme, type AppTheme } from './theme';
+import { theme, darkTheme, useAppTheme, type AppTheme } from './theme';
 
 function inputSurface(theme: AppTheme) {
   return {
@@ -12,15 +12,23 @@ function inputSurface(theme: AppTheme) {
 }
 
 // ExpoKit's small size provides the same 12pt horizontal inset as our standard fields.
-export const floatingInputProps = {
-  size: 'sm',
-  surface: appTheme.colors.surfaceContainerLow,
-  fieldStyle: {
-    ...inputSurface(appTheme),
-    height: appTheme.spacing.xxl,
-  },
-  inputStyle: {
-    ...appTheme.typography.body,
-    color: appTheme.colors.text,
-  },
-} as const;
+function createInputProps(appTheme: AppTheme) {
+  return {
+    size: 'sm',
+    surface: appTheme.colors.surfaceContainerLow,
+    fieldStyle: {
+      ...inputSurface(appTheme),
+      height: appTheme.spacing.xxl,
+    },
+    inputStyle: {
+      ...appTheme.typography.body,
+      color: appTheme.colors.text,
+    },
+  } as const;
+}
+const lightProps = createInputProps(theme);
+const darkProps = createInputProps(darkTheme);
+
+export function useFloatingInputProps() {
+  return useAppTheme().dark ? darkProps : lightProps;
+}

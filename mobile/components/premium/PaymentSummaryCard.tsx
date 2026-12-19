@@ -1,10 +1,11 @@
+import { createStyleSheet } from '@/styles/createStyleSheet';
 import { StyleSheet, Text, View } from 'react-native';
 import { ContactRound, Landmark, Smartphone } from 'lucide-react-native';
 import { Badge } from '@/components/kit/ui/badge';
 import { Card, CardTitle } from '@/components/kit/ui/card';
 import { Skeleton } from '@/components/kit/ui/skeleton';
 import { PaymentAmountPlaceholder } from '@/components/shared/LoadingPlaceholders';
-import { theme } from '@/styles/theme';
+import { useAppTheme } from '@/styles/theme';
 import { formatAmount, formatBs, formatUsd } from '@/utils/currency';
 
 interface PaymentSummaryCardProps {
@@ -24,6 +25,9 @@ export function PaymentSummaryCard({
   bs,
   recipient,
 }: PaymentSummaryCardProps) {
+  const theme = useAppTheme();
+  const styles = getStyles(theme);
+
   const pending = rateLoading && rate <= 0;
   const rows = recipient
     ? [
@@ -82,7 +86,7 @@ export function PaymentSummaryCard({
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = createStyleSheet(theme => ({
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.spacing.xs },
   amountRow: {
     flexDirection: 'row',
@@ -97,4 +101,4 @@ const styles = StyleSheet.create({
   detail: { flexGrow: 1, textAlign: 'right' },
   label: { ...theme.typography.label, color: theme.colors.onSurface },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: theme.colors.outlineVariant },
-});
+}));

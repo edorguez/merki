@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { createStyleSheet } from '@/styles/createStyleSheet';
+import { Pressable, Text, View } from 'react-native';
 import { Badge } from '@/components/kit/ui/badge';
 import { Card } from '@/components/kit/ui/card';
-import { theme } from '@/styles/theme';
+import { useAppTheme } from '@/styles/theme';
 import { formatUsd } from '@/utils/currency';
 import { fromCents } from '@/utils/priceUtils';
 
@@ -22,6 +23,9 @@ export function PlanOptionCard({
   selected,
   onSelect,
 }: PlanOptionCardProps) {
+  const theme = useAppTheme();
+  const styles = getStyles(theme);
+
   const price = formatUsd(fromCents(priceCents));
   const detail =
     months === 1 ? 'Cada mes' : `${formatUsd(fromCents(Math.round(priceCents / months)))} al mes`;
@@ -55,7 +59,7 @@ export function PlanOptionCard({
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = createStyleSheet(theme => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, flexWrap: 'wrap' },
   details: { flex: 1, gap: theme.spacing.xxs },
   selected: { backgroundColor: theme.colors.primaryContainer, borderColor: theme.colors.primary },
@@ -77,4 +81,4 @@ const styles = StyleSheet.create({
   },
   title: { ...theme.typography.title, color: theme.colors.pepper },
   detail: { ...theme.typography.body, color: theme.colors.onSurface },
-});
+}));

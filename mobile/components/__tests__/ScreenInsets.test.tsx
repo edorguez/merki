@@ -1,13 +1,23 @@
+import { useAppearance } from '@/store/appearanceStore';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SplashScreen from 'expo-splash-screen';
 import { StyleSheet } from 'react-native';
-import { render } from '@testing-library/react-native';
+import { render, act } from '@testing-library/react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import RootLayout from '@/app/_layout';
 import CheckoutSuccess from '@/app/(cart)/checkout-success';
+import { AppLoadingScreen } from '@/components/shared/AppLoadingScreen';
 import { TopAppBar } from '@/components/shared/TopAppBar';
 import { MerkiKitProvider } from '@/components/shared/MerkiKitProvider';
 import { ScannerControls } from '@/components/cart/ScannerControls';
-import { theme } from '@/styles/theme';
+import { theme, darkTheme } from '@/styles/theme';
 
+jest.mock('@/assets/shared/merki_logo_text_horizontal.png', () => 1);
+jest.mock('@/assets/shared/merki_logo_text_horizontal_dark.png', () => 2);
+jest.mock('expo-splash-screen', () => ({
+  preventAutoHideAsync: async () => true,
+  hide: jest.fn(),
+}));
 jest.mock('expo-router', () => ({
   Stack: Object.assign(() => null, { Screen: () => null }),
   useRouter: () => ({}),
@@ -25,9 +35,17 @@ jest.mock('@/hooks/useNetwork', () => ({
 }));
 jest.mock('@/components/shared/AppToaster', () => ({ AppToaster: () => null }));
 
-it('protects the stack from status bar, cutout and system navigation on every edge', () => {
+it('protects the stack from status bar, cutout and system navigation on every edge', async () => {
+  await AsyncStorage.setItem('merki-appearance', 'dark');
   const ui = render(<RootLayout />);
+  expect(ui.toJSON()).toBeNull();
+  expect(SplashScreen.hide).not.toHaveBeenCalled();
+  await act(async () => {});
+  expect(SplashScreen.hide).toHaveBeenCalledTimes(1);
   const safeArea = ui.root.find(node => typeof node.type === 'string' && node.props.edges != null);
+  expect(safeArea).toHaveStyle({ backgroundColor: darkTheme.colors.background });
+  await act(async () => useAppearance.getState().setDark(false));
+  expect(safeArea).toHaveStyle({ backgroundColor: theme.colors.background });
   expect(safeArea.props.edges).toEqual({
     top: 'additive',
     bottom: 'additive',
@@ -65,4 +83,25 @@ it('reserves a minimum row, leaves titles scalable and hides absent actions', ()
   ui.rerender(<TopAppBar logo />);
   expect(ui.getByLabelText('Merki')).toHaveStyle({ height: 32 });
   expect(ui.queryByRole('button')).toBeNull();
+});
+
+it.each([
+  { location: 'header', screen: <TopAppBar logo />, size: { height: 32 } },
+  { location: 'loading screen', screen: <AppLoadingScreen />, size: { width: 156 } },
+])('swaps the transparent $location logo in place', async ({ screen, size }) => {
+  const ui = render(screen, { wrapper: MerkiKitProvider });
+  const getLogo = () => ui.getByLabelText('Merki', { includeHiddenElements: true });
+  const original = getLogo();
+  const expectedStyle = { ...size, aspectRatio: 1300 / 500 };
+  expect(original).toHaveProp('source', 1);
+  expect(original).toHaveStyle(expectedStyle);
+
+  for (const dark of [true, false]) {
+    await act(async () => useAppearance.getState().setDark(dark));
+    const logo = getLogo();
+    expect(logo).toBe(original);
+    expect(logo).toHaveProp('source', dark ? 2 : 1);
+    expect(logo).toHaveStyle(expectedStyle);
+    expect(StyleSheet.flatten(logo.props.style).backgroundColor).toBeUndefined();
+  }
 });

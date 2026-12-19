@@ -1,14 +1,15 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { createStyleSheet } from '@/styles/createStyleSheet';
+import { Text, View } from 'react-native';
 import { Card } from '@/components/kit/ui/card';
 import { Progress } from '@/components/kit/ui/progress';
 import { AnimatedAmount } from '@/components/shared/AnimatedAmount';
 import { Icon } from '@/components/shared/Icon';
 import { useBCV } from '@/store/bcvStore';
-import { theme } from '@/styles/theme';
+import { theme, useAppTheme } from '@/styles/theme';
 import { formatBs, formatUsd } from '@/utils/currency';
 import { fromCents, roundCurrency, toCents } from '@/utils/priceUtils';
 
-const { colors, spacing, typography, borderRadius, iconSize } = theme;
+const { spacing, typography, borderRadius, iconSize } = theme;
 
 interface BudgetSummaryProps {
   totalBs: number;
@@ -25,6 +26,10 @@ export function BudgetSummary({
   budgetBs,
   budgetUsd,
 }: BudgetSummaryProps) {
+  const theme = useAppTheme();
+  const { colors } = theme;
+  const styles = getStyles(theme);
+
   const { rate: bcvRate } = useBCV();
 
   const budgetCents = toCents(budgetBs);
@@ -89,7 +94,7 @@ export function BudgetSummary({
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = createStyleSheet(({ colors }) => ({
   container: {
     marginBottom: spacing.sm,
   },
@@ -162,4 +167,4 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     maxWidth: '100%',
   },
-});
+}));

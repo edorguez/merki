@@ -5,7 +5,7 @@ import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAppTheme } from '../../styles/theme';
 import { FloatingInput } from '@/components/kit/ui/floating-input';
-import { floatingInputProps } from '@/styles/inputs';
+import { useFloatingInputProps } from '@/styles/inputs';
 import { Button } from '../../components/Button';
 import { requestPasswordReset } from '../../lib/auth-client';
 import { showToast } from '../../lib/toast';
@@ -13,6 +13,8 @@ import { MaterialIcons } from '@expo/vector-icons';
 import * as Network from 'expo-network';
 
 export default function ForgotPasswordScreen() {
+  const floatingInputProps = useFloatingInputProps();
+
   const router = useRouter();
   const goBack = useBackOrReplace('/(onboarding)/login');
   const theme = useAppTheme();

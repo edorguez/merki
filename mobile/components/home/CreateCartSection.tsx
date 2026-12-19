@@ -7,7 +7,7 @@ import { FloatingInput } from '@/components/kit/ui/floating-input';
 import { Switch } from '@/components/kit/ui/switch';
 import { CurrencyFields } from '@/components/shared/CurrencyFields';
 import { Icon } from '@/components/shared/Icon';
-import { floatingInputProps } from '@/styles/inputs';
+import { useFloatingInputProps } from '@/styles/inputs';
 import { useAppTheme } from '../../styles/theme';
 import { Button } from '../Button';
 import { CreateCartPlaceholder } from '@/components/shared/LoadingPlaceholders';
@@ -30,6 +30,8 @@ interface CreateCartSectionProps {
 }
 
 export function CreateCartSection({ userId, onCartCreated }: CreateCartSectionProps) {
+  const floatingInputProps = useFloatingInputProps();
+
   const theme = useAppTheme();
 
   const [supermarkets, setSupermarkets] = useState<SupermarketOption[]>([]);

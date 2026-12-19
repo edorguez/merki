@@ -1,18 +1,25 @@
+import { useAppearance } from '@/store/appearanceStore';
 import { typography } from './typography';
 
+const emberOrange = '#ff3e00';
+const darkError = '#FF999C';
+
 const lightColors = {
+  artworkBackdrop: '#e5f2e5',
   warmCanvas: '#fbfaf9',
   stoneSurface: '#f2f0ed',
   parchmentCard: '#f8f7f4',
   graphite: '#474645',
   charcoalPrimary: '#343433',
+  cameraInk: '#121212',
   midnight: '#121212',
   obsidian: '#000000',
   ash: '#848281',
   fog: '#c6c6c6',
   smoke: '#a7a7a7',
   pepper: '#282624',
-  emberOrange: '#ff3e00',
+  emberOrange,
+  alertText: emberOrange,
   meadowGreen: '#00ca48',
   skyBlue: '#0090ff',
   completedBlue: '#1559A3',
@@ -110,6 +117,7 @@ const sharedShadows = {
 } as const;
 
 export const theme = {
+  dark: false as boolean,
   colors: lightColors,
   spacing: sharedSpacing,
   typography,
@@ -121,6 +129,50 @@ export const theme = {
 
 export type AppTheme = typeof theme;
 
+export const darkTheme: AppTheme = {
+  ...theme,
+  dark: true,
+  colors: {
+    ...lightColors,
+    artworkBackdrop: '#C9DDC4',
+    warmCanvas: '#191816',
+    background: '#191816',
+    stoneSurface: '#45413C',
+    parchmentCard: '#302E2B',
+    surfaceContainerLowest: '#272522',
+    surfaceContainerLow: '#302E2B',
+    surfaceContainer: '#393631',
+    surfaceContainerHigh: '#45413C',
+    surfaceContainerHighest: '#625D57',
+    charcoalPrimary: '#F6F3EF',
+    midnight: '#F6F3EF',
+    graphite: '#E5E0DA',
+    pepper: '#F6F3EF',
+    ash: '#C4BFB8',
+    fog: '#625D57',
+    smoke: '#AFAAA3',
+    text: '#F6F3EF',
+    textSecondary: '#C4BFB8',
+    onSurface: '#F6F3EF',
+    onSurfaceVariant: '#C4BFB8',
+    outline: '#938C84',
+    outlineVariant: '#45413C',
+    primaryText: '#8EDD89',
+    primaryPressed: '#8EDD89',
+    onPrimary: '#091609',
+    primaryContainer: '#203D25',
+    onPrimaryContainer: '#B9EDB7',
+    secondaryContainer: '#4D301E',
+    onSecondaryContainer: '#FFE5D0',
+    secondaryText: '#FFBE89',
+    completedBlue: '#94CBFF',
+    error: darkError,
+    alertText: darkError,
+    errorContainer: '#55232A',
+    focus: '#8EDD89',
+  },
+};
+
 export function useAppTheme(): AppTheme {
-  return theme;
+  return useAppearance(state => (state.dark ? darkTheme : theme));
 }
