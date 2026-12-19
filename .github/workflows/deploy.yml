@@ -12,6 +12,7 @@ on:
       - 'Caddyfile'
       - 'auth-server/**'
       - 'web/**'
+      - 'pkg/database/migrations/**'
       - '.github/workflows/deploy.yml'
       - '.env.production.example'
 
@@ -40,6 +41,25 @@ jobs:
             git config --global --add safe.directory /opt/merki
             cd /opt/merki
             git pull origin main
+
+            # Load DB credentials from .env for the migration step
+            set -a; . ./.env; set +a
+
+            # Ensure postgres is up and healthy before migrating
+            docker compose -f docker-compose.prod.yml --env-file .env up -d postgres
+            until [ "$(docker inspect --format='{{.State.Health.Status}}' merki-postgres)" = "healthy" ]; do sleep 2; done
+
+            # Attach the migrate CLI to whatever docker network postgres is on
+            DB_NETWORK=$(docker inspect --format='{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}' merki-postgres)
+
+            # Apply pending migrations (no-op when schema is already current;
+            # aborts the deploy via set -e if a migration fails or DB is dirty)
+            docker run --rm --network "$DB_NETWORK" \
+              -v /opt/merki/pkg/database/migrations:/migrations \
+              migrate/migrate:v4.18.3 \
+              -path=/migrations \
+              -database "postgres://${DATABASE_USER}:${DATABASE_PASSWORD}@postgres:5432/${DATABASE_NAME}?sslmode=disable" up
+
             docker compose -f docker-compose.prod.yml --env-file .env up -d --build --pull always
             docker image prune -f
             echo "Deploy completed at $(date)"
