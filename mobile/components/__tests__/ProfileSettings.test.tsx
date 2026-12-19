@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React from 'react';
-import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import { act, render, fireEvent, waitFor } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 import { ToastTestProvider } from '@/components/__tests__/toastTestUtils';
 import Profile from '@/app/(tabs)/profile';
@@ -13,6 +13,9 @@ let mockGuest = false,
   mockOnline = true,
   mockPremium = false;
 jest.mock('expo-router', () => ({ useRouter: () => ({ replace: mockReplace, push: mockPush }) }));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
 jest.mock('@/store/authStore', () => ({
   useAuth: () => ({
     user: {
@@ -67,17 +70,38 @@ it('guards deletion offline and relays an offline logout failure without navigat
   expect(mockDelete).not.toHaveBeenCalled();
   expect(mockReplace).not.toHaveBeenCalled();
 });
-it('requires the exact deletion phrase', async () => {
+it('confirms account deletion via slide-to-confirm and handles errors', async () => {
+  mockDelete.mockRejectedValueOnce(new Error('boom'));
   const ui = render(<Profile />, { wrapper: ToastTestProvider });
+  expect(ui.getByText('Configuración')).toBeTruthy();
+  expect(ui.getByText('Zona de peligro')).toBeTruthy();
+
   fireEvent.press(ui.getByText('Eliminar cuenta'));
-  const field = ui.getByLabelText('Escribe "eliminar" para confirmar');
-  fireEvent.changeText(field, 'Eliminar');
-  fireEvent.press(ui.getByText('Eliminar'));
-  expect(mockDelete).not.toHaveBeenCalled();
-  fireEvent.changeText(field, ' eliminar ');
-  fireEvent.press(ui.getByText('Eliminar'));
-  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(onboarding)/step-1'));
+  const slider = ui.getByLabelText('Desliza para eliminar');
+
+  await act(async () => {
+    fireEvent(slider, 'accessibilityAction', {
+      nativeEvent: { actionName: 'activate' },
+    });
+  });
+
+  await ui.findByText('No se pudo eliminar tu cuenta. Inténtalo de nuevo.');
   expect(mockDelete).toHaveBeenCalledTimes(1);
+  expect(mockReplace).not.toHaveBeenCalled();
+
+  await act(async () => {
+    jest.advanceTimersByTime(1000);
+  });
+
+  mockDelete.mockResolvedValueOnce(undefined);
+  await act(async () => {
+    fireEvent(slider, 'accessibilityAction', {
+      nativeEvent: { actionName: 'activate' },
+    });
+  });
+
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(onboarding)/step-1'));
+  expect(mockDelete).toHaveBeenCalledTimes(2);
 });
 it.each([true, false])('routes premium through the existing pending check (%s)', async pending => {
   mockPremium = pending;

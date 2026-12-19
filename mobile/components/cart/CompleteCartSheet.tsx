@@ -1,15 +1,11 @@
 import { createStyleSheet } from '@/styles/createStyleSheet';
-import { useEffect, useRef } from 'react';
 import { Text, View } from 'react-native';
-import { Button } from '@/components/Button';
-import { SlideToConfirm, type SlideToConfirmHandle } from '@/components/kit/ui/slide-to-confirm';
-import { BottomSheetModal } from '@/components/shared/BottomSheetModal';
+import { ConfirmActionSheet } from '@/components/shared/ConfirmActionSheet';
 import { Icon } from '@/components/shared/Icon';
 import { theme, useAppTheme } from '@/styles/theme';
 import { formatBs, formatUsd } from '@/utils/currency';
 
 const { spacing, typography, borderRadius, iconSize } = theme;
-const AUTO_SNAP_POINTS: never[] = [];
 
 export interface CompleteCartSheetProps {
   open: boolean;
@@ -36,66 +32,36 @@ export function CompleteCartSheet({
   const { colors } = theme;
   const styles = getStyles(theme);
 
-  const sliderRef = useRef<SlideToConfirmHandle>(null);
-
-  useEffect(() => {
-    if (open) {
-      sliderRef.current?.reset();
-    }
-  }, [open]);
-
   const countLabel = productCount === 1 ? '1 producto' : `${productCount} productos`;
 
   return (
-    <BottomSheetModal
+    <ConfirmActionSheet
       open={open}
       onClose={onClose}
       title="¿Completar carrito?"
-      snapPoints={AUTO_SNAP_POINTS}
-      scrollable={false}
-      avoidKeyboard={false}
-      dismissible={!isSubmitting}
+      slideLabel="Desliza para completar"
+      confirmedLabel="¡Carrito completado!"
+      tone="primary"
+      isSubmitting={isSubmitting}
+      onConfirm={onConfirm}
     >
-      <View style={styles.content}>
-        <View style={styles.summary}>
-          <View style={styles.metaRow}>
-            <Icon name="store" size={iconSize.sm} color={colors.primaryPressed} />
-            <Text style={styles.metaText} numberOfLines={1}>
-              {`${supermarket} · ${countLabel}`}
-            </Text>
-          </View>
-          <View style={styles.totalRow}>
-            <Text style={styles.totalBs}>{formatBs(totalBs)}</Text>
-            <Text style={styles.totalUsd}>{`(${formatUsd(totalUsd)})`}</Text>
-          </View>
+      <View style={styles.summary}>
+        <View style={styles.metaRow}>
+          <Icon name="store" size={iconSize.sm} color={colors.primaryPressed} />
+          <Text style={styles.metaText} numberOfLines={1}>
+            {`${supermarket} · ${countLabel}`}
+          </Text>
         </View>
-
-        <SlideToConfirm
-          ref={sliderRef}
-          label="Desliza para completar"
-          confirmedLabel="¡Carrito completado!"
-          accent={colors.primary}
-          disabled={isSubmitting}
-          onConfirm={onConfirm}
-        />
-
-        <Button
-          title="Cancelar"
-          variant="ghost"
-          fullWidth
-          disabled={isSubmitting}
-          onPress={onClose}
-        />
+        <View style={styles.totalRow}>
+          <Text style={styles.totalBs}>{formatBs(totalBs)}</Text>
+          <Text style={styles.totalUsd}>{`(${formatUsd(totalUsd)})`}</Text>
+        </View>
       </View>
-    </BottomSheetModal>
+    </ConfirmActionSheet>
   );
 }
 
 const getStyles = createStyleSheet(({ colors }) => ({
-  content: {
-    gap: spacing.md,
-    paddingTop: spacing.xs,
-  },
   summary: {
     backgroundColor: colors.parchmentCard,
     borderRadius: borderRadius.lg,

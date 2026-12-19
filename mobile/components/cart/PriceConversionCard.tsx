@@ -1,7 +1,6 @@
 import { typography } from '@/styles/typography';
 import { StyleSheet, Text, View } from 'react-native';
 import { Badge } from '@/components/kit/ui/badge';
-import { AnimatedAmount } from '@/components/shared/AnimatedAmount';
 import { Icon } from '@/components/shared/Icon';
 import { alpha } from '@/lib/kit';
 import { useAppTheme } from '@/styles/theme';
@@ -72,9 +71,12 @@ export function PriceConversionCard({
               {hasRate ? 'Equivale a' : 'Tasa BCV no disponible'}
             </Text>
             {hasRate ? (
-              <AnimatedAmount style={[styles.convertedAmount, { color: theme.colors.onSurface }]}>
+              <Text
+                accessibilityLabel={convertedDisplay}
+                style={[styles.convertedAmount, { color: theme.colors.onSurface }]}
+              >
                 {convertedDisplay}
-              </AnimatedAmount>
+              </Text>
             ) : (
               <Text style={[styles.unavailableHint, { color: theme.colors.textSecondary }]}>
                 Verifica tu conexión para convertir

@@ -305,7 +305,11 @@ export function ListItem({
 
   if (!pressable) {
     return (
-      <View accessible accessibilityLabel={accessibilityLabel} style={rowStyle}>
+      <View
+        accessible={trailing === undefined}
+        accessibilityLabel={accessibilityLabel}
+        style={rowStyle}
+      >
         {content}
       </View>
     );
