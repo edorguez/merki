@@ -14,7 +14,6 @@ export const profileStyles = StyleSheet.create(theme => ({
     alignSelf: 'center',
     width: '100%',
   },
-  appearance: { paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.sm },
   profileHeader: {
     alignItems: 'center',
     gap: theme.spacing.md,

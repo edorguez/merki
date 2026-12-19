@@ -1,25 +1,20 @@
-import { useState, useEffect } from 'react';
 import { Platform, Text, View } from 'react-native';
-import { Dialog } from '../kit/ui/dialog';
-import { FloatingInput } from '@/components/kit/ui/floating-input';
-import { useFloatingInputProps } from '@/styles/inputs';
+import { ConfirmActionSheet } from '@/components/shared/ConfirmActionSheet';
+import { alpha } from '@/lib/kit';
 import { useAppTheme } from '@/styles/theme';
-const CONFIRM_PHRASE = 'eliminar';
 
 interface DeleteAccountModalProps {
   isVisible: boolean;
   isDeleting: boolean;
   onClose: () => void;
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<void>;
 }
 
 const WARNINGS = [
-  'Tu cuenta y todos tus datos personales se eliminarán de forma permanente.',
+  'Se eliminarán tus carritos, historial y datos personales.',
   // Premium is not part of the iOS app (no In-App Purchase).
-  ...(Platform.OS === 'ios'
-    ? ['Perderás tu historial y todos tus datos.']
-    : ['Perderás tu suscripción Premium y su historial.']),
-  'Esta acción es irreversible y no podrás recuperar tu cuenta.',
+  ...(Platform.OS === 'ios' ? [] : ['Perderás cualquier suscripción Premium activa.']),
+  'Esta acción es permanente y no se puede deshacer.',
 ];
 
 export function DeleteAccountModal({
@@ -28,62 +23,33 @@ export function DeleteAccountModal({
   onClose,
   onConfirm,
 }: DeleteAccountModalProps) {
-  const floatingInputProps = useFloatingInputProps();
-
-  const theme = useAppTheme();
-
-  const [phrase, setPhrase] = useState('');
-
-  useEffect(() => {
-    if (isVisible) {
-      setPhrase('');
-    }
-  }, [isVisible]);
-
-  const confirmed = phrase.trim() === CONFIRM_PHRASE;
+  const { colors, spacing, borderRadius, typography } = useAppTheme();
 
   return (
-    <Dialog
+    <ConfirmActionSheet
       open={isVisible}
-      title="Eliminar cuenta"
+      onClose={onClose}
+      title="¿Eliminar tu cuenta?"
       tone="danger"
-      loading={isDeleting}
-      dismissible={!isDeleting}
-      description="Tu cuenta será eliminada de forma permanente e irreversible. Se eliminará toda tu información y dejarás de tener acceso a tu cuenta. Esta acción no se puede deshacer."
-      onOpenChange={open => {
-        if (!open && !isDeleting) onClose();
-      }}
-      actions={[
-        { label: 'Cancelar', role: 'cancel', disabled: isDeleting },
-        {
-          label: 'Eliminar',
-          role: 'destructive',
-          disabled: !confirmed || isDeleting,
-          onPress: () => {
-            if (!confirmed || isDeleting) return false;
-            onConfirm();
-            return false;
-          },
-        },
-      ]}
+      slideLabel="Desliza para eliminar"
+      confirmedLabel="Cuenta eliminada"
+      isSubmitting={isDeleting}
+      onConfirm={onConfirm}
     >
-      <View style={{ gap: theme.spacing.sm }}>
+      <View
+        style={{
+          backgroundColor: alpha(colors.error, 0.08),
+          borderRadius: borderRadius.lg,
+          padding: spacing.md,
+          gap: spacing.xs,
+        }}
+      >
         {WARNINGS.map(warning => (
-          <Text key={warning} style={{ color: theme.colors.text, ...theme.typography.body }}>
+          <Text key={warning} style={{ color: colors.text, ...typography.body }}>
             {'• ' + warning}
           </Text>
         ))}
-        <FloatingInput
-          {...floatingInputProps}
-          label={'Escribe "eliminar" para confirmar'}
-          floatingLabel={false}
-          value={phrase}
-          onChangeText={setPhrase}
-          autoCapitalize="none"
-          autoCorrect={false}
-          editable={!isDeleting}
-        />
       </View>
-    </Dialog>
+    </ConfirmActionSheet>
   );
 }

@@ -254,12 +254,13 @@ export const FloatingInput = forwardRef<ComponentRef<typeof TextInput>, Floating
         }).start();
     }, [isFocused, focus, glow, reduce]);
 
+    const hasText = text.length > 0;
     useEffect(() => {
-      const to = clearable && text && editable ? 1 : 0;
+      const to = clearable && hasText && editable ? 1 : 0;
       if (reduce)
         Animated.timing(clear, { toValue: to, duration: 150, useNativeDriver: true }).start();
       else Animated.spring(clear, { toValue: to, useNativeDriver: true, ...motion.bouncy }).start();
-    }, [clearable, text, editable, clear, reduce]);
+    }, [clearable, hasText, editable, clear, reduce]);
 
     useEffect(() => {
       if (reduce)

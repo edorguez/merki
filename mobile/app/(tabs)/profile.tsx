@@ -2,7 +2,7 @@ import { View, Text, ScrollView, Platform, type ViewStyle, type TextStyle } from
 import { TopAppBar } from '@/components/shared/TopAppBar';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { SettingItem } from '@/components/profile/SettingItem';
+import { ListGroup, ListItem } from '@/components/kit/ui/list-item';
 import { profileStyles } from '../../styles/profileStyles';
 import { Avatar } from '../../components/profile/Avatar';
 import { PremiumCard } from '../../components/profile/PremiumCard';
@@ -12,7 +12,6 @@ import { DeleteAccountModal } from '../../components/profile/DeleteAccountModal'
 import { showToast } from '../../lib/toast';
 import { FadeIn } from '../../components/shared/FadeIn';
 import { useAppearance } from '@/store/appearanceStore';
-import { ListGroup } from '@/components/kit/ui/list-item';
 import { Switch } from '@/components/kit/ui/switch';
 import { useAppTheme } from '../../styles/theme';
 import { useAuth, useIsPremium } from '../../store/authStore';
@@ -64,9 +63,9 @@ export default function ProfileTab() {
       await deleteAccount();
       setIsDeleteModalVisible(false);
       router.replace('/(onboarding)/step-1');
-    } catch {
-      setIsDeleteModalVisible(false);
+    } catch (err) {
       showToast.error('No se pudo eliminar tu cuenta. Inténtalo de nuevo.');
+      throw err;
     } finally {
       setIsDeleting(false);
     }
@@ -148,32 +147,47 @@ export default function ProfileTab() {
             )}
           </FadeIn>
 
-          <ListGroup>
-            <Switch
-              label="Modo oscuro"
-              accent={theme.colors.primary}
-              value={theme.dark}
-              onValueChange={setDark}
-              style={styles.appearance}
+          <ListGroup header="Configuración">
+            <ListItem
+              title="Modo oscuro"
+              icon="moon"
+              iconVariant="tinted"
+              trailing={
+                <Switch
+                  accessibilityLabel="Modo oscuro"
+                  accent={theme.colors.primary}
+                  value={theme.dark}
+                  onValueChange={setDark}
+                />
+              }
             />
             {!user?.isAnonymous ? (
-              <SettingItem
+              <ListItem
                 title="Cerrar Sesión"
                 icon="logout"
+                iconVariant="tinted"
                 onPress={handleLogout}
                 disabled={loggingOut || isDeleting}
               />
             ) : null}
-            {user && !user.isAnonymous ? (
-              <SettingItem
+          </ListGroup>
+          {user && !user.isAnonymous ? (
+            <ListGroup
+              header="Zona de peligro"
+              footer="Esta acción es permanente y no se puede deshacer."
+              style={{ marginTop: theme.spacing.sm }}
+            >
+              <ListItem
                 title="Eliminar cuenta"
-                icon="delete-outline"
-                onPress={openDeleteModal}
+                subtitle="Elimina tu cuenta y datos permanentemente"
+                icon="trash"
+                iconVariant="tinted"
                 destructive
+                onPress={openDeleteModal}
                 disabled={loggingOut || isDeleting}
               />
-            ) : null}
-          </ListGroup>
+            </ListGroup>
+          ) : null}
           <AdBanner screen="profile" style={{ marginVertical: theme.spacing.md }} />
         </>
         <Text
