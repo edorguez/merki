@@ -1,74 +1,27 @@
-import { View, StyleSheet } from 'react-native';
-import Animated from 'react-native-reanimated';
-import { useRouter } from 'expo-router';
-import { useAppTheme } from '../../styles/theme';
-import { Button } from '../../components/Button';
-import { useScaleIn, useFadeSlideIn, useHeartbeat } from '../../hooks/animations';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { CartSummaryCard } from '@/components/cart/CartSummaryCard';
+import { ResultScreen } from '@/components/shared/ResultScreen';
+import { useCartStore } from '@/store/cartStore';
 
 export default function CheckoutSuccessScreen() {
   const router = useRouter();
-  const theme = useAppTheme();
-
-  const iconEnter = useScaleIn({ delay: 150 });
-  const heartbeat = useHeartbeat();
-  const titleEnter = useFadeSlideIn({ delay: 300, distance: 12 });
-  const subtitleEnter = useFadeSlideIn({ delay: 420, distance: 12 });
-  const buttonEnter = useFadeSlideIn({ delay: 540, distance: 12 });
-
-  const styles = StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: theme.colors.background,
-      justifyContent: 'center',
-      alignItems: 'center',
-      paddingHorizontal: theme.spacing.lg,
-    },
-    iconContainer: {
-      width: 120,
-      height: 120,
-      borderRadius: 60,
-      backgroundColor: theme.colors.meadowGreen + '20',
-      justifyContent: 'center',
-      alignItems: 'center',
-      marginBottom: theme.spacing.xl,
-    },
-    title: {
-      ...theme.typography.screen,
-      color: theme.colors.onSurface,
-      textAlign: 'center',
-      marginBottom: theme.spacing.sm,
-    },
-    subtitle: {
-      ...theme.typography.body,
-      color: theme.colors.onSurfaceVariant,
-      textAlign: 'center',
-      marginBottom: theme.spacing.xxl,
-    },
+  const { cartId } = useLocalSearchParams<{ cartId?: string }>();
+  const cart = useCartStore(state => {
+    if (typeof cartId !== 'string' || !cartId) return undefined;
+    const resolvedId = state.resolveCartId(cartId);
+    return state.carts.find(
+      item => item.completed && (item.id === resolvedId || item.localId === cartId)
+    );
   });
 
   return (
-    <View style={styles.container}>
-      <Animated.View style={iconEnter}>
-        <Animated.View style={[styles.iconContainer, heartbeat]}>
-          <MaterialCommunityIcons name="check-circle" size={64} color={theme.colors.meadowGreen} />
-        </Animated.View>
-      </Animated.View>
-      <Animated.Text style={[styles.title, titleEnter]}>
-        Tu carrito fue completado con éxito
-      </Animated.Text>
-      <Animated.Text style={[styles.subtitle, subtitleEnter]}>
-        Todo listo para tu próxima visita al supermercado
-      </Animated.Text>
-      <Animated.View style={buttonEnter}>
-        <Button
-          title="Ir al Inicio"
-          onPress={() => router.replace('/(tabs)')}
-          size="lg"
-          fullWidth
-          style={{ maxWidth: 300, alignSelf: 'center' }}
-        />
-      </Animated.View>
-    </View>
+    <ResultScreen
+      variant="success"
+      title="¡Carrito completado!"
+      description={'Guardamos tu compra en Historial.\nAhí puedes consultar los detalles.'}
+      onAction={() => router.replace('/(tabs)')}
+    >
+      {cart ? <CartSummaryCard cart={cart} /> : null}
+    </ResultScreen>
   );
 }

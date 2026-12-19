@@ -14,6 +14,7 @@ it('shows review as current without route parameters and returns home', () => {
   jest.useFakeTimers();
   render(<PaymentPending />, { wrapper: MerkiKitProvider });
   expect(screen.getByText('Pago en revisión')).toBeTruthy();
+  expect(screen.getByText(/No necesitas volver a enviarlos/)).toBeTruthy();
   expect(screen.getByLabelText('Paso 2 de 3, Pago, completado')).toBeTruthy();
   expect(screen.getByLabelText('Paso 3 de 3, Revisión, actual')).toBeTruthy();
   fireEvent.press(screen.getByLabelText('Ir al inicio'));

@@ -21,6 +21,7 @@ jest.mock('expo-splash-screen', () => ({
 jest.mock('expo-router', () => ({
   Stack: Object.assign(() => null, { Screen: () => null }),
   useRouter: () => ({}),
+  useLocalSearchParams: () => ({}),
 }));
 jest.mock('@/store/authStore', () => ({
   useAuth: () => ({}),
@@ -85,10 +86,15 @@ it('reserves a minimum row, leaves titles scalable and hides absent actions', ()
   expect(ui.queryByRole('button')).toBeNull();
 });
 
+afterEach(() => {
+  jest.useRealTimers();
+});
+
 it.each([
   { location: 'header', screen: <TopAppBar logo />, size: { height: 32 } },
   { location: 'loading screen', screen: <AppLoadingScreen />, size: { width: 156 } },
 ])('swaps the transparent $location logo in place', async ({ screen, size }) => {
+  jest.useFakeTimers();
   const ui = render(screen, { wrapper: MerkiKitProvider });
   const getLogo = () => ui.getByLabelText('Merki', { includeHiddenElements: true });
   const original = getLogo();
