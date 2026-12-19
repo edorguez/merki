@@ -551,7 +551,7 @@ export default function CartDetailScreen() {
             completeCart(liveCartId);
             setShowCompleteCartSheet(false);
             await showInterstitialAd();
-            router.push('/(cart)/checkout-success');
+            router.push({ pathname: '/(cart)/checkout-success', params: { cartId: liveCartId } });
           } catch (err) {
             showToast.fromError(err, 'Error al completar carrito');
             throw err;
