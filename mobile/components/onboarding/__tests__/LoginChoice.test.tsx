@@ -14,8 +14,8 @@ const mockGuest = jest.fn();
 const mockClearCache = jest.fn();
 const mockToken = jest.fn();
 
-jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useRouter: () => ({
     push: mockPush,
     replace: mockReplace,

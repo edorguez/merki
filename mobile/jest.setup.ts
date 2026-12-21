@@ -73,6 +73,7 @@ jest.mock('expo-router', () => ({
   useSegments: jest.fn(() => []),
   usePathname: jest.fn(() => '/'),
   useFocusEffect: jest.fn(),
+  useIsFocused: jest.fn(() => true),
   Link: ({ children }: { children: unknown }) => children,
   Redirect: () => null,
 }));
@@ -199,6 +200,9 @@ jest.mock('react-native-reanimated', () => {
     ReduceMotion: { Never: 'never', Always: 'always' },
     useReducedMotion: () => true,
     useAnimatedRef: () => ({ current: null }),
+    useEvent: (handler: (event: unknown) => void) => (event: { nativeEvent: unknown }) =>
+      handler(event.nativeEvent),
+    dispatchCommand: jest.fn(),
     useAnimatedScrollHandler: () => jest.fn(),
     scrollTo: jest.fn(),
     interpolate: (value: number, input: number[], output: number[]) => {
@@ -282,6 +286,7 @@ jest.mock('@expo/vector-icons', () => {
 });
 
 jest.mock('react-native-worklets', () => ({
+  scheduleOnUI: (fn: (...args: unknown[]) => void, ...args: unknown[]) => fn(...args),
   scheduleOnRN: (fn: (...args: unknown[]) => void, ...args: unknown[]) => fn(...args),
 }));
 

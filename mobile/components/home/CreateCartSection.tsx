@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { View } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect } from 'expo-router';
 import { Card, CardTitle } from '@/components/kit/ui/card';
 import { Select } from '@/components/kit/ui/select';
 import { FloatingInput } from '@/components/kit/ui/floating-input';

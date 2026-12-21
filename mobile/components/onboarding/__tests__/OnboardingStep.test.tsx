@@ -1,7 +1,7 @@
 import { render, act } from '@testing-library/react-native';
 import { AccessibilityInfo, ScrollView, StyleSheet } from 'react-native';
 import * as Reanimated from 'react-native-reanimated';
-import { useIsFocused } from '@react-navigation/native';
+import { useIsFocused } from 'expo-router';
 import Step1 from '@/app/(onboarding)/step-1';
 import Step2 from '@/app/(onboarding)/step-2';
 import Step3 from '@/app/(onboarding)/step-3';
@@ -17,7 +17,6 @@ jest.mock('@/assets/onboarding/merki.png', () => 1);
 jest.mock('@/assets/onboarding/merki_calculator.png', () => 2);
 jest.mock('@/assets/onboarding/merki_scan.png', () => 3);
 jest.mock('@/assets/onboarding/merki_checkout.png', () => 4);
-jest.mock('@react-navigation/native', () => ({ useIsFocused: jest.fn(() => true) }));
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => ({ width: 320, height: 568, fontScale: 2, scale: 2 }),
   __esModule: true,

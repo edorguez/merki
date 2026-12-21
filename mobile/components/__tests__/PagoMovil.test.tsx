@@ -133,6 +133,22 @@ it('requires confirmation one cent beyond 5%', async () => {
   expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ amountBs: 670.33 }), 'user');
 });
 
+it('rejects a cleared amount and submits only the re-entered amount', async () => {
+  await fill('500000');
+  const amount = screen.getByLabelText('Monto pagado (Bs.)');
+  expect(amount).toHaveAccessibilityValue({ text: '5.000,00' });
+  press('Borrar Monto pagado');
+  expect(amount).toHaveProp('accessibilityValue', { text: '' });
+  await submit();
+  expect(screen.getByText('Ingresa un monto mayor a cero')).toBeOnTheScreen();
+  expect(mockCreate).not.toHaveBeenCalled();
+
+  fireEvent.changeText(amount, '63841');
+  expect(amount).toHaveAccessibilityValue({ text: '638,41' });
+  await submit();
+  expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ amountBs: 638.41 }), 'user');
+});
+
 it('blocks submission when the BCV rate is unavailable', async () => {
   mockRate = null;
   await fill();

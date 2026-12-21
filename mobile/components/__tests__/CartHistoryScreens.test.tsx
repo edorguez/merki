@@ -20,8 +20,8 @@ jest.mock('@/store/bcvStore', () => ({
 jest.mock('@/components/home/CreateCartSection', () => ({ CreateCartSection: () => null }));
 const mockPush = jest.fn();
 const mockNavigate = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, navigate: mockNavigate }) }));
-jest.mock('@react-navigation/native', () => ({
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush, navigate: mockNavigate }),
   useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
 }));
 jest.mock('@/components/ads/AdBanner', () => ({ AdBanner: () => null }));

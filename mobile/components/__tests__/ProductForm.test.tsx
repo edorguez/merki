@@ -65,7 +65,7 @@ describe('ProductForm', () => {
 
     expect(ui.queryByLabelText('Precio en Bolívares (Bs)')).toBeNull();
     const usdInput = ui.getByLabelText('Precio en Dólares ($)');
-    expect(usdInput.props.value).toBe('2,00');
+    expect(usdInput).toHaveAccessibilityValue({ text: '2,00' });
 
     // Change USD to $4.50 => Bs. 225,00
     fireEvent.changeText(usdInput, '450');
@@ -134,7 +134,7 @@ describe('ProductForm', () => {
     );
 
     expect(ui.getByLabelText('Nombre del producto').props.value).toBe('Leche');
-    expect(ui.getByLabelText('Precio en Bolívares (Bs)').props.value).toBe('150,00');
+    expect(ui.getByDisplayValue('150,00')).toBeVisible();
     expect(ui.getByText('Total (2 uds)')).toBeTruthy();
 
     fireEvent.press(ui.getByLabelText('Guardar cambios'));

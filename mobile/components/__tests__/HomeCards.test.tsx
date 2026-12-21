@@ -6,7 +6,6 @@ import { MerkiKitProvider } from '@/components/shared/MerkiKitProvider';
 import { useBCV } from '@/store/bcvStore';
 import { formatBs } from '@/utils/currency';
 
-jest.mock('@react-navigation/native', () => ({ useFocusEffect: jest.fn() }));
 jest.mock('@/store/bcvStore', () => ({ useBCV: jest.fn() }));
 jest.mock('@/hooks/animations', () => ({
   usePrefersReducedMotion: () => true,

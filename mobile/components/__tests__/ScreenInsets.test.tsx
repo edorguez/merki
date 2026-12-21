@@ -1,5 +1,6 @@
 import { useAppearance } from '@/store/appearanceStore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StyleSheet } from 'react-native';
 import { render, act } from '@testing-library/react-native';
@@ -19,6 +20,9 @@ jest.mock('expo-splash-screen', () => ({
   hide: jest.fn(),
 }));
 jest.mock('expo-router', () => ({
+  DarkTheme: { dark: true, colors: {} },
+  DefaultTheme: { dark: false, colors: {} },
+  ThemeProvider: ({ children }: React.PropsWithChildren) => children,
   Stack: Object.assign(() => null, { Screen: () => null }),
   useRouter: () => ({}),
   useLocalSearchParams: () => ({}),
@@ -44,8 +48,17 @@ it('protects the stack from status bar, cutout and system navigation on every ed
   await act(async () => {});
   expect(SplashScreen.hide).toHaveBeenCalledTimes(1);
   const safeArea = ui.root.find(node => typeof node.type === 'string' && node.props.edges != null);
+  const navigation = ui.root.findByType(ThemeProvider);
+  expect(navigation.props.value).toMatchObject({
+    dark: true,
+    colors: { background: darkTheme.colors.background },
+  });
   expect(safeArea).toHaveStyle({ backgroundColor: darkTheme.colors.background });
   await act(async () => useAppearance.getState().setDark(false));
+  expect(navigation.props.value).toMatchObject({
+    dark: false,
+    colors: { background: theme.colors.background },
+  });
   expect(safeArea).toHaveStyle({ backgroundColor: theme.colors.background });
   expect(safeArea.props.edges).toEqual({
     top: 'additive',

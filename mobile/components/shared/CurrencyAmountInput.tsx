@@ -1,8 +1,25 @@
-import { forwardRef, memo, useCallback, useMemo, type ComponentRef } from 'react';
-import { StyleSheet, Text, type StyleProp, type TextInput, type ViewStyle } from 'react-native';
+import { forwardRef, memo, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
+import {
+  Platform,
+  StyleSheet,
+  Text,
+  type StyleProp,
+  type TextInput,
+  type TextInputChangeEvent,
+  type ViewStyle,
+} from 'react-native';
+import {
+  dispatchCommand,
+  useAnimatedRef,
+  useDerivedValue,
+  useEvent,
+  type AnimatedRef,
+} from 'react-native-reanimated';
+import { scheduleOnUI } from 'react-native-worklets';
 import { FloatingInput } from '@/components/kit/ui/floating-input';
 import { useFloatingInputProps } from '@/styles/inputs';
 import { theme, useAppTheme } from '@/styles/theme';
+import { fromCents, toCents, toCentsNullable } from '@/utils/priceUtils';
 
 export interface CurrencyAmountInputProps {
   label?: string;
@@ -16,25 +33,33 @@ export interface CurrencyAmountInputProps {
   maxValue?: number;
 }
 
-const MAX_DEFAULT = 999_999_999_999.99;
-const PRECISION = 2;
-const SCALE = 10 ** PRECISION;
-const THOUSANDS_RE = /\B(?=(\d{3})+(?!\d))/g;
+const WEB = Platform.OS === 'web';
+const DEFAULT_MAX_CENTS = 99_999_999_999_999;
 
-const formatCurrencyValue = (value: number | null): string => {
-  if (value == null || !Number.isFinite(value)) return '';
-  const cents = Math.round(Math.abs(value) * SCALE);
-  const raw = String(cents).padStart(PRECISION + 1, '0');
-  const intPart = raw.slice(0, -PRECISION).replace(THOUSANDS_RE, '.');
-  const fracPart = raw.slice(-PRECISION);
-  return `${value < 0 && cents > 0 ? '-' : ''}${intPart},${fracPart}`;
-};
+// Null clears the draft. Undefined rejects the edit on both threads.
+function parseCents(text: string, limit: number) {
+  'worklet';
+  const next = Number(text.replace(/\D/g, ''));
+  if (!next) return null;
+  return Number.isSafeInteger(next) && next <= limit ? next : undefined;
+}
 
-const parseCurrencyValue = (raw: string): number | null => {
-  const digits = raw.replace(/\D+/g, '');
-  if (!digits || /^0+$/.test(digits)) return null;
-  return Number(digits) / SCALE;
-};
+function formatCents(cents: number | null) {
+  'worklet';
+  if (cents === null) return '';
+  const padded = String(Math.abs(cents)).padStart(3, '0');
+  const whole = padded.slice(0, -2).replace(/\B(?=(\d{3})+$)/g, '.');
+  return `${cents < 0 ? '-' : ''}${whole},${padded.slice(-2)}`;
+}
+
+type TextInputRef = ComponentRef<typeof TextInput>;
+
+function showAmount(display: AnimatedRef<TextInputRef>, cents: number | null) {
+  'worklet';
+  const text = formatCents(cents);
+  // The display is read-only, so its native edit count is always zero.
+  dispatchCommand(display, 'setTextAndSelection', [0, text, text.length, text.length]);
+}
 
 export const CurrencyAmountInput = memo(
   forwardRef<ComponentRef<typeof TextInput>, CurrencyAmountInputProps>(function CurrencyAmountInput(
@@ -47,66 +72,93 @@ export const CurrencyAmountInput = memo(
       error,
       editable = true,
       style,
-      maxValue = MAX_DEFAULT,
+      maxValue,
     },
     ref
   ) {
-    const appTheme = useAppTheme();
-    const floatingInputProps = useFloatingInputProps();
+    const { colors } = useAppTheme();
+    const field = useFloatingInputProps();
+    const cents = toCentsNullable(value);
+    // Keep separators and zero padding out of the native edit buffer. Each
+    // keystroke adds or deletes exactly one digit, even across thousands.
+    const digits = cents === null ? '' : String(Math.abs(cents));
 
-    const handleChange = useCallback(
-      (raw: string) => {
-        const next = parseCurrencyValue(raw);
-        if (next === null || next <= maxValue) {
-          onValueChange(next);
-        }
+    const display = useAnimatedRef<TextInputRef>();
+    const formatted = formatCents(cents);
+    const [initialValue] = useState(formatted);
+    const lastEdit = useRef(cents);
+    const maxCents = maxValue === undefined ? DEFAULT_MAX_CENTS : toCents(maxValue);
+    const limit = useDerivedValue(() => maxCents, [maxCents]);
+
+    const paintEdit = useEvent<TextInputChangeEvent>(
+      event => {
+        'worklet';
+        const next = parseCents(event.text, limit.get());
+        if (next !== undefined) showAmount(display, next);
       },
-      [maxValue, onValueChange]
+      ['onChange']
     );
 
-    const inputStyle = useMemo(
-      () => [styles.input, { color: appTheme.colors.text }],
-      [appTheme.colors.text]
-    );
+    function handleChange(text: string) {
+      if (!editable) return;
+      const next = parseCents(text, maxCents);
+      if (next === undefined) return;
+      lastEdit.current = next;
+      onValueChange(next === null ? null : fromCents(next));
+    }
 
-    const leftAdornment = useMemo(
-      () => (
-        <Text style={[styles.symbol, { color: appTheme.colors.textSecondary }]}>
-          {currencySymbol}
-        </Text>
-      ),
-      [appTheme.colors.textSecondary, currencySymbol]
-    );
+    function handleClear() {
+      if (!editable) return;
+      lastEdit.current = null;
+      if (!WEB) scheduleOnUI(showAmount, display, null);
+      onValueChange(null);
+    }
+
+    // A controlled echo can arrive after a newer key has already painted.
+    // Reconcile only external changes (prefill, currency switch, reset).
+    useLayoutEffect(() => {
+      if (WEB || lastEdit.current === cents) return;
+      lastEdit.current = cents;
+      scheduleOnUI(showAmount, display, cents);
+    }, [cents, display]);
 
     return (
       <FloatingInput
+        {...field}
         ref={ref}
-        {...floatingInputProps}
         label={label}
         accessibilityLabel={accessibilityLabel ?? `${label} (${currencySymbol})`}
-        keyboardType="number-pad"
-        value={formatCurrencyValue(value)}
+        left={
+          <Text accessible={false} style={[theme.typography.body, { color: colors.textSecondary }]}>
+            {currencySymbol}
+          </Text>
+        }
+        value={digits}
+        accessibilityValue={{ text: formatted }}
+        display={{
+          ref: display,
+          initialValue: WEB ? formatted : initialValue,
+          onClear: handleClear,
+        }}
+        onChange={WEB || !editable ? undefined : paintEdit}
+        selection={{ start: digits.length, end: digits.length }}
         onChangeText={handleChange}
+        keyboardType="number-pad"
+        importantForAutofill="no"
         editable={editable}
         clearable={editable}
-        importantForAutofill="no"
         error={error}
         style={style}
-        inputStyle={inputStyle}
-        left={leftAdornment}
+        inputStyle={[field.inputStyle, styles.amount]}
       />
     );
   })
 );
 
 const styles = StyleSheet.create({
-  symbol: {
-    ...theme.typography.body,
-  },
-  input: {
+  amount: {
     textAlign: 'right',
     paddingRight: theme.spacing.xs,
-    ...theme.typography.body,
     fontVariant: ['tabular-nums'],
   },
 });

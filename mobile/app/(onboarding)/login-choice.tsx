@@ -1,9 +1,8 @@
 import { createStyleSheet } from '@/styles/createStyleSheet';
 import { TopAppBar } from '@/components/shared/TopAppBar';
 import { useBackOrReplace } from '@/hooks/useBackOrReplace';
-import { useIsFocused } from '@react-navigation/native';
 import * as Network from 'expo-network';
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 import { AccountActions } from '../../components/onboarding/AccountActions';
