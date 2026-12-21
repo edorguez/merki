@@ -1,4 +1,5 @@
-import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import type { ComponentProps } from 'react';
+import type { Tabs } from 'expo-router';
 import { View } from 'react-native';
 import { BottomNav } from '../kit/ui/bottom-nav';
 import { Icon } from './Icon';
@@ -6,7 +7,14 @@ import { useAppTheme } from '../../styles/theme';
 
 const icons: Record<string, string> = { index: 'home', history: 'receipt', profile: 'person' };
 
-export function TabsNavigation({ state, descriptors, navigation }: BottomTabBarProps) {
+export type TabsNavigationProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
+
+export function TabsNavigation({
+  state,
+  descriptors,
+  emitter,
+  navigateToTab,
+}: TabsNavigationProps) {
   const activeKey = state.routes[state.index]?.key;
 
   const theme = useAppTheme();
@@ -36,19 +44,19 @@ export function TabsNavigation({ state, descriptors, navigation }: BottomTabBarP
             icon: ({ size, color }) => (
               <Icon name={icons[route.name] ?? 'home'} size={size} color={color} />
             ),
-            onLongPress: () => navigation.emit({ type: 'tabLongPress', target: route.key }),
+            onLongPress: () => emitter.emit({ type: 'tabLongPress', target: route.key }),
           };
         })}
         onValueChange={key => {
           const route = state.routes.find(r => r.key === key);
           if (!route) return;
-          const event = navigation.emit({
+          const event = emitter.emit({
             type: 'tabPress',
             target: key,
             canPreventDefault: true,
           });
           if (key !== activeKey && !event.defaultPrevented) {
-            navigation.navigate(route.name);
+            navigateToTab(route.key);
           }
         }}
       />

@@ -2,22 +2,22 @@ import { useAppearance } from '@/store/appearanceStore';
 import { darkTheme, theme } from '@/styles/theme';
 import React from 'react';
 import { act, render, fireEvent } from '@testing-library/react-native';
-import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { TabsNavigation } from '../shared/TabsNavigation';
+import { TabsNavigation, type TabsNavigationProps } from '../shared/TabsNavigation';
 
 it('preserves tab press prevention, navigation and long press behavior', async () => {
   const emit = jest.fn(() => ({ defaultPrevented: false }));
-  const navigate = jest.fn();
-  const routes = ['index', 'history', 'profile'].map(name => ({ key: name, name }));
+  const navigateToTab = jest.fn();
+  const routes = ['index', 'history', 'profile'].map(name => ({ key: `${name}-key`, name }));
   const props = {
     state: { index: 0, routes },
-    navigation: { emit, navigate },
+    emitter: { emit },
+    navigateToTab,
     descriptors: {
-      index: { options: { title: 'Inicio' } },
-      history: { options: { title: 'Historial' } },
-      profile: { options: { title: 'Perfil' } },
+      'index-key': { options: { title: 'Inicio' } },
+      'history-key': { options: { title: 'Historial' } },
+      'profile-key': { options: { title: 'Perfil' } },
     },
-  } as unknown as BottomTabBarProps;
+  } as unknown as TabsNavigationProps;
 
   const ui = render(<TabsNavigation {...props} />);
 
@@ -29,22 +29,26 @@ it('preserves tab press prevention, navigation and long press behavior', async (
   // The bar must occupy its own row so content clears it even at larger text sizes.
   expect(ui.root).not.toHaveStyle({ position: 'absolute' });
   fireEvent.press(ui.getByLabelText('Inicio'));
-  expect(emit).toHaveBeenCalledWith({ type: 'tabPress', target: 'index', canPreventDefault: true });
-  expect(navigate).not.toHaveBeenCalled();
+  expect(emit).toHaveBeenCalledWith({
+    type: 'tabPress',
+    target: 'index-key',
+    canPreventDefault: true,
+  });
+  expect(navigateToTab).not.toHaveBeenCalled();
 
   emit.mockReturnValueOnce({ defaultPrevented: true });
   fireEvent.press(ui.getByLabelText('Historial'));
   expect(emit).toHaveBeenCalledWith({
     type: 'tabPress',
-    target: 'history',
+    target: 'history-key',
     canPreventDefault: true,
   });
-  expect(navigate).not.toHaveBeenCalled();
+  expect(navigateToTab).not.toHaveBeenCalled();
 
   fireEvent(ui.getByLabelText('Perfil'), 'longPress');
-  expect(emit).toHaveBeenCalledWith({ type: 'tabLongPress', target: 'profile' });
+  expect(emit).toHaveBeenCalledWith({ type: 'tabLongPress', target: 'profile-key' });
 
   fireEvent.press(ui.getByLabelText('Perfil'));
-  expect(navigate).toHaveBeenCalledWith('profile');
-  expect(navigate).toHaveBeenCalledTimes(1);
+  expect(navigateToTab).toHaveBeenCalledWith('profile-key');
+  expect(navigateToTab).toHaveBeenCalledTimes(1);
 });

@@ -6,16 +6,16 @@ const mockedGetItemAsync = SecureStore.getItemAsync as jest.MockedFunction<
 >;
 
 describe('api service', () => {
-  const originalFetch = global.fetch;
+  const originalFetch = globalThis.fetch;
 
   beforeEach(() => {
     jest.clearAllMocks();
     clearSessionTokenCache();
-    global.fetch = jest.fn();
+    globalThis.fetch = jest.fn();
   });
 
   afterEach(() => {
-    global.fetch = originalFetch;
+    globalThis.fetch = originalFetch;
     clearSessionTokenCache();
   });
 
@@ -60,7 +60,7 @@ describe('api service', () => {
         })
       );
 
-      const mockFetch = global.fetch as jest.Mock;
+      const mockFetch = globalThis.fetch as jest.Mock;
       mockFetch.mockResolvedValueOnce({
         ok: false,
         status: 401,
@@ -96,7 +96,7 @@ describe('api service', () => {
 
   describe('retry: false on POST', () => {
     it('does not retry on 5xx or network failure when retry: false is passed', async () => {
-      const mockFetch = global.fetch as jest.Mock;
+      const mockFetch = globalThis.fetch as jest.Mock;
       mockFetch.mockResolvedValueOnce({
         ok: false,
         status: 503,

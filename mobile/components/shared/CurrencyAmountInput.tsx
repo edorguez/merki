@@ -1,4 +1,4 @@
-import { forwardRef, memo, useCallback, useMemo } from 'react';
+import { forwardRef, memo, useCallback, useMemo, type ComponentRef } from 'react';
 import { StyleSheet, Text, type StyleProp, type TextInput, type ViewStyle } from 'react-native';
 import { FloatingInput } from '@/components/kit/ui/floating-input';
 import { useFloatingInputProps } from '@/styles/inputs';
@@ -37,7 +37,7 @@ const parseCurrencyValue = (raw: string): number | null => {
 };
 
 export const CurrencyAmountInput = memo(
-  forwardRef<TextInput, CurrencyAmountInputProps>(function CurrencyAmountInput(
+  forwardRef<ComponentRef<typeof TextInput>, CurrencyAmountInputProps>(function CurrencyAmountInput(
     {
       label = 'Precio unitario',
       currencySymbol,

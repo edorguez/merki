@@ -13,6 +13,8 @@ Runbook to build and publish the iOS app (Expo / EAS Build + EAS Submit).
 | Issuer ID | `3fdf78d6-1ec1-4ba0-a528-113944f15ca8` |
 | Signing credentials | managed by EAS (Distribution Certificate + Provisioning Profile) |
 | Submit | configured in `mobile/eas.json` → `submit.production.ios` |
+| EAS iOS build image | `sdk-58` pinned in `mobile/eas.json` (`development`, `preview`, `production`) — Xcode 27 / iOS 27 SDK + UIKit `UIScene` lifecycle (satisfies Apple `ITMS-90725`) |
+| iOS deployment target | `16.4` (`expo-build-properties` + `withRaisedPodDeploymentTargets`) |
 
 > The `.p8` is **never** committed (`mobile/.gitignore` ignores `credentials/` and `*.p8`).
 
@@ -135,3 +137,4 @@ To find the Apple **Team ID**: `developer.apple.com` → **Account** → **Membe
 | Guideline 5.1.2 — tracking declared without ATT | The app no longer tracks on iOS (no `expo-tracking-transparency`, no `NSUserTrackingUsageDescription`). In App Privacy, remove "used for tracking" from Device ID. Ads remain **non-personalized**. |
 | Guideline 2.1(b) / 3.1.1 / 3.1.3(b) — IAP / paid content | The iOS app sells no digital content and does not apply premium. `useIsPremium()` returns false on iOS, premium UI is hidden (`app/(tabs)/profile.tsx`, `app/(premium)/_layout.tsx`), and no IAP is configured. Premium is Android/web only. |
 | `make: You have not agreed to the Xcode license agreements` | Run once: `sudo xcodebuild -license accept`. |
+| `ITMS-90725` — SDK version issue (built with older iOS SDK) | Verify `mobile/eas.json` pins `"ios": { "image": "sdk-58" }` (Xcode 27 / iOS 27 SDK + `UIScene` lifecycle) and `ios.deploymentTarget` is `16.4` (`expo-build-properties` + `withRaisedPodDeploymentTargets`). |

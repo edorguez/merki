@@ -1,5 +1,5 @@
 // Ensure __DEV__ is defined in Jest environment
-const globalWithDev = global as unknown as { __DEV__?: boolean };
+const globalWithDev = globalThis as unknown as { __DEV__?: boolean };
 if (typeof globalWithDev.__DEV__ === 'undefined') {
   globalWithDev.__DEV__ = false;
 }
@@ -98,12 +98,18 @@ jest.mock('expo-constants', () => ({
   },
 }));
 
+// expo-file-system
+jest.mock('expo-file-system', () => ({
+  File: jest.fn().mockImplementation((uri: string) => ({
+    uri,
+    exists: true,
+  })),
+}));
+
 // @infinitered/react-native-mlkit-text-recognition
 jest.mock('@infinitered/react-native-mlkit-text-recognition', () => ({
   __esModule: true,
-  default: {
-    recognizeText: jest.fn(async () => ({ text: '', blocks: [] })),
-  },
+  recognizeText: jest.fn(async () => ({ text: '', blocks: [] })),
 }));
 
 // unity-levelplay-mediation

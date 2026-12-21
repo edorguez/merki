@@ -73,11 +73,6 @@ jobs:
         working-directory: ./mobile
         run: npm ci --legacy-peer-deps
 
-      - name: Configure Metro for web export
-        working-directory: ./mobile
-        run: |
-          sed -i 's/"bundler": "webpack"/"bundler": "metro"/' app.json
-
       - name: Check build
         working-directory: ./mobile
         run: npx expo export --platform web --output-dir ./web-build
