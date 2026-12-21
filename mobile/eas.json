@@ -6,13 +6,22 @@
   "build": {
     "development": {
       "developmentClient": true,
-      "distribution": "internal"
+      "distribution": "internal",
+      "ios": {
+        "image": "sdk-58"
+      }
     },
     "preview": {
-      "distribution": "internal"
+      "distribution": "internal",
+      "ios": {
+        "image": "sdk-58"
+      }
     },
     "production": {
       "autoIncrement": true,
+      "ios": {
+        "image": "sdk-58"
+      },
       "android": {
         "buildType": "app-bundle",
         "buildArtifactPaths": [

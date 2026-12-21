@@ -2,15 +2,10 @@
   "expo": {
     "name": "Merki",
     "slug": "merki",
-    "version": "1.0.6",
+    "version": "1.0.7",
     "orientation": "portrait",
     "icon": "./assets/system/icon.png",
     "userInterfaceStyle": "automatic",
-    "splash": {
-      "image": "./assets/system/merki_logo_text_vertical.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#E5F2E5"
-    },
     "scheme": "merki",
     "platforms": [
       "ios",
@@ -276,7 +271,7 @@
     },
     "web": {
       "favicon": "./assets/favicon.png",
-      "bundler": "webpack"
+      "bundler": "metro"
     },
     "plugins": [
       "./plugins/withRaisedPodDeploymentTargets",
@@ -305,10 +300,10 @@
         "expo-build-properties",
         {
           "ios": {
-            "deploymentTarget": "16.0"
+            "deploymentTarget": "16.4"
           },
           "android": {
-            "compileSdkVersion": 36,
+            "compileSdkVersion": 37,
             "buildConfig": true,
             "abiFilters": [
               "arm64-v8a"
@@ -319,7 +314,11 @@
         }
       ],
       "expo-font",
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-image",
+      "expo-secure-store",
+      "expo-sqlite",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true

@@ -32,7 +32,7 @@ export const BCVRateCard = forwardRef<BCVRateRef, object>((_props, ref) => {
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', nextState => {
-      if (appStateRef.current.match(/inactive|background/) && nextState === 'active') {
+      if (appStateRef.current?.match(/inactive|background/) && nextState === 'active') {
         loadRate();
       }
       appStateRef.current = nextState;

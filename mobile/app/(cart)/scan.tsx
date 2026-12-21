@@ -391,7 +391,7 @@ export default function ScanScreen() {
       <View testID="scan-camera" onLayout={handleCameraLayout} style={styles.cameraContainer}>
         <CameraView
           ref={cameraRef}
-          style={StyleSheet.absoluteFillObject}
+          style={StyleSheet.absoluteFill}
           facing={cameraType}
           ratio="16:9"
           autofocus="off"

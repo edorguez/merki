@@ -1,14 +1,19 @@
-import { StyleSheet as RNStyleSheet } from 'react-native';
+import {
+  StyleSheet as RNStyleSheet,
+  type ImageStyle,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
 import type { AppTheme } from './theme';
 
-export function createStyleSheet<T extends RNStyleSheet.NamedStyles<T>>(
-  styleFunction: (theme: AppTheme) => T & RNStyleSheet.NamedStyles<unknown>
-) {
-  const cache = new WeakMap<AppTheme, T>();
-  return (theme: AppTheme): T => {
+type NamedStyles<T> = { [P in keyof T]: ViewStyle | TextStyle | ImageStyle };
+
+export function createStyleSheet<T extends NamedStyles<T>>(styleFunction: (theme: AppTheme) => T) {
+  const cache = new WeakMap<AppTheme, Readonly<T>>();
+  return (theme: AppTheme): Readonly<T> => {
     const cached = cache.get(theme);
     if (cached) return cached;
-    const styles = RNStyleSheet.create<T>(styleFunction(theme));
+    const styles = RNStyleSheet.create(styleFunction(theme));
     cache.set(theme, styles);
     return styles;
   };

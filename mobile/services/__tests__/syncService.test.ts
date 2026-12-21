@@ -189,7 +189,7 @@ describe('syncService', () => {
     const syncPromise = syncService.syncAll('user-1');
 
     // Wait until apiPost has been invoked
-    await new Promise(resolve => setImmediate(resolve));
+    await new Promise<void>(resolve => setImmediate(() => resolve()));
     expect(mockedApiPost).toHaveBeenCalledTimes(1);
 
     const cancelPromise = syncService.cancelAndWaitForSync();

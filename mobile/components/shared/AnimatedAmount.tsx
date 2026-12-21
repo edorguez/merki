@@ -20,7 +20,7 @@ export function AnimatedAmount({
   const { fontScale } = useWindowDimensions();
   const reduced = usePrefersReducedMotion();
   const text = String(children);
-  const flat: TextStyle = StyleSheet.flatten([theme.typography.body, style]);
+  const flat: TextStyle = StyleSheet.flatten([theme.typography.body, style]) ?? {};
   const value = Number(text.replace(/[^0-9-]/g, ''));
   // A rolling strip cannot wrap. Use native text when the user enlarges it.
   if (reduced || fontScale > 1 || !/[0-9]/.test(text) || !Number.isSafeInteger(value))

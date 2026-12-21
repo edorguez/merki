@@ -133,7 +133,7 @@ it('stays on account choice if token verification fails', async () => {
 it('opens both legal pages and reports a failed link', async () => {
   const open = jest
     .spyOn(Linking, 'openURL')
-    .mockResolvedValueOnce(true)
+    .mockResolvedValueOnce(undefined)
     .mockRejectedValueOnce(new Error('offline'));
   const ui = await openChoice();
   await act(async () => {

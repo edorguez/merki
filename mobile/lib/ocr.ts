@@ -1,4 +1,4 @@
-import * as FileSystem from 'expo-file-system/legacy';
+import { File } from 'expo-file-system';
 import { manipulateAsync, SaveFormat, type Action } from 'expo-image-manipulator';
 import { getExchangeRate } from '../utils/currency';
 import { convertBsToUsd } from '../utils/formatters';
@@ -19,8 +19,14 @@ let recognizeTextImpl: RecognizeTextFn | null = null;
 async function loadMLKit(): Promise<RecognizeTextFn | null> {
   if (recognizeTextImpl) return recognizeTextImpl;
   try {
-    const { recognizeText } = await import('@infinitered/react-native-mlkit-text-recognition');
-    recognizeTextImpl = recognizeText;
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const mod = require('@infinitered/react-native-mlkit-text-recognition') as {
+      recognizeText?: RecognizeTextFn;
+    };
+    if (typeof mod.recognizeText !== 'function') {
+      throw new Error('recognizeText export not found');
+    }
+    recognizeTextImpl = mod.recognizeText;
     return recognizeTextImpl;
   } catch {
     if (__DEV__) console.warn('[OCR] ML Kit not available');
@@ -98,9 +104,16 @@ export async function rotateImage(
   return { uri: result.uri, width: result.width, height: result.height };
 }
 
+function fileExists(imageUri: string): boolean {
+  try {
+    return new File(imageUri).exists;
+  } catch {
+    return false;
+  }
+}
+
 export async function scanImage(imageUri: string, options?: ScanImageOptions): Promise<ScanResult> {
-  const fileInfo = await FileSystem.getInfoAsync(imageUri);
-  if (!fileInfo.exists) {
+  if (!fileExists(imageUri)) {
     return noRecognitionResult('No se pudo encontrar la imagen. Intenta nuevamente.');
   }
 
