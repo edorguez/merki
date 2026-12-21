@@ -19,7 +19,7 @@ Versioning is **automatic**; you do not need to edit versions by hand.
 
 - `mobile/eas.json` sets `cli.appVersionSource: "remote"` and `build.production.autoIncrement: true`.
 - Every production build gets a **new `versionCode`** automatically (managed on EAS servers).
-- `expo.version` in `mobile/app.json` is the **marketing version** (e.g. `1.0.0`) and stays the same until you change it.
+- `expo.version` in `mobile/app.json` is the **marketing version** (e.g. `1.0.7`) and stays the same until you change it.
 
 ## Icons
 
@@ -154,7 +154,7 @@ minified builds in internal testing before promoting them to production.
    (see the R8 section above for where to download it). Without it, crash reports in
    **Android Vitals** are unreadable.
 6. Fill in:
-   - **Release name** (auto-filled from the version, e.g. `1.0.4 (8)`).
+   - **Release name** (auto-filled from the marketing version and the EAS build number).
    - **Release notes** (per language).
 7. **Save** → **Review release** → **Start rollout to testing**.
 8. Add testers: create/select a **tester list**, add emails, and share the **opt-in URL**.
