@@ -276,6 +276,7 @@
     "plugins": [
       "./plugins/withRaisedPodDeploymentTargets",
       "./plugins/withLevelPlayAdapters",
+      "./plugins/withMlKitSwiftFix",
       [
         "expo-router",
         {

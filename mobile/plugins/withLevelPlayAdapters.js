@@ -13,6 +13,8 @@ const POD_LINES = `
   pod 'IronSourceUnityAdsAdapter', '5.14.0.0'
 `;
 
+const UNUSED_RCT_IMAGE_VIEW_IMPORT = '#import <React/RCTImageView.h>\n';
+
 const ANDROID_MARKER = '// LevelPlay mediation: Google Advertising ID + Unity Ads adapter';
 const ANDROID_DEPS = `
     ${ANDROID_MARKER}
@@ -75,9 +77,32 @@ function withIosAdapterPod(config) {
   ]);
 }
 
+function withIosPatchLevelPlayHeaders(config) {
+  return withDangerousMod(config, [
+    'ios',
+    async cfg => {
+      const headerPath = path.join(
+        cfg.modRequest.projectRoot,
+        'node_modules',
+        'unity-levelplay-mediation',
+        'ios',
+        'LevelPlayNativeAdView.h'
+      );
+      if (fs.existsSync(headerPath)) {
+        const contents = fs.readFileSync(headerPath, 'utf8');
+        if (contents.includes(UNUSED_RCT_IMAGE_VIEW_IMPORT)) {
+          fs.writeFileSync(headerPath, contents.replace(UNUSED_RCT_IMAGE_VIEW_IMPORT, ''));
+        }
+      }
+      return cfg;
+    },
+  ]);
+}
+
 module.exports = function withLevelPlayAdapters(config) {
   config = withAndroidAdapters(config);
   config = withAndroidNetworkState(config);
   config = withIosAdapterPod(config);
+  config = withIosPatchLevelPlayHeaders(config);
   return config;
 };
