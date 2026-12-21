@@ -35,8 +35,8 @@ make mobile-ios
 make mobile-ios-release
 
 # Optional: bump the marketing version before the build
-make mobile-ios VERSION=1.0.1
-make mobile-ios-release VERSION=1.0.1
+make mobile-ios VERSION=1.0.7
+make mobile-ios-release VERSION=1.0.7
 ```
 
 - The **build number** auto-increments (managed by EAS, `appVersionSource: remote`).

@@ -167,7 +167,7 @@ coverage:
 # Example: make mobile-apk
 ## Mobile: Build a shareable Android APK (release) with a readable name
 ## (AppName-Version.apk). Bump the version first with:
-##   make mobile-apk VERSION=1.0.5
+##   make mobile-apk VERSION=1.0.7
 mobile-apk:
 	@if [ -n "$(VERSION)" ]; then \
 		echo "${YELLOW}Setting mobile version to $(VERSION)...${NC}"; \
@@ -195,7 +195,7 @@ mobile-aab:
 
 # Example: make mobile-ios
 ## Mobile: Build iOS (production) with EAS
-## Optionally bump the marketing version first: make mobile-ios VERSION=1.0.5
+## Optionally bump the marketing version first: make mobile-ios VERSION=1.0.7
 mobile-ios:
 	@if [ -n "$(VERSION)" ]; then \
 		echo "${YELLOW}Setting mobile version to $(VERSION)...${NC}"; \
@@ -206,7 +206,7 @@ mobile-ios:
 
 # Example: make mobile-ios-release
 ## Mobile: Build + submit iOS to TestFlight with EAS
-## Optionally bump the marketing version first: make mobile-ios-release VERSION=1.0.5
+## Optionally bump the marketing version first: make mobile-ios-release VERSION=1.0.7
 mobile-ios-release:
 	@if [ -n "$(VERSION)" ]; then \
 		echo "${YELLOW}Setting mobile version to $(VERSION)...${NC}"; \

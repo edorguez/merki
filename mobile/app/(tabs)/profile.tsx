@@ -1,6 +1,7 @@
 import { View, Text, ScrollView, Platform, type ViewStyle, type TextStyle } from 'react-native';
 import { TopAppBar } from '@/components/shared/TopAppBar';
 import Constants from 'expo-constants';
+import appConfig from '@/app.json';
 import { useRouter } from 'expo-router';
 import { ListGroup, ListItem } from '@/components/kit/ui/list-item';
 import { profileStyles } from '../../styles/profileStyles';
@@ -202,7 +203,7 @@ export default function ProfileTab() {
               : undefined
           }
         >
-          Merki v{Constants.expoConfig?.version || '2.4.0'}
+          Merki v{Constants.expoConfig?.version || appConfig.expo.version}
         </Text>
       </ScrollView>
       <DeleteAccountModal
