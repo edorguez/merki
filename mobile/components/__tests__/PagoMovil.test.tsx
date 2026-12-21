@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import PagoMovil from '@/app/(premium)/pago-movil';
 import { MerkiKitProvider } from '@/components/shared/MerkiKitProvider';
 import { showToast } from '@/lib/toast';
@@ -178,7 +178,10 @@ it.each([
   expect(screen.getByText('Enviar de todas formas')).toBeTruthy();
   mockRate = rate;
   screen.rerender(<PagoMovil />);
-  await waitFor(() => expect(screen.queryByText('Enviar de todas formas')).toBeNull());
+  await act(async () => {
+    jest.runOnlyPendingTimers();
+  });
+  expect(screen.queryByText('Enviar de todas formas')).toBeNull();
   expect(showToast.warning).toHaveBeenCalledWith(expect.stringContaining(warning));
   expect(mockCreate).not.toHaveBeenCalled();
 
