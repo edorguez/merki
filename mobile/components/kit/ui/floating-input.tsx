@@ -22,9 +22,12 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import Reanimated from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { cnProps, alpha, motion, useKit } from '@/lib/kit';
+
+const AnimatedInput = Reanimated.createAnimatedComponent(TextInput);
 
 export type FloatingInputVariant = 'outlined' | 'filled' | 'underline';
 
@@ -69,6 +72,12 @@ export interface FloatingInputProps extends Omit<TextInputProps, 'style' | 'plac
   fieldStyle?: StyleProp<ViewStyle> | undefined;
   /** The typed text — fontSize, fontWeight, color, letterSpacing, fontFamily… */
   inputStyle?: StyleProp<TextStyle> | undefined;
+  /** Let an onChange worklet paint a separate, non-interactive formatted value. */
+  display?: {
+    ref: React.Ref<ComponentRef<typeof TextInput>>;
+    initialValue: string;
+    onClear: () => void;
+  };
   /**
    * The label, floating or above the field. Its `color` is the resting colour; focus (accent),
    * error (danger) and success colours still take over in those states. With `fontSize` the
@@ -164,6 +173,7 @@ export const FloatingInput = forwardRef<ComponentRef<typeof TextInput>, Floating
       style,
       fieldStyle,
       inputStyle,
+      display,
       labelStyle: labelStyleProp,
       messageStyle,
       prefixStyle,
@@ -210,6 +220,8 @@ export const FloatingInput = forwardRef<ComponentRef<typeof TextInput>, Floating
     const [autofilled, setAutofilled] = useState(false);
     useWebAutofill(inputRef, setAutofilled);
     const text = value ?? inner;
+    const formatted = display !== undefined;
+    const NativeInput = formatted && Platform.OS !== 'web' ? AnimatedInput : TextInput;
     const floating = focused || text.length > 0 || autofilled;
     const isFocused = focused && editable;
     const ok = !error && !!success;
@@ -458,11 +470,12 @@ export const FloatingInput = forwardRef<ComponentRef<typeof TextInput>, Floating
                     {prefix}
                   </Animated.Text>
                 ) : null}
-                <TextInput
+                <NativeInput
                   ref={inputRef}
                   accessibilityLabel={label}
                   maxFontSizeMultiplier={FONT_CAP}
                   {...props}
+                  caretHidden={formatted || props.caretHidden}
                   maxLength={maxLength}
                   editable={editable}
                   value={text}
@@ -477,16 +490,33 @@ export const FloatingInput = forwardRef<ComponentRef<typeof TextInput>, Floating
                   }}
                   placeholder={floatingLabel ? undefined : placeholder}
                   placeholderTextColor={placeholderTextColor ?? colors.mutedForeground}
-                  selectionColor={active}
-                  cursorColor={active}
+                  selectionColor={formatted ? 'transparent' : active}
+                  cursorColor={formatted ? 'transparent' : active}
                   style={[
                     styles.input,
                     ff,
                     { color: colors.foreground },
                     inputStyle,
+                    formatted && styles.capture,
+                    formatted && { left: leftPad, right: rightPad, top: contentTop },
                     NO_WEB_OUTLINE,
                   ]}
                 />
+                {display ? (
+                  <TextInput
+                    ref={display.ref}
+                    defaultValue={Platform.OS === 'web' ? undefined : display.initialValue}
+                    value={Platform.OS === 'web' ? display.initialValue : undefined}
+                    editable={false}
+                    accessible={false}
+                    importantForAccessibility="no"
+                    importantForAutofill="no"
+                    caretHidden
+                    pointerEvents="none"
+                    maxFontSizeMultiplier={FONT_CAP}
+                    style={[styles.input, ff, { color: colors.foreground }, inputStyle]}
+                  />
+                ) : null}
                 {suffix ? (
                   <Animated.Text
                     maxFontSizeMultiplier={FONT_CAP}
@@ -558,7 +588,8 @@ export const FloatingInput = forwardRef<ComponentRef<typeof TextInput>, Floating
                     accessibilityRole="button"
                     accessibilityLabel={labels.clearField(label)}
                     onPress={() => {
-                      setText('');
+                      if (display) display.onClear();
+                      else setText('');
                       inputRef.current?.focus();
                     }}
                   >
@@ -792,6 +823,14 @@ const styles = StyleSheet.create({
   halo: { position: 'absolute', top: -HALO, left: -HALO, right: -HALO, bottom: -HALO },
   field: { justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', flexGrow: 1 },
+  capture: {
+    position: 'absolute',
+    bottom: 0,
+    color: 'transparent',
+    // Android can still paint native glyphs in black. Keep the editor present
+    // for accessibility while rounding its rendered alpha down to zero.
+    opacity: Platform.OS === 'android' ? 0.001 : 1,
+  },
   input: {
     ...typography.body,
     flex: 1,

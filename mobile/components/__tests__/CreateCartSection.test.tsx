@@ -58,7 +58,7 @@ it('uses the first store, switches budget currencies and activates the local car
   expect(ui.getByLabelText('BCV 50,00')).toHaveStyle({ alignSelf: 'center' });
   fireEvent.press(ui.getByText('USD ($)'));
   const usd = ui.getByLabelText('Presupuesto en Dólares ($)');
-  expect(usd.props.value).toBe('2,00');
+  expect(usd).toHaveAccessibilityValue({ text: '2,00' });
   fireEvent.changeText(usd, '450');
   expect(ui.getByLabelText('Bs. 225,00')).toBeTruthy();
   fireEvent.press(ui.getByLabelText('Crear carrito'));

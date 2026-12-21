@@ -211,8 +211,14 @@ it.each(['BS', 'USD'])('retries a miss and enters a valid %s price manually', as
   if (currency === 'USD') {
     fireEvent.press(screen.getByText('USD ($)'));
     fireEvent.changeText(screen.getByLabelText('Precio en Dólares ($)'), '200');
+    expect(screen.getByLabelText('Precio en Dólares ($)')).toHaveAccessibilityValue({
+      text: '2,00',
+    });
   } else {
     fireEvent.changeText(screen.getByLabelText('Precio en Bolívares (Bs)'), '10000');
+    expect(screen.getByLabelText('Precio en Bolívares (Bs)')).toHaveAccessibilityValue({
+      text: '100,00',
+    });
   }
   fireEvent.press(screen.getByLabelText('Aumentar'));
   expect(screen.getByText('Bs. 200,00 · $ 4,00')).toBeTruthy();
@@ -233,7 +239,10 @@ it.each(['BS', 'USD'])('retries a miss and enters a valid %s price manually', as
   expect(screen.queryByText('Ingreso manual')).toBeNull();
   await manual();
   expect(screen.getByLabelText('Nombre del producto').props.value).toBe('');
-  expect(screen.getByLabelText('Precio en Bolívares (Bs)')).toBeTruthy();
+  expect(screen.getByLabelText('Precio en Bolívares (Bs)')).toHaveDisplayValue('');
+  expect(screen.getByLabelText('Precio en Bolívares (Bs)')).toHaveProp('accessibilityValue', {
+    text: '',
+  });
   expect(screen.queryByText('Total (2 uds)')).toBeNull();
 });
 
