@@ -73,6 +73,7 @@ jest.mock('expo-router', () => ({
   useSegments: jest.fn(() => []),
   usePathname: jest.fn(() => '/'),
   useFocusEffect: jest.fn(),
+  useIsFocused: jest.fn(() => true),
   Link: ({ children }: { children: unknown }) => children,
   Redirect: () => null,
 }));

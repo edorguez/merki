@@ -8,7 +8,6 @@ import { useBCV } from '@/store/bcvStore';
 
 const mockAddCart = jest.fn();
 const mockSetActiveCart = jest.fn();
-jest.mock('@react-navigation/native', () => ({ useFocusEffect: jest.fn() }));
 jest.mock('@/store/cartStore', () => ({
   useCartStore: () => ({ addCart: mockAddCart, setActiveCart: mockSetActiveCart }),
 }));

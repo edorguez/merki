@@ -1,6 +1,6 @@
 import { createStyleSheet } from '@/styles/createStyleSheet';
 import { View, Text, AppState } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect } from 'expo-router';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from 'react';
 import { Badge } from '@/components/kit/ui/badge';
 import { Card } from '@/components/kit/ui/card';

@@ -1,4 +1,4 @@
-import { useIsFocused } from '@react-navigation/native';
+import { useIsFocused } from 'expo-router';
 import { ScrollView, StyleSheet } from 'react-native';
 import { theme } from '../../styles/theme';
 import { IllustratedHero, useHeroLayout, type IllustratedHeroProps } from './IllustratedHero';
